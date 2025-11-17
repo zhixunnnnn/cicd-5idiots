@@ -1,9 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
-  // previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
@@ -11,14 +7,396 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Something {
-  id       Int              @id @default(autoincrement())
-  name     String
+enum UserRole {
+  user
+  admin
+  premium
 }
 
-model Person {
-  id     Int              @id @default(autoincrement())
-  email  String           @unique
-  name   String
-  avatar String?
+enum TripRole {
+  owner
+  editor
+  viewer
+}
+
+enum ActivityType {
+  food
+  shopping
+  nature
+  culture
+  event
+  other
+}
+
+enum TripPace {
+  slow
+  balanced
+  packed
+}
+
+enum FlightStatus {
+  scheduled
+  delayed
+  departed
+  arrived
+  cancelled
+}
+
+enum CategoryName {
+  food
+  shopping
+  transport
+  stay
+  activities
+  other
+}
+
+enum TransportMode {
+  train
+  bus
+  taxi
+  subway
+  walk
+  flight
+}
+
+enum ReminderStatus {
+  pending
+  sent
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String
+  userRole     UserRole @default(user)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  personalityProfile PersonalityProfile?
+  tripsCreated       Trip[]                @relation("CreatedTrips")
+  tripMemberships    TripMember[]
+  diaryEntries       TripDiary[]
+  notifications      Notification[]
+  availability       AvailabilitySlot[]
+  votes              Vote[]
+  reminders          Reminder[]
+  aiLogs             AIRecommendationLog[]
+  savedPlaces        SavedPlace[]
+  analyticsEvents    AnalyticsEvent[]
+}
+
+model PersonalityProfile {
+  id                Int      @id @default(autoincrement())
+  userId            Int      @unique
+  adventurerScore   Int
+  foodieScore       Int
+  cultureScore      Int
+  nightOwlScore     Int
+  natureScore       Int
+  shopaholicScore   Int
+  budgetScore       Int
+  preferredTripPace TripPace
+  createdAt         DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Trip {
+  id          Int      @id @default(autoincrement())
+  tripName    String
+  createdBy   Int
+  startDate   DateTime
+  endDate     DateTime
+  budgetTotal Float    @default(0)
+  currency    String   @default("SGD")
+  createdAt   DateTime @default(now())
+
+  creator           User                  @relation("CreatedTrips", fields: [createdBy], references: [id])
+  destinations      TripDestination[]
+  members           TripMember[]
+  days              ItineraryDay[]
+  budgetCategories  BudgetCategory[]
+  expenses          Expense[]
+  packingItems      PackingItem[]
+  flights           Flight[]
+  hotelBookings     HotelBooking[]
+  availabilitySlots AvailabilitySlot[]
+  diaryEntries      TripDiary[]
+  reminders         Reminder[]
+  aiLogs            AIRecommendationLog[]
+  transports        TransportMethod[]
+  votes             Vote[]
+  analyticsEvents   AnalyticsEvent[]
+}
+
+model TripDestination {
+  id         Int    @id @default(autoincrement())
+  tripId     Int
+  country    String
+  city       String
+  orderIndex Int
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+}
+
+model TripMember {
+  id     Int      @id @default(autoincrement())
+  tripId Int
+  userId Int
+  role   TripRole
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ItineraryDay {
+  id     Int      @id @default(autoincrement())
+  tripId Int
+  date   DateTime
+  notes  String?
+
+  trip       Trip                @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  activities ItineraryActivity[]
+}
+
+model Activity {
+  id            Int          @id @default(autoincrement())
+  name          String
+  type          ActivityType
+  latitude      Float?
+  longitude     Float?
+  city          String?
+  country       String?
+  priceEstimate Float?
+  indoor        Boolean      @default(false)
+  rating        Float?
+  description   String?
+
+  itineraryActivities ItineraryActivity[]
+  savedBy             SavedPlace[]
+  categories          ActivityCategoryMap[]
+  votes               Vote[]
+}
+
+model ItineraryActivity {
+  id          Int       @id @default(autoincrement())
+  dayId       Int
+  activityId  Int
+  startTime   DateTime?
+  endTime     DateTime?
+  cost        Float     @default(0)
+  customNotes String?
+
+  day      ItineraryDay @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  activity Activity     @relation(fields: [activityId], references: [id], onDelete: NoAction)
+}
+
+model ActivityCategory {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+
+  activities ActivityCategoryMap[]
+}
+
+model ActivityCategoryMap {
+  activityId Int
+  categoryId Int
+
+  activity ActivityCategory @relation(fields: [categoryId], references: [id])
+  category Activity         @relation(fields: [activityId], references: [id])
+
+  @@id([activityId, categoryId])
+}
+
+model BudgetCategory {
+  id              Int          @id @default(autoincrement())
+  tripId          Int
+  categoryName    CategoryName
+  allocatedAmount Float
+
+  trip     Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  expenses Expense[]
+}
+
+model Expense {
+  id          Int      @id @default(autoincrement())
+  tripId      Int
+  categoryId  Int
+  description String?
+  amount      Float
+  date        DateTime
+
+  trip     Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  category BudgetCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+}
+
+model PackingItem {
+  id            Int     @id @default(autoincrement())
+  tripId        Int
+  name          String
+  category      String
+  isChecked     Boolean @default(false)
+  autoGenerated Boolean @default(true)
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+}
+
+model Flight {
+  id                 Int          @id @default(autoincrement())
+  tripId             Int
+  airline            String
+  flightNumber       String
+  originAirport      String
+  destinationAirport String
+  departureTime      DateTime
+  arrivalTime        DateTime
+  status             FlightStatus @default(scheduled)
+  apiLastSynced      DateTime?
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+}
+
+model Hotel {
+  id      Int     @id @default(autoincrement())
+  name    String
+  address String?
+  city    String?
+  country String?
+  rating  Float?
+
+  bookings HotelBooking[]
+}
+
+model HotelBooking {
+  id            Int      @id @default(autoincrement())
+  tripId        Int
+  hotelId       Int
+  checkIn       DateTime
+  checkOut      DateTime
+  roomType      String?
+  pricePerNight Float?
+  totalCost     Float?
+
+  trip  Trip  @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  hotel Hotel @relation(fields: [hotelId], references: [id], onDelete: NoAction)
+}
+
+model AvailabilitySlot {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  tripId    Int
+  date      DateTime
+  startTime DateTime
+  endTime   DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+}
+
+model TripDiary {
+  id        Int      @id @default(autoincrement())
+  tripId    Int
+  userId    Int
+  dayId     Int?
+  content   String?
+  mood      Int?
+  createdAt DateTime @default(now())
+
+  trip   Trip         @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photos DiaryPhoto[]
+}
+
+model DiaryPhoto {
+  id         Int      @id @default(autoincrement())
+  entryId    Int
+  imageUrl   String
+  latitude   Float?
+  longitude  Float?
+  uploadedAt DateTime @default(now())
+
+  diary TripDiary @relation(fields: [entryId], references: [id], onDelete: Cascade)
+}
+
+model Vote {
+  id         Int     @id @default(autoincrement())
+  tripId     Int
+  userId     Int
+  activityId Int
+  vote       Boolean
+
+  trip     Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activity Activity @relation(fields: [activityId], references: [id])
+}
+
+model Reminder {
+  id       Int            @id @default(autoincrement())
+  userId   Int
+  tripId   Int
+  message  String
+  remindAt DateTime
+  status   ReminderStatus @default(pending)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SavedPlace {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  activityId Int
+  addedAt    DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activity Activity @relation(fields: [activityId], references: [id])
+}
+
+model AIRecommendationLog {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  tripId       Int?
+  requestData  Json
+  responseData Json
+  createdAt    DateTime @default(now())
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trip Trip? @relation(fields: [tripId], references: [id], onDelete: Cascade)
+}
+
+model AnalyticsEvent {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  tripId    Int?
+  eventType String
+  eventData Json?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+  trip Trip? @relation(fields: [tripId], references: [id])
+}
+
+model TransportMethod {
+  id                    Int           @id @default(autoincrement())
+  tripId                Int
+  mode                  TransportMode
+  originActivityId      Int?
+  destinationActivityId Int?
+  cost                  Float?
+  durationMinutes       Int?
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
 }
