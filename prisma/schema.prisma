@@ -66,7 +66,7 @@ enum ReminderStatus {
 }
 
 model User {
-  id           Int      @id @default(autoincrement())
+  id           String   @id @default(uuid()) @db.Uuid
   name         String
   email        String   @unique
   passwordHash String
@@ -88,8 +88,8 @@ model User {
 }
 
 model PersonalityProfile {
-  id                Int      @id @default(autoincrement())
-  userId            Int      @unique
+  id                String   @id @default(uuid()) @db.Uuid
+  userId            String   @unique @db.Uuid
   adventurerScore   Int
   foodieScore       Int
   cultureScore      Int
@@ -104,9 +104,9 @@ model PersonalityProfile {
 }
 
 model Trip {
-  id          Int      @id @default(autoincrement())
+  id          String   @id @default(uuid()) @db.Uuid
   tripName    String
-  createdBy   Int
+  createdBy   String   @db.Uuid
   startDate   DateTime
   endDate     DateTime
   budgetTotal Float    @default(0)
@@ -133,7 +133,7 @@ model Trip {
 
 model TripDestination {
   id         Int    @id @default(autoincrement())
-  tripId     Int
+  tripId     String @db.Uuid
   country    String
   city       String
   orderIndex Int
@@ -142,9 +142,9 @@ model TripDestination {
 }
 
 model TripMember {
-  id     Int      @id @default(autoincrement())
-  tripId Int
-  userId Int
+  id     String   @id @default(uuid()) @db.Uuid
+  tripId String   @db.Uuid
+  userId String   @db.Uuid
   role   TripRole
 
   trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
@@ -152,8 +152,8 @@ model TripMember {
 }
 
 model ItineraryDay {
-  id     Int      @id @default(autoincrement())
-  tripId Int
+  id     String   @id @default(uuid()) @db.Uuid
+  tripId String   @db.Uuid
   date   DateTime
   notes  String?
 
@@ -182,7 +182,7 @@ model Activity {
 
 model ItineraryActivity {
   id          Int       @id @default(autoincrement())
-  dayId       Int
+  dayId       String    @db.Uuid
   activityId  Int
   startTime   DateTime?
   endTime     DateTime?
@@ -204,15 +204,15 @@ model ActivityCategoryMap {
   activityId Int
   categoryId Int
 
-  activity ActivityCategory @relation(fields: [categoryId], references: [id])
-  category Activity         @relation(fields: [activityId], references: [id])
+  activity Activity @relation(fields: [activityId], references: [id])
+  category ActivityCategory @relation(fields: [categoryId], references: [id])
 
   @@id([activityId, categoryId])
 }
 
 model BudgetCategory {
   id              Int          @id @default(autoincrement())
-  tripId          Int
+  tripId          String       @db.Uuid
   categoryName    CategoryName
   allocatedAmount Float
 
@@ -222,7 +222,7 @@ model BudgetCategory {
 
 model Expense {
   id          Int      @id @default(autoincrement())
-  tripId      Int
+  tripId      String   @db.Uuid
   categoryId  Int
   description String?
   amount      Float
@@ -234,7 +234,7 @@ model Expense {
 
 model PackingItem {
   id            Int     @id @default(autoincrement())
-  tripId        Int
+  tripId        String  @db.Uuid
   name          String
   category      String
   isChecked     Boolean @default(false)
@@ -244,8 +244,8 @@ model PackingItem {
 }
 
 model Flight {
-  id                 Int          @id @default(autoincrement())
-  tripId             Int
+  id                 String       @id @default(uuid()) @db.Uuid
+  tripId             String       @db.Uuid
   airline            String
   flightNumber       String
   originAirport      String
@@ -270,8 +270,8 @@ model Hotel {
 }
 
 model HotelBooking {
-  id            Int      @id @default(autoincrement())
-  tripId        Int
+  id            String   @id @default(uuid()) @db.Uuid
+  tripId        String   @db.Uuid
   hotelId       Int
   checkIn       DateTime
   checkOut      DateTime
@@ -285,8 +285,8 @@ model HotelBooking {
 
 model AvailabilitySlot {
   id        Int      @id @default(autoincrement())
-  userId    Int
-  tripId    Int
+  userId    String   @db.Uuid
+  tripId    String   @db.Uuid
   date      DateTime
   startTime DateTime
   endTime   DateTime
@@ -296,10 +296,10 @@ model AvailabilitySlot {
 }
 
 model TripDiary {
-  id        Int      @id @default(autoincrement())
-  tripId    Int
-  userId    Int
-  dayId     Int?
+  id        String   @id @default(uuid()) @db.Uuid
+  tripId    String   @db.Uuid
+  userId    String   @db.Uuid
+  dayId     String?  @db.Uuid
   content   String?
   mood      Int?
   createdAt DateTime @default(now())
@@ -310,8 +310,8 @@ model TripDiary {
 }
 
 model DiaryPhoto {
-  id         Int      @id @default(autoincrement())
-  entryId    Int
+  id         String   @id @default(uuid()) @db.Uuid
+  entryId    String   @db.Uuid
   imageUrl   String
   latitude   Float?
   longitude  Float?
@@ -322,8 +322,8 @@ model DiaryPhoto {
 
 model Vote {
   id         Int     @id @default(autoincrement())
-  tripId     Int
-  userId     Int
+  tripId     String  @db.Uuid
+  userId     String  @db.Uuid
   activityId Int
   vote       Boolean
 
@@ -333,9 +333,9 @@ model Vote {
 }
 
 model Reminder {
-  id       Int            @id @default(autoincrement())
-  userId   Int
-  tripId   Int
+  id       String         @id @default(uuid()) @db.Uuid
+  userId   String         @db.Uuid
+  tripId   String         @db.Uuid
   message  String
   remindAt DateTime
   status   ReminderStatus @default(pending)
@@ -345,8 +345,8 @@ model Reminder {
 }
 
 model Notification {
-  id        Int      @id @default(autoincrement())
-  userId    Int
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
   title     String
   message   String
   isRead    Boolean  @default(false)
@@ -356,8 +356,8 @@ model Notification {
 }
 
 model SavedPlace {
-  id         Int      @id @default(autoincrement())
-  userId     Int
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @db.Uuid
   activityId Int
   addedAt    DateTime @default(now())
 
@@ -367,8 +367,8 @@ model SavedPlace {
 
 model AIRecommendationLog {
   id           Int      @id @default(autoincrement())
-  userId       Int
-  tripId       Int?
+  userId       String   @db.Uuid
+  tripId       String?  @db.Uuid
   requestData  Json
   responseData Json
   createdAt    DateTime @default(now())
@@ -379,8 +379,8 @@ model AIRecommendationLog {
 
 model AnalyticsEvent {
   id        Int      @id @default(autoincrement())
-  userId    Int?
-  tripId    Int?
+  userId    String?  @db.Uuid
+  tripId    String?  @db.Uuid
   eventType String
   eventData Json?
   createdAt DateTime @default(now())
@@ -391,7 +391,7 @@ model AnalyticsEvent {
 
 model TransportMethod {
   id                    Int           @id @default(autoincrement())
-  tripId                Int
+  tripId                String        @db.Uuid
   mode                  TransportMode
   originActivityId      Int?
   destinationActivityId Int?
