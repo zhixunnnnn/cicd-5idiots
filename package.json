@@ -2,11 +2,12 @@
   "dependencies": {
     "@prisma/adapter-pg": "^5.20.0",
     "@prisma/client": "^6.18.0",
+    "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "dotenv-cli": "^7.4.2",
-    "express": "^4.19.2",
+    "express": "^4.21.2",
     "http-errors": "^2.0.0",
-    "pg": "^8.13.0"
+    "pg": "^8.16.3"
   },
   "devDependencies": {
     "@eslint/js": "^9.11.1",
@@ -27,5 +28,15 @@
     "test": "dotenv -e .env.test -- playwright test --config=configs/playwright.config.js",
     "lint": "eslint -c configs/eslint.config.mjs ./src/*",
     "test-trace": "npm test -- --reporter=html --trace on"
-  }
+  },
+  "name": "ay2526s2-project-class-2b02-group-404notfound",
+  "description": "ST0526 CICD Starter Project",
+  "version": "1.0.0",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
 }
