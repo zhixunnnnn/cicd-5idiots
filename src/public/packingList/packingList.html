@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="packingList.css">
+</head>
+<body>
+    <button onclick="openTripPopup()">Select Trip</button>
+
+<!-- Popup Modal -->
+<div id="tripPopup" class="popup">
+  <div class="popup-content">
+    <h3>Select a Trip</h3>
+
+    <ul id="tripList"></ul>
+
+    <button onclick="submitTripSelection()">Submit</button>
+    <button onclick="closeTripPopup()">Cancel</button>
+  </div>
+</div>
+    <!-- Table to view all somethings -->
+    <table>
+      <thead>
+        <tr>
+          <th>Id</th>
+          <th>Name</th>
+          <th>Category</th>
+        </tr>
+      </thead>
+      <tbody id="itemsTableBody">
+        <!-- Rows will be populated by JavaScript -->
+      </tbody>
+    </table>
+
+    <!-- Template for something row -->
+    <template id="itemRowTemplate">
+      <tr>
+        <td class="item-id"></td>
+        <td class="item-name"></td>
+        <td class="item-category"></td>
+      </tr>
+    </template>
+
+    <script src="./packingList.js" type="text/javascript"></script>
+</body>
+</html>

@@ -1,55 +1,261 @@
-const prisma = require('../src/models/prismaClient');
-
-// Seed Persons
-const persons = [
-  { email: 'alice@example.com', name: 'Alice' },
-  { email: 'bob@example.com', name: 'Bob' },
-  { email: 'carol@example.com', name: 'Carol' },
-  { email: 'dave@example.com', name: 'Dave' },
-  { email: 'eve@example.com', name: 'Eve' },
-  { email: 'frank@example.com', name: 'Frank' },
-  { email: 'grace@example.com', name: 'Grace' },
-  { email: 'heidi@example.com', name: 'Heidi' },
-  { email: 'ivan@example.com', name: 'Ivan' },
-  { email: 'judy@example.com', name: 'Judy' },
-  { email: 'mallory@example.com', name: 'Mallory' },
-  { email: 'oscar@example.com', name: 'Oscar' },
-  { email: 'peggy@example.com', name: 'Peggy' },
-  { email: 'trent@example.com', name: 'Trent' },
-  { email: 'victor@example.com', name: 'Victor' },
-  { email: 'walter@example.com', name: 'Walter' },
-  { email: 'xavier@example.com', name: 'Xavier' },
-  { email: 'yvonne@example.com', name: 'Yvonne' },
-  { email: 'zara@example.com', name: 'Zara' },
-  { email: 'leo@example.com', name: 'Leo' },
-];
+const { PrismaClient } = require("@prisma/client");
+const prisma = new PrismaClient();
 
 async function main() {
+  console.log("🌱 Seeding database with schema-accurate data...");
 
-  const insertedPersons = await prisma.person.createManyAndReturn({
-    data: persons,
+  // -------------------------
+  // USERS
+  // -------------------------
+  const user1 = await prisma.user.create({
+    data: {
+      name: "Zhi Xun",
+      email: "zhixun@example.com",
+      passwordHash: "hash123",
+      userRole: "user",
+    },
   });
 
-  console.log(insertedPersons);
+  const user2 = await prisma.user.create({
+    data: {
+      name: "Daniel",
+      email: "daniel@example.com",
+      passwordHash: "hash456",
+      userRole: "user",
+    },
+  });
 
-  const insertedSomethings = await prisma.something.createManyAndReturn({
+  // -------------------------
+  // PERSONALITY PROFILE
+  // -------------------------
+  await prisma.personalityProfile.create({
+    data: {
+      userId: user1.id,
+      adventurerScore: 80,
+      foodieScore: 70,
+      cultureScore: 75,
+      nightOwlScore: 40,
+      natureScore: 60,
+      shopaholicScore: 50,
+      budgetScore: 30,
+      preferredTripPace: "packed",
+    },
+  });
+
+  // -------------------------
+  // TRIP
+  // -------------------------
+  const trip = await prisma.trip.create({
+    data: {
+      tripName: "Japan Spring Trip",
+      createdBy: user1.id,
+      startDate: new Date("2026-03-15"),
+      endDate: new Date("2026-03-28"),
+      budgetTotal: 2500,
+      currency: "SGD",
+    },
+  });
+
+  // -------------------------
+  // TRIP MEMBERS
+  // -------------------------
+  await prisma.tripMember.createMany({
     data: [
-      { name: 'Seed 1' },
-      { name: 'Seed 2' },
+      { tripId: trip.id, userId: user1.id, role: "owner" },
+      { tripId: trip.id, userId: user2.id, role: "editor" },
     ],
   });
-  console.log(insertedSomethings);
 
-  console.log('Seed data inserted successfully');
+  // -------------------------
+  // TRIP DESTINATIONS
+  // -------------------------
+  await prisma.tripDestination.createMany({
+    data: [
+      { tripId: trip.id, country: "Japan", city: "Tokyo", orderIndex: 1 },
+      { tripId: trip.id, country: "Japan", city: "Kyoto", orderIndex: 2 },
+      { tripId: trip.id, country: "Japan", city: "Osaka", orderIndex: 3 },
+    ],
+  });
 
+  // -------------------------
+  // ITINERARY DAYS
+  // -------------------------
+  const day1 = await prisma.itineraryDay.create({
+    data: {
+      tripId: trip.id,
+      date: new Date("2026-03-15"),
+      notes: "Arrival in Tokyo",
+    },
+  });
+
+  const day2 = await prisma.itineraryDay.create({
+    data: {
+      tripId: trip.id,
+      date: new Date("2026-03-16"),
+      notes: "Explore Shibuya & Harajuku",
+    },
+  });
+
+  // -------------------------
+  // ACTIVITIES
+  // -------------------------
+  const act1 = await prisma.activity.create({
+    data: {
+      name: "Ichiran Ramen Shibuya",
+      type: "food",
+      city: "Tokyo",
+      country: "Japan",
+      priceEstimate: 15,
+      indoor: true,
+      rating: 4.5,
+    },
+  });
+
+  const act2 = await prisma.activity.create({
+    data: {
+      name: "Meiji Shrine",
+      type: "culture",
+      city: "Tokyo",
+      country: "Japan",
+      priceEstimate: 0,
+      indoor: false,
+      rating: 4.8,
+    },
+  });
+
+  // -------------------------
+  // ITINERARY ACTIVITIES
+  // -------------------------
+  await prisma.itineraryActivity.createMany({
+    data: [
+      {
+        dayId: day2.id,
+        activityId: act1.id,
+        startTime: new Date("2026-03-16T11:00:00"),
+      },
+      {
+        dayId: day2.id,
+        activityId: act2.id,
+        startTime: new Date("2026-03-16T14:00:00"),
+      },
+    ],
+  });
+
+  // -------------------------
+  // BUDGET CATEGORIES
+  // -------------------------
+  const foodCat = await prisma.budgetCategory.create({
+    data: {
+      tripId: trip.id,
+      categoryName: "food",
+      allocatedAmount: 500,
+    },
+  });
+
+  // -------------------------
+  // EXPENSE
+  // -------------------------
+  await prisma.expense.create({
+    data: {
+      tripId: trip.id,
+      categoryId: foodCat.id,
+      description: "Ichiran lunch",
+      amount: 15,
+      date: new Date("2026-03-16"),
+    },
+  });
+
+  // -------------------------
+  // PACKING ITEMS
+  // -------------------------
+  await prisma.packingItem.createMany({
+    data: [
+      {
+        tripId: trip.id,
+        name: "Passport",
+        category: "Documents",
+        autoGenerated: true,
+      },
+      {
+        tripId: trip.id,
+        name: "Winter Jacket",
+        category: "Clothes",
+        autoGenerated: true,
+      },
+    ],
+  });
+
+  // -------------------------
+  // FLIGHT
+  // -------------------------
+  await prisma.flight.create({
+    data: {
+      tripId: trip.id,
+      airline: "Singapore Airlines",
+      flightNumber: "SQ12",
+      originAirport: "SIN",
+      destinationAirport: "HND",
+      departureTime: new Date("2026-03-15T01:20:00"),
+      arrivalTime: new Date("2026-03-15T09:00:00"),
+      status: "scheduled",
+    },
+  });
+
+  // -------------------------
+  // HOTEL + BOOKING
+  // -------------------------
+  const hotel = await prisma.hotel.create({
+    data: {
+      name: "Shinjuku Granbell Hotel",
+      city: "Tokyo",
+      country: "Japan",
+      rating: 4.1,
+    },
+  });
+
+  await prisma.hotelBooking.create({
+    data: {
+      tripId: trip.id,
+      hotelId: hotel.id,
+      checkIn: new Date("2026-03-15"),
+      checkOut: new Date("2026-03-18"),
+      pricePerNight: 120,
+      totalCost: 360,
+    },
+  });
+
+  // -------------------------
+  // REMINDER
+  // -------------------------
+  await prisma.reminder.create({
+    data: {
+      userId: user1.id,
+      tripId: trip.id,
+      message: "Check in for flight",
+      remindAt: new Date("2026-03-13T09:00:00"),
+      status: "pending",
+    },
+  });
+
+  // -------------------------
+  // NOTIFICATION
+  // -------------------------
+  await prisma.notification.create({
+    data: {
+      userId: user1.id,
+      title: "Weather Alert",
+      message: "Heavy rain expected on March 17.",
+    },
+  });
+
+  console.log("🌱 Seed completed successfully!");
 }
 
 main()
-  .then(async () => {
-    await prisma.$disconnect();
-  })
-  .catch(async (e) => {
-    console.error(e);
-    await prisma.$disconnect();
+  .catch((e) => {
+    console.error("❌ Seed Error:", e);
     process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
   });

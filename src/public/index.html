@@ -1,57 +1,1382 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
-    <title>My Web App</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Travel Smarter — Kōsui</title>
+    <link rel="stylesheet" href="./output.css" />
     <style>
-      table {
-        width: 100%;
-        border-collapse: collapse;
+      /* ========================================================================
+         FONTS
+         ======================================================================== */
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+
+      /* ========================================================================
+         BASE STYLES
+         ======================================================================== */
+      html {
+        scroll-behavior: smooth;
       }
-      th,
-      td {
-        padding: 10px;
-        border: 1px solid #ddd;
-        text-align: left;
+
+      /* ========================================================================
+         ANIMATIONS - SCROLL REVEAL
+         ======================================================================== */
+      /* Scroll reveal animations - polished */
+      .scroll-reveal {
+        opacity: 0;
+        transform: translateY(50px) scale(0.98);
+        transition: opacity 1s cubic-bezier(0.16, 1, 0.3, 1),
+          transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+        will-change: opacity, transform;
+      }
+
+      .scroll-reveal.revealed {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+
+      .delay-100 {
+        transition-delay: 0.1s;
+      }
+      .delay-200 {
+        transition-delay: 0.2s;
+      }
+      .delay-300 {
+        transition-delay: 0.3s;
+      }
+
+      /* ========================================================================
+         ANIMATIONS - HERO
+         ======================================================================== */
+      /* Hero fade in animation - polished and smooth */
+      @keyframes fadeInUp {
+        from {
+          opacity: 0;
+          transform: translateY(40px) scale(0.98);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      .hero-fade-in {
+        opacity: 0;
+        animation: fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
+      /* ========================================================================
+         COMPONENTS - CARDS
+         ======================================================================== */
+      /* Feature card hover effects */
+      .feature-card-hover {
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      .feature-card-hover:hover {
+        transform: translateY(-6px);
+      }
+
+      .feature-icon-hover {
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      .feature-card-hover:hover .feature-icon-hover {
+        transform: scale(1.05) rotate(2deg);
+      }
+
+      /* Pricing card hover effects - smooth and polished */
+      .pricing-card-hover {
+        transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+          box-shadow 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+          border-color 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        will-change: transform, box-shadow, border-color;
+      }
+
+      .pricing-card-hover:hover {
+        transform: translateY(-6px) scale(1.02);
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1),
+          0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        border-color: #1e3a5f;
+      }
+
+      /* Ensure card-reveal doesn't interfere with pricing hover */
+      .card-reveal.pricing-card-hover {
+        transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+          transform 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+          box-shadow 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+          border-color 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .card-reveal.pricing-card-hover:hover {
+        transform: translateY(-6px) scale(1.02);
+      }
+
+      /* ========================================================================
+         COMPONENTS - PRICING
+         ======================================================================== */
+      /* Pricing card featured */
+      .pricing-featured {
+        position: relative;
+      }
+
+      .pricing-featured::before {
+        content: "Most Popular";
+        position: absolute;
+        top: -12px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #1e3a5f;
+        color: #fefdf9;
+        padding: 0.375rem 1rem;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+      }
+
+      /* Black Friday Badge - Minimal, refined, Jony Ive aesthetic */
+      .black-friday-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        padding: 0.1875rem 0.5rem;
+        background: transparent;
+        border: 0.5px solid var(--navy);
+        color: var(--navy);
+        font-size: 0.5rem;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.2em;
+        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .black-friday-badge svg {
+        width: 9px;
+        height: 9px;
+        stroke-width: 2;
+        opacity: 0.7;
+      }
+
+      /* Price strikethrough - Elegant, minimal, precise */
+      .price-original {
+        display: inline-block;
+        position: relative;
+        color: var(--muted);
+        opacity: 0.5;
+        font-weight: 300;
+        text-decoration: line-through;
+        text-decoration-thickness: 1px;
+        text-decoration-color: rgba(109, 113, 119, 0.6);
+      }
+
+      /* ========================================================================
+         COMPONENTS - TESTIMONIALS
+         ======================================================================== */
+      /* Testimonial quote */
+      .testimonial-quote::before {
+        content: '"';
+        position: absolute;
+        top: 1rem;
+        left: 1.5rem;
+        font-size: 3rem;
+        color: #1e3a5f;
+        opacity: 0.15;
+        font-family: serif;
+        line-height: 1;
+      }
+
+      /* Stat counter animation - polished */
+      .stat-item-reveal {
+        opacity: 0;
+        transform: translateY(25px) scale(0.98);
+        transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+          transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+        will-change: opacity, transform;
+      }
+
+      .stat-item-reveal.visible {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+
+      .stat-item-reveal.visible::after {
+        opacity: 1;
+      }
+
+      .stat-item-reveal::after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 40px;
+        height: 2px;
+        background: #1e3a5f;
+        opacity: 0;
+        transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      /* ========================================================================
+         ANIMATIONS - SECTION HEADERS
+         ======================================================================== */
+      /* Section header reveal - polished */
+      .section-header-reveal {
+        opacity: 0;
+        transform: translateY(35px) scale(0.99);
+        transition: opacity 1s cubic-bezier(0.16, 1, 0.3, 1),
+          transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+        will-change: opacity, transform;
+      }
+
+      .section-header-reveal.visible {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+
+      /* Initial page load */
+      .fade-in-initial {
+        animation: fadeInInitial 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        opacity: 0;
+      }
+
+      @keyframes fadeInInitial {
+        to {
+          opacity: 1;
+        }
+      }
+
+      /* ========================================================================
+         COMPONENTS - CARDS (REVEAL)
+         ======================================================================== */
+      /* Card reveal - polished */
+      .card-reveal {
+        opacity: 0;
+        transform: translateY(40px) scale(0.98);
+        transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+          transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+        will-change: opacity, transform;
+      }
+
+      .card-reveal.visible {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+
+      /* Underline animation */
+      .underline-animate {
+        position: relative;
+      }
+
+      .underline-animate::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        bottom: -2px;
+        width: 0;
+        height: 1px;
+        background: currentColor;
+        transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      .underline-animate:hover::after {
+        width: 100%;
+      }
+
+      /* ========================================================================
+         NAVIGATION
+         ======================================================================== */
+      header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        z-index: 100;
+        background: var(--canvas);
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        padding-top: 1.5rem;
+        padding-bottom: 1.25rem;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 2rem;
+        max-width: 80rem;
+        margin-left: auto;
+        margin-right: auto;
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+      }
+
+      /* Default state - border only on container width */
+      /* Override the border-b-2 class to be constrained to content width */
+      header {
+        border-bottom: none;
+      }
+
+      /* Create constrained border that matches the container width */
+      header::before {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: calc(100% - 2.5rem);
+        height: 2px;
+        background: rgba(0, 0, 0, 0.1);
+        transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1),
+          left 0.6s cubic-bezier(0.4, 0, 0.2, 1),
+          transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        transform-origin: center;
+      }
+
+      /* Scrolled State - Translucent background with full-width border */
+      header.scrolled {
+        background: rgba(243, 241, 235, 0.85) !important;
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        padding-top: 1rem;
+        padding-bottom: 1rem;
+      }
+
+      /* Expand the constrained border to full width seamlessly */
+      header.scrolled::before {
+        left: 50%;
+        transform: translateX(-50%);
+        width: 100vw;
+      }
+
+      /* Remove the ::after border since we're using ::before */
+      header.scrolled::after {
+        display: none;
+      }
+
+      /* Nav link journey effect - header only */
+      header nav a {
+        position: relative;
+        display: inline-block;
+        padding: 0.625rem 1.25rem !important;
+      }
+
+      header nav a::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        bottom: 4px;
+        width: 100%;
+        height: 1px;
+        background: linear-gradient(
+          90deg,
+          #060606 0%,
+          #060606 50%,
+          transparent 50%,
+          transparent 100%
+        );
+        background-size: 200% 100%;
+        background-position: 100% 0;
+        opacity: 0;
+        transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      header nav a:hover::before {
+        opacity: 1;
+        background-position: 0 0;
+      }
+
+      header nav a::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        bottom: 3px;
+        width: 3px;
+        height: 3px;
+        background: #060606;
+        border-radius: 50%;
+        opacity: 0;
+        box-shadow: calc(100% - 3px) 0 0 0 #060606;
+        transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        transition-delay: 0.2s;
+      }
+
+      header nav a:hover::after {
+        opacity: 1;
+        transform: scale(1.3);
+      }
+
+      header nav a:hover {
+        background: linear-gradient(
+          180deg,
+          transparent 0%,
+          rgba(6, 6, 6, 0.03) 100%
+        );
       }
     </style>
   </head>
-  <body>
-    <h1>My Web App</h1>
+  <body class="min-h-screen bg-canvas font-sans text-ink antialiased">
+    <!-- Header -->
+    <header
+      id="mainHeader"
+      class="fade-in-initial border-b-2 border-ink/10 pb-5"
+    >
+      <div class="flex items-baseline gap-3">
+        <p class="font-display text-2xl font-medium tracking-tight">Kōsui</p>
+      </div>
+      <nav
+        class="flex items-center justify-center gap-2 text-[0.65rem] font-medium uppercase tracking-[0.4em]"
+      >
+        <a
+          href="#features"
+          class="px-5 py-2.5 text-muted transition-all duration-300 hover:text-ink"
+          >Features</a
+        >
+        <a
+          href="#pricing"
+          class="px-5 py-2.5 text-muted transition-all duration-300 hover:text-ink"
+          >Pricing</a
+        >
+        <a
+          href="#testimonials"
+          class="px-5 py-2.5 text-muted transition-all duration-300 hover:text-ink"
+          >Reviews</a
+        >
+      </nav>
+      <div>
+        <a
+          href="/auth"
+          class="border border-navy bg-navy px-4 py-2 text-xs uppercase tracking-[0.3em] text-white transition hover:bg-navy/90"
+        >
+          Get Started
+        </a>
+      </div>
+    </header>
 
-    <!-- Form to add new something -->
-    <form id="somethingForm">
-      <p>
-        <label for="somethingName">Name:</label>
-        <input type="text" id="somethingName" name="somethingName" required />
-      </p>
-      <button type="submit">Enter</button>
-    </form>
+    <div class="mx-auto max-w-7xl space-y-8 px-5 pt-6 pb-6">
+      <!-- Hero Section -->
+      <section
+        class="min-h-screen flex items-center justify-center relative px-5 pt-32 pb-16 bg-canvas"
+      >
+        <div class="max-w-4xl text-center z-10">
+          <div
+            class="hero-fade-in inline-block px-4 py-2 bg-sheet border border-border text-[0.6875rem] font-semibold uppercase tracking-[0.15em] text-muted mb-8"
+            style="animation-delay: 0.1s"
+          >
+            Travel Planning Reimagined
+          </div>
+          <h1
+            class="hero-fade-in text-5xl md:text-7xl lg:text-8xl font-display font-medium tracking-tight leading-tight mb-6"
+            style="animation-delay: 0.2s"
+          >
+            Plan Smarter, Travel Better
+          </h1>
+          <p
+            class="hero-fade-in text-lg md:text-xl text-muted max-w-2xl mx-auto mb-8"
+            style="animation-delay: 0.35s"
+          >
+            The all-in-one platform for seamless trip planning. Collaborate with
+            friends, track your budget, and discover experiences that matter.
+          </p>
+          <div
+            class="hero-fade-in flex items-center justify-center gap-6 mb-12 flex-wrap"
+            style="animation-delay: 0.5s"
+          >
+            <div class="flex items-center gap-2 text-sm text-muted">
+              <i data-lucide="shield-check" class="w-4 h-4 text-navy"></i>
+              <span>Free to start</span>
+            </div>
+            <div class="flex items-center gap-2 text-sm text-muted">
+              <i data-lucide="users" class="w-4 h-4 text-navy"></i>
+              <span>10,000+ travelers</span>
+            </div>
+            <div class="flex items-center gap-2 text-sm text-muted">
+              <i data-lucide="clock" class="w-4 h-4 text-navy"></i>
+              <span>No credit card required</span>
+            </div>
+          </div>
+          <div
+            class="hero-fade-in flex gap-4 justify-center flex-wrap"
+            style="animation-delay: 0.65s"
+          >
+            <a
+              href="/auth"
+              class="px-8 py-4 bg-navy text-sheet border-2 border-navy text-sm font-semibold uppercase tracking-[0.1em] transition-all hover:bg-transparent hover:text-navy hover:-translate-y-0.5"
+            >
+              Start Planning
+            </a>
+            <a
+              href="#features"
+              class="px-8 py-4 bg-transparent text-ink border-2 border-border text-sm font-semibold uppercase tracking-[0.1em] transition-all hover:border-navy hover:bg-canvas hover:-translate-y-0.5"
+            >
+              Learn More
+            </a>
+          </div>
+        </div>
+      </section>
 
-    <h2>Table</h2>
+      <!-- Stats Section -->
+      <section class="py-16 px-5 bg-sheet border border-border">
+        <div class="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-8">
+          <div class="stat-item-reveal text-center py-6">
+            <span
+              class="block text-4xl md:text-6xl font-display font-medium tracking-tight text-ink mb-2"
+              data-target="10000"
+              >0</span
+            >
+            <span
+              class="text-sm uppercase tracking-[0.1em] text-muted font-medium"
+              >Active Travelers</span
+            >
+          </div>
+          <div class="stat-item-reveal text-center py-6">
+            <span
+              class="block text-4xl md:text-6xl font-display font-medium tracking-tight text-ink mb-2"
+              data-target="50000"
+              >0</span
+            >
+            <span
+              class="text-sm uppercase tracking-[0.1em] text-muted font-medium"
+              >Trips Planned</span
+            >
+          </div>
+          <div class="stat-item-reveal text-center py-6">
+            <span
+              class="block text-4xl md:text-6xl font-display font-medium tracking-tight text-ink mb-2"
+              data-target="98"
+              >0</span
+            >
+            <span
+              class="text-sm uppercase tracking-[0.1em] text-muted font-medium"
+              >% Satisfaction</span
+            >
+          </div>
+          <div class="stat-item-reveal text-center py-6">
+            <span
+              class="block text-4xl md:text-6xl font-display font-medium tracking-tight text-ink mb-2"
+              data-target="50"
+              >0</span
+            >
+            <span
+              class="text-sm uppercase tracking-[0.1em] text-muted font-medium"
+              >Countries Covered</span
+            >
+          </div>
+        </div>
+      </section>
 
-    <!-- Table to view all somethings -->
-    <table>
-      <thead>
-        <tr>
-          <th>Id</th>
-          <th>Name</th>
-          <th>Action</th>
-        </tr>
-      </thead>
-      <tbody id="somethingsTableBody">
-        <!-- Rows will be populated by JavaScript -->
-      </tbody>
-    </table>
+      <!-- Features Section -->
+      <section class="py-24 px-5 bg-canvas" id="features">
+        <div class="max-w-7xl mx-auto">
+          <div class="section-header-reveal text-center mb-20">
+            <div
+              class="inline-block px-4 py-2 bg-sheet border border-border text-[0.6875rem] font-semibold uppercase tracking-[0.15em] text-muted mb-6"
+            >
+              Everything You Need
+            </div>
+            <h2
+              class="text-4xl md:text-6xl font-display font-medium tracking-tight mb-4"
+            >
+              Plan Your Perfect Trip
+            </h2>
+            <p class="text-lg text-muted max-w-2xl mx-auto">
+              Powerful features designed to make travel planning effortless and
+              enjoyable.
+            </p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Feature Card 1 -->
+            <div
+              class="card-reveal feature-card-hover bg-sheet border border-border p-8 relative overflow-hidden group"
+            >
+              <div
+                class="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-navy to-navy-light transform scale-x-0 group-hover:scale-x-100 transition-transform duration-400 origin-left"
+              ></div>
+              <div
+                class="w-14 h-14 border border-border bg-gradient-to-br from-sheet to-navy/5 flex items-center justify-center mb-6 group-hover:border-navy group-hover:bg-navy transition-all feature-icon-hover"
+              >
+                <i
+                  data-lucide="map"
+                  class="w-7 h-7 text-navy group-hover:text-sheet transition-colors"
+                ></i>
+              </div>
+              <h3
+                class="text-xl font-semibold mb-3 text-ink group-hover:text-navy transition-colors"
+              >
+                Smart Itinerary Builder
+              </h3>
+              <p class="text-sm leading-relaxed text-muted">
+                Create detailed day-by-day plans with activities, timings, and
+                locations. Drag and drop to rearrange, and let AI suggest
+                optimizations.
+              </p>
+            </div>
 
-    <!-- Template for something row -->
-    <template id="somethingRowTemplate">
-      <tr>
-        <td class="something-id"></td>
-        <td class="something-name"></td>
-        <td><button class="delete-button">Delete</button></td>
-      </tr>
-    </template>
+            <div
+              class="card-reveal feature-card-hover bg-sheet border border-border p-8 relative overflow-hidden group"
+            >
+              <div
+                class="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-navy to-navy-light transform scale-x-0 group-hover:scale-x-100 transition-transform duration-400 origin-left"
+              ></div>
+              <div
+                class="w-14 h-14 border border-border bg-gradient-to-br from-sheet to-navy/5 flex items-center justify-center mb-6 group-hover:border-navy group-hover:bg-navy transition-all feature-icon-hover"
+              >
+                <i
+                  data-lucide="wallet"
+                  class="w-7 h-7 text-navy group-hover:text-sheet transition-colors"
+                ></i>
+              </div>
+              <h3
+                class="text-xl font-semibold mb-3 text-ink group-hover:text-navy transition-colors"
+              >
+                Budget Tracking
+              </h3>
+              <p class="text-sm leading-relaxed text-muted">
+                Set budgets by category and track expenses in real-time. Never
+                overspend with intelligent alerts and spending insights.
+              </p>
+            </div>
 
-    <script src="./index.js" type="text/javascript"></script>
+            <div
+              class="card-reveal feature-card-hover bg-sheet border border-border p-8 relative overflow-hidden group"
+            >
+              <div
+                class="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-navy to-navy-light transform scale-x-0 group-hover:scale-x-100 transition-transform duration-400 origin-left"
+              ></div>
+              <div
+                class="w-14 h-14 border border-border bg-gradient-to-br from-sheet to-navy/5 flex items-center justify-center mb-6 group-hover:border-navy group-hover:bg-navy transition-all feature-icon-hover"
+              >
+                <i
+                  data-lucide="users"
+                  class="w-7 h-7 text-navy group-hover:text-sheet transition-colors"
+                ></i>
+              </div>
+              <h3
+                class="text-xl font-semibold mb-3 text-ink group-hover:text-navy transition-colors"
+              >
+                Group Collaboration
+              </h3>
+              <p class="text-sm leading-relaxed text-muted">
+                Plan trips together with friends. Vote on activities, share
+                availability, and coordinate seamlessly with built-in messaging.
+              </p>
+            </div>
+
+            <!-- Feature Card 4 -->
+            <div
+              class="card-reveal feature-card-hover bg-sheet border border-border p-8 relative overflow-hidden group"
+            >
+              <div
+                class="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-navy to-navy-light transform scale-x-0 group-hover:scale-x-100 transition-transform duration-400 origin-left"
+              ></div>
+              <div
+                class="w-14 h-14 border border-border bg-gradient-to-br from-sheet to-navy/5 flex items-center justify-center mb-6 group-hover:border-navy group-hover:bg-navy transition-all feature-icon-hover"
+              >
+                <i
+                  data-lucide="plane"
+                  class="w-7 h-7 text-navy group-hover:text-sheet transition-colors"
+                ></i>
+              </div>
+              <h3
+                class="text-xl font-semibold mb-3 text-ink group-hover:text-navy transition-colors"
+              >
+                Flight Tracking
+              </h3>
+              <p class="text-sm leading-relaxed text-muted">
+                Monitor flight status in real-time. Get alerts for delays, gate
+                changes, and arrival times automatically.
+              </p>
+            </div>
+
+            <!-- Feature Card 5 -->
+            <div
+              class="card-reveal feature-card-hover bg-sheet border border-border p-8 relative overflow-hidden group"
+            >
+              <div
+                class="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-navy to-navy-light transform scale-x-0 group-hover:scale-x-100 transition-transform duration-400 origin-left"
+              ></div>
+              <div
+                class="w-14 h-14 border border-border bg-gradient-to-br from-sheet to-navy/5 flex items-center justify-center mb-6 group-hover:border-navy group-hover:bg-navy transition-all feature-icon-hover"
+              >
+                <i
+                  data-lucide="hotel"
+                  class="w-7 h-7 text-navy group-hover:text-sheet transition-colors"
+                ></i>
+              </div>
+              <h3
+                class="text-xl font-semibold mb-3 text-ink group-hover:text-navy transition-colors"
+              >
+                Hotel Management
+              </h3>
+              <p class="text-sm leading-relaxed text-muted">
+                Keep all your bookings in one place. Track check-ins,
+                check-outs, and manage reservations effortlessly.
+              </p>
+            </div>
+
+            <!-- Feature Card 6 -->
+            <div
+              class="card-reveal feature-card-hover bg-sheet border border-border p-8 relative overflow-hidden group"
+            >
+              <div
+                class="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-navy to-navy-light transform scale-x-0 group-hover:scale-x-100 transition-transform duration-400 origin-left"
+              ></div>
+              <div
+                class="w-14 h-14 border border-border bg-gradient-to-br from-sheet to-navy/5 flex items-center justify-center mb-6 group-hover:border-navy group-hover:bg-navy transition-all feature-icon-hover"
+              >
+                <i
+                  data-lucide="book-open"
+                  class="w-7 h-7 text-navy group-hover:text-sheet transition-colors"
+                ></i>
+              </div>
+              <h3
+                class="text-xl font-semibold mb-3 text-ink group-hover:text-navy transition-colors"
+              >
+                Travel Diary
+              </h3>
+              <p class="text-sm leading-relaxed text-muted">
+                Document your journey with photos, notes, and memories. Create
+                beautiful travel stories to share or keep private.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Testimonials Section -->
+      <section
+        class="py-24 px-5 bg-sheet border-t border-b border-border"
+        id="testimonials"
+      >
+        <div class="max-w-7xl mx-auto">
+          <div class="section-header-reveal text-center mb-20">
+            <div
+              class="inline-block px-4 py-2 bg-canvas border border-border text-[0.6875rem] font-semibold uppercase tracking-[0.15em] text-muted mb-6"
+            >
+              Trusted by Travelers
+            </div>
+            <h2
+              class="text-4xl md:text-6xl font-display font-medium tracking-tight mb-4"
+            >
+              What People Say
+            </h2>
+            <p class="text-lg text-muted max-w-2xl mx-auto">
+              Join thousands of travelers who plan better trips with Kōsui.
+            </p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div
+              class="card-reveal testimonial-quote relative bg-canvas border border-border p-8"
+            >
+              <p class="text-base leading-relaxed text-ink italic mb-6">
+                "Kōsui transformed how we plan group trips. The collaboration
+                features are incredible, and we never miss a detail anymore."
+              </p>
+              <div class="flex items-center gap-4">
+                <div
+                  class="w-12 h-12 border border-border bg-gradient-to-br from-sheet to-navy/5 flex items-center justify-center font-semibold text-sm text-ink group-hover:border-navy group-hover:bg-navy group-hover:text-sheet transition-all"
+                >
+                  SM
+                </div>
+                <div>
+                  <div class="font-semibold text-sm mb-1">Sarah Martinez</div>
+                  <div class="text-xs text-muted">Frequent Traveler</div>
+                </div>
+              </div>
+            </div>
+            <div
+              class="card-reveal testimonial-quote relative bg-canvas border border-border p-8"
+            >
+              <p class="text-base leading-relaxed text-ink italic mb-6">
+                "The budget tracking saved us hundreds on our last trip. We
+                finally have control over our travel spending."
+              </p>
+              <div class="flex items-center gap-4">
+                <div
+                  class="w-12 h-12 border border-border bg-gradient-to-br from-sheet to-navy/5 flex items-center justify-center font-semibold text-sm text-ink group-hover:border-navy group-hover:bg-navy group-hover:text-sheet transition-all"
+                >
+                  JK
+                </div>
+                <div>
+                  <div class="font-semibold text-sm mb-1">James Kim</div>
+                  <div class="text-xs text-muted">Travel Blogger</div>
+                </div>
+              </div>
+            </div>
+            <div
+              class="card-reveal testimonial-quote relative bg-canvas border border-border p-8"
+            >
+              <p class="text-base leading-relaxed text-ink italic mb-6">
+                "Best travel app I've used. The itinerary builder is intuitive,
+                and the AI suggestions are spot-on every time."
+              </p>
+              <div class="flex items-center gap-4">
+                <div
+                  class="w-12 h-12 border border-border bg-gradient-to-br from-sheet to-navy/5 flex items-center justify-center font-semibold text-sm text-ink group-hover:border-navy group-hover:bg-navy group-hover:text-sheet transition-all"
+                >
+                  AL
+                </div>
+                <div>
+                  <div class="font-semibold text-sm mb-1">Alex Lee</div>
+                  <div class="text-xs text-muted">Adventure Seeker</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pricing Section -->
+      <section class="py-24 px-5 bg-canvas" id="pricing">
+        <div class="max-w-7xl mx-auto">
+          <div class="section-header-reveal text-center mb-20">
+            <div
+              class="inline-block px-4 py-2 bg-sheet border border-border text-[0.6875rem] font-semibold uppercase tracking-[0.15em] text-muted mb-6"
+            >
+              Simple Pricing
+            </div>
+            <h2
+              class="text-4xl md:text-6xl font-display font-medium tracking-tight mb-4"
+            >
+              Choose Your Plan
+            </h2>
+            <p class="text-lg text-muted max-w-2xl mx-auto">
+              Start free and upgrade when you need more. No hidden fees, cancel
+              anytime.
+            </p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+            <!-- Free Plan -->
+            <div
+              class="card-reveal pricing-card-hover bg-canvas border border-border p-8"
+            >
+              <div
+                class="text-sm font-semibold uppercase tracking-[0.1em] text-muted mb-2"
+              >
+                Free
+              </div>
+              <div
+                class="text-5xl font-display font-medium tracking-tight text-ink mb-1"
+              >
+                $0
+              </div>
+              <ul class="space-y-4 mb-8 mt-12">
+                <li class="flex items-start gap-3 text-sm text-ink">
+                  <i
+                    data-lucide="check"
+                    class="w-5 h-5 text-navy flex-shrink-0 mt-0.5"
+                  ></i>
+                  <span>Up to 3 trips</span>
+                </li>
+                <li class="flex items-start gap-3 text-sm text-ink">
+                  <i
+                    data-lucide="check"
+                    class="w-5 h-5 text-navy flex-shrink-0 mt-0.5"
+                  ></i>
+                  <span>Basic itinerary builder</span>
+                </li>
+                <li class="flex items-start gap-3 text-sm text-ink">
+                  <i
+                    data-lucide="check"
+                    class="w-5 h-5 text-navy flex-shrink-0 mt-0.5"
+                  ></i>
+                  <span>Budget tracking</span>
+                </li>
+                <li class="flex items-start gap-3 text-sm text-ink">
+                  <i
+                    data-lucide="check"
+                    class="w-5 h-5 text-navy flex-shrink-0 mt-0.5"
+                  ></i>
+                  <span>Group collaboration (up to 3 members)</span>
+                </li>
+                <li class="flex items-start gap-3 text-sm text-ink">
+                  <i
+                    data-lucide="check"
+                    class="w-5 h-5 text-navy flex-shrink-0 mt-0.5"
+                  ></i>
+                  <span>Flight tracking</span>
+                </li>
+              </ul>
+              <a
+                href="/auth"
+                class="block w-full py-3 px-6 bg-navy text-sheet border-2 border-navy text-sm font-semibold uppercase tracking-[0.1em] text-center transition-all hover:bg-transparent hover:text-navy hover:-translate-y-0.5"
+              >
+                Get Started
+              </a>
+            </div>
+
+            <!-- Premium Plan -->
+            <div
+              class="card-reveal pricing-featured pricing-card-hover bg-sheet border-2 border-navy p-8 scale-105"
+            >
+              <div
+                class="text-sm font-semibold uppercase tracking-[0.1em] text-muted mb-2"
+              >
+                Premium
+              </div>
+
+              <!-- Black Friday Badge - Subtle, refined, minimal -->
+              <div class="black-friday-badge mb-4">
+                <i data-lucide="tag"></i>
+                <span>Black Friday</span>
+              </div>
+
+              <!-- Price with Elegant Strike-through -->
+              <div class="flex items-baseline gap-2.5 mb-1.5">
+                <span
+                  class="text-5xl font-display font-medium tracking-tight text-ink leading-none"
+                >
+                  $8
+                </span>
+                <span
+                  class="text-xl font-display font-light tracking-tight price-original leading-none"
+                >
+                  $16
+                </span>
+              </div>
+              <div class="text-sm text-muted mb-8">Per month</div>
+              <ul class="space-y-4 mb-8">
+                <li class="flex items-start gap-3 text-sm text-ink">
+                  <i
+                    data-lucide="check"
+                    class="w-5 h-5 text-navy flex-shrink-0 mt-0.5"
+                  ></i>
+                  <span>Unlimited trips</span>
+                </li>
+                <li class="flex items-start gap-3 text-sm text-ink">
+                  <i
+                    data-lucide="check"
+                    class="w-5 h-5 text-navy flex-shrink-0 mt-0.5"
+                  ></i>
+                  <span>AI-powered itinerary optimization</span>
+                </li>
+                <li class="flex items-start gap-3 text-sm text-ink">
+                  <i
+                    data-lucide="check"
+                    class="w-5 h-5 text-navy flex-shrink-0 mt-0.5"
+                  ></i>
+                  <span>Advanced budget analytics</span>
+                </li>
+                <li class="flex items-start gap-3 text-sm text-ink">
+                  <i
+                    data-lucide="check"
+                    class="w-5 h-5 text-navy flex-shrink-0 mt-0.5"
+                  ></i>
+                  <span>Unlimited group members</span>
+                </li>
+                <li class="flex items-start gap-3 text-sm text-ink">
+                  <i
+                    data-lucide="check"
+                    class="w-5 h-5 text-navy flex-shrink-0 mt-0.5"
+                  ></i>
+                  <span>Real-time flight alerts</span>
+                </li>
+                <li class="flex items-start gap-3 text-sm text-ink">
+                  <i
+                    data-lucide="check"
+                    class="w-5 h-5 text-navy flex-shrink-0 mt-0.5"
+                  ></i>
+                  <span>Premium hotel recommendations</span>
+                </li>
+                <li class="flex items-start gap-3 text-sm text-ink">
+                  <i
+                    data-lucide="check"
+                    class="w-5 h-5 text-navy flex-shrink-0 mt-0.5"
+                  ></i>
+                  <span>Travel diary with unlimited photos</span>
+                </li>
+                <li class="flex items-start gap-3 text-sm text-ink">
+                  <i
+                    data-lucide="check"
+                    class="w-5 h-5 text-navy flex-shrink-0 mt-0.5"
+                  ></i>
+                  <span>Priority support</span>
+                </li>
+              </ul>
+              <a
+                href="/auth"
+                class="block w-full py-3 px-6 bg-navy text-sheet border-2 border-navy text-sm font-semibold uppercase tracking-[0.1em] text-center transition-all hover:bg-transparent hover:text-navy hover:-translate-y-0.5"
+              >
+                Start Premium
+              </a>
+            </div>
+
+            <!-- Enterprise Plan -->
+            <div
+              class="card-reveal pricing-card-hover bg-canvas border border-border p-8"
+            >
+              <div
+                class="text-sm font-semibold uppercase tracking-[0.1em] text-muted mb-2"
+              >
+                Enterprise
+              </div>
+              <div
+                class="text-5xl font-display font-medium tracking-tight text-ink mb-1"
+              >
+                Custom
+              </div>
+              <div class="text-sm text-muted mb-8">Contact us</div>
+              <ul class="space-y-4 mb-8">
+                <li class="flex items-start gap-3 text-sm text-ink">
+                  <i
+                    data-lucide="check"
+                    class="w-5 h-5 text-navy flex-shrink-0 mt-0.5"
+                  ></i>
+                  <span>Everything in Premium</span>
+                </li>
+                <li class="flex items-start gap-3 text-sm text-ink">
+                  <i
+                    data-lucide="check"
+                    class="w-5 h-5 text-navy flex-shrink-0 mt-0.5"
+                  ></i>
+                  <span>Custom integrations</span>
+                </li>
+                <li class="flex items-start gap-3 text-sm text-ink">
+                  <i
+                    data-lucide="check"
+                    class="w-5 h-5 text-navy flex-shrink-0 mt-0.5"
+                  ></i>
+                  <span>Dedicated account manager</span>
+                </li>
+                <li class="flex items-start gap-3 text-sm text-ink">
+                  <i
+                    data-lucide="check"
+                    class="w-5 h-5 text-navy flex-shrink-0 mt-0.5"
+                  ></i>
+                  <span>Team collaboration tools</span>
+                </li>
+                <li class="flex items-start gap-3 text-sm text-ink">
+                  <i
+                    data-lucide="check"
+                    class="w-5 h-5 text-navy flex-shrink-0 mt-0.5"
+                  ></i>
+                  <span>SLA guarantee</span>
+                </li>
+              </ul>
+              <a
+                href="/auth"
+                class="block w-full py-3 px-6 bg-navy text-sheet border-2 border-navy text-sm font-semibold uppercase tracking-[0.1em] text-center transition-all hover:bg-transparent hover:text-navy hover:-translate-y-0.5"
+              >
+                Contact Sales
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CTA Section -->
+      <section class="py-24 px-5 bg-canvas border-t border-border text-center">
+        <div class="max-w-3xl mx-auto card-reveal">
+          <h2
+            class="text-4xl md:text-6xl font-display font-medium tracking-tight mb-6"
+          >
+            Ready to Plan Your Next Adventure?
+          </h2>
+          <p class="text-xl text-muted mb-12 leading-relaxed">
+            Join thousands of travelers who are already planning smarter trips.
+            Start free today.
+          </p>
+          <a
+            href="/auth"
+            class="inline-block px-12 py-4 bg-navy text-sheet border-2 border-navy text-sm font-semibold uppercase tracking-[0.1em] transition-all hover:bg-transparent hover:text-navy hover:-translate-y-0.5"
+          >
+            Get Started Free
+          </a>
+        </div>
+      </section>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t-2 border-ink/10 bg-canvas mt-16">
+      <div class="mx-auto max-w-7xl px-5 py-12">
+        <div class="grid gap-12 md:grid-cols-[2fr_1fr_1fr_1fr]">
+          <!-- Brand Column -->
+          <div class="space-y-4">
+            <div>
+              <p class="font-display text-2xl font-medium tracking-tight">
+                Kōsui
+              </p>
+              <p class="mt-1 text-xs uppercase tracking-[0.4em] text-muted">
+                Travel Intelligence
+              </p>
+            </div>
+            <p class="max-w-sm text-sm leading-relaxed text-muted">
+              Personality-driven itineraries. Live flight intelligence. Premium
+              hotel curation. Complete travel intelligence platform.
+            </p>
+            <div class="flex gap-3">
+              <a
+                href="#"
+                class="flex h-9 w-9 items-center justify-center border border-border bg-sheet transition hover:border-navy/40 hover:bg-navy hover:text-sheet"
+              >
+                <i data-lucide="twitter" class="h-4 w-4"></i>
+              </a>
+              <a
+                href="#"
+                class="flex h-9 w-9 items-center justify-center border border-border bg-sheet transition hover:border-navy/40 hover:bg-navy hover:text-sheet"
+              >
+                <i data-lucide="instagram" class="h-4 w-4"></i>
+              </a>
+              <a
+                href="#"
+                class="flex h-9 w-9 items-center justify-center border border-border bg-sheet transition hover:border-navy/40 hover:bg-navy hover:text-sheet"
+              >
+                <i data-lucide="linkedin" class="h-4 w-4"></i>
+              </a>
+            </div>
+          </div>
+
+          <!-- Product Column -->
+          <div class="space-y-4">
+            <p
+              class="text-xs font-semibold uppercase tracking-[0.4em] text-ink"
+            >
+              Product
+            </p>
+            <nav class="space-y-2 text-sm">
+              <a href="#features" class="underline-animate block text-muted"
+                >Features</a
+              >
+              <a href="#pricing" class="underline-animate block text-muted"
+                >Pricing</a
+              >
+              <a href="#" class="underline-animate block text-muted">Roadmap</a>
+              <a href="#" class="underline-animate block text-muted"
+                >Changelog</a
+              >
+              <a href="#" class="underline-animate block text-muted"
+                >API Docs</a
+              >
+            </nav>
+          </div>
+
+          <!-- Company Column -->
+          <div class="space-y-4">
+            <p
+              class="text-xs font-semibold uppercase tracking-[0.4em] text-ink"
+            >
+              Company
+            </p>
+            <nav class="space-y-2 text-sm">
+              <a href="#" class="underline-animate block text-muted">About</a>
+              <a href="#" class="underline-animate block text-muted">Blog</a>
+              <a href="#" class="underline-animate block text-muted">Careers</a>
+              <a href="#" class="underline-animate block text-muted"
+                >Press Kit</a
+              >
+              <a href="#" class="underline-animate block text-muted">Contact</a>
+            </nav>
+          </div>
+
+          <!-- Legal Column -->
+          <div class="space-y-4">
+            <p
+              class="text-xs font-semibold uppercase tracking-[0.4em] text-ink"
+            >
+              Legal
+            </p>
+            <nav class="space-y-2 text-sm">
+              <a href="#" class="underline-animate block text-muted">Privacy</a>
+              <a href="#" class="underline-animate block text-muted">Terms</a>
+              <a href="#" class="underline-animate block text-muted"
+                >Security</a
+              >
+              <a href="#" class="underline-animate block text-muted">Cookies</a>
+              <a href="#" class="underline-animate block text-muted"
+                >Licenses</a
+              >
+            </nav>
+          </div>
+        </div>
+
+        <!-- Bottom Bar -->
+        <div
+          class="mt-12 flex flex-col gap-4 border-t border-border pt-8 md:flex-row md:items-center md:justify-between"
+        >
+          <p class="text-xs text-muted">© 2025 Kōsui. All rights reserved.</p>
+          <div
+            class="flex items-center gap-6 text-xs uppercase tracking-[0.3em] text-muted"
+          >
+            <span>Version 1.0.0</span>
+            <span class="hidden md:inline">·</span>
+            <span>Built with precision</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      /**
+       * Landing Page Script
+       *
+       * Handles scroll animations, counter animations, and icon initialization
+       * for the landing/marketing page.
+       */
+
+      // ============================================================================
+      // ANIMATION OBSERVERS
+      // ============================================================================
+
+      // Intersection Observer for animations
+      const observerOptions = {
+        threshold: 0.1,
+        rootMargin: "0px 0px -50px 0px",
+      };
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("visible");
+            entry.target.classList.add("revealed");
+          }
+        });
+      }, observerOptions);
+
+      // Observe all animatable elements
+      document.querySelectorAll(".stat-item-reveal").forEach((el) => {
+        observer.observe(el);
+      });
+
+      document.querySelectorAll(".card-reveal").forEach((el) => {
+        observer.observe(el);
+      });
+
+      document.querySelectorAll(".section-header-reveal").forEach((el) => {
+        observer.observe(el);
+      });
+
+      // ============================================================================
+      // UTILITY FUNCTIONS
+      // ============================================================================
+
+      /**
+       * Animate counter from 0 to target value
+       * @param {HTMLElement} element - Element to update
+       * @param {number} target - Target number
+       * @param {number} duration - Animation duration in ms
+       */
+      function animateCounter(element, target, duration = 2000) {
+        let start = 0;
+        const increment = target / (duration / 16);
+        const timer = setInterval(() => {
+          start += increment;
+          if (start >= target) {
+            element.textContent = formatNumber(target);
+            clearInterval(timer);
+          } else {
+            element.textContent = formatNumber(Math.floor(start));
+          }
+        }, 16);
+      }
+
+      /**
+       * Format number with K suffix for thousands
+       * @param {number} num - Number to format
+       * @returns {string} Formatted number string
+       */
+      function formatNumber(num) {
+        if (num >= 1000) {
+          return (num / 1000).toFixed(num % 1000 === 0 ? 0 : 1) + "K";
+        }
+        return num.toString();
+      }
+
+      // ============================================================================
+      // STAT COUNTER OBSERVER
+      // ============================================================================
+
+      // Start counter animation when stat items become visible
+      const statObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (
+              entry.isIntersecting &&
+              !entry.target.classList.contains("counted")
+            ) {
+              entry.target.classList.add("counted");
+              const numberEl = entry.target.querySelector("[data-target]");
+              const target = parseInt(numberEl.getAttribute("data-target"));
+              animateCounter(numberEl, target);
+            }
+          });
+        },
+        { threshold: 0.5 }
+      );
+
+      document.querySelectorAll(".stat-item-reveal").forEach((el) => {
+        statObserver.observe(el);
+      });
+
+      // ============================================================================
+      // SMOOTH SCROLL
+      // ============================================================================
+
+      // Smooth scroll for anchor links
+      document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+        anchor.addEventListener("click", function (e) {
+          e.preventDefault();
+          const target = document.querySelector(this.getAttribute("href"));
+          if (target) {
+            target.scrollIntoView({
+              behavior: "smooth",
+              block: "start",
+            });
+          }
+        });
+      });
+
+      // ============================================================================
+      // ICON INITIALIZATION
+      // ============================================================================
+
+      /**
+       * Initialize Lucide icons in the DOM
+       */
+      function initLucideIcons() {
+        if (window.lucide?.createIcons) {
+          window.lucide.createIcons();
+        }
+      }
+
+      // Try to initialize immediately if script is already loaded
+      initLucideIcons();
+
+      // Also initialize when script loads
+      const lucideScript = document.createElement("script");
+      lucideScript.src = "./lucide.min.js";
+      lucideScript.onload = initLucideIcons;
+      document.body.appendChild(lucideScript);
+
+      // ============================================================================
+      // STICKY NAVBAR SCROLL DETECTION
+      // ============================================================================
+
+      /**
+       * Handle sticky navbar scroll state
+       * Adds 'scrolled' class when user scrolls past threshold
+       */
+      function handleNavbarScroll() {
+        const header = document.getElementById("mainHeader");
+        if (!header) return;
+
+        const scrollThreshold = 20; // Start showing scrolled state after 20px
+        const scrollY = window.scrollY || window.pageYOffset;
+
+        if (scrollY > scrollThreshold) {
+          header.classList.add("scrolled");
+        } else {
+          header.classList.remove("scrolled");
+        }
+      }
+
+      // Listen for scroll events with throttling
+      let scrollTimeout;
+      window.addEventListener("scroll", () => {
+        if (scrollTimeout) {
+          cancelAnimationFrame(scrollTimeout);
+        }
+        scrollTimeout = requestAnimationFrame(handleNavbarScroll);
+      });
+
+      // Check initial scroll position
+      handleNavbarScroll();
+    </script>
   </body>
 </html>
