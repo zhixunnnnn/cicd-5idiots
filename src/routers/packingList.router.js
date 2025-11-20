@@ -1,20 +1,21 @@
 const express = require('express');
-const { getAllPackingItem } = require('../models/packingList.model');
+const { getAllPackingList, addPackingItem } = require('../models/packingList.model'); // <-- import both
 const router = express.Router();
 
+// GET packing list for a trip
 router.get('/', (req, res, next) => {
-  const id = req.query.id ? String(req.query.id) : undefined;
-
-  getAllPackingItem(id)
+  const tripId = req.query.id ? String(req.query.id) : undefined;
+  getAllPackingList(tripId)
     .then((items) => res.status(200).json(items))
     .catch(next);
 });
 
+// POST a new packing item
 router.post('/', (req, res, next) => {
-  const { tripId, name, category } = req.body;
-  
-  addPackingItem(tripId, name, category)
-    .then(item => res.status(201).json(item))
+  const { tripId, userId, templateId, customName } = req.body;
+
+  addPackingItem(tripId, userId, templateId, customName)
+    .then((item) => res.status(201).json(item))
     .catch(next);
 });
 

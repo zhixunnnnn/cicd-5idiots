@@ -1,4 +1,5 @@
 const apiUrl = 'http://localhost:3000';
+let selectedTripId = null;
 
 function populateSomethingsTable(id) {
   fetch(`${apiUrl}/packingList?id=${id}`)
@@ -7,18 +8,26 @@ function populateSomethingsTable(id) {
       console.log(items);
       const itemsTableBody = document.getElementById('itemsTableBody');
       const rowTemplate = document.getElementById('itemRowTemplate').content;
+
       itemsTableBody.innerHTML = ''; // Clear existing rows
 
       items.forEach((item) => {
         const row = document.importNode(rowTemplate, true);
+
         row.querySelector('.item-id').textContent = item.id;
-        row.querySelector('.item-name').textContent = item.name;
-        row.querySelector('.item-category').textContent = item.category;
+
+        // Display either template name or custom name
+        const name = item.customName || (item.PackingItemTemplate ? item.PackingItemTemplate.name : 'Unknown');
+        row.querySelector('.item-name').textContent = name;
+
+        // Display either template category or "Custom"
+        const category = item.customName ? 'Custom' : (item.PackingItemTemplate ? item.PackingItemTemplate.category : '-');
+        row.querySelector('.item-category').textContent = category;
 
         itemsTableBody.appendChild(row);
       });
     })
-    .catch((error) => console.error('Error fetching somethings:', error));
+    .catch((error) => console.error('Error fetching packing list:', error));
 }
 
 function populateTripList() {
@@ -39,12 +48,9 @@ function populateTripList() {
         `;
 
         li.onclick = () => {
-          // Remove previous selection styling
-          document
-            .querySelectorAll(".trip-item")
+          document.querySelectorAll(".trip-item")
             .forEach((item) => item.classList.remove("selected"));
 
-          // Mark selected item
           li.classList.add("selected");
           selectedTripId = trip.id;
         };
@@ -52,7 +58,7 @@ function populateTripList() {
         tripList.appendChild(li);
       });
     })
-    .catch((error) => console.error('Error fetching somethings:', error));
+    .catch((error) => console.error('Error fetching trips:', error));
 }
 
 function openTripPopup() {
@@ -71,8 +77,5 @@ function submitTripSelection() {
   }
 
   closeTripPopup();
-
-  // Call your custom function
   populateSomethingsTable(selectedTripId);
 }
-
