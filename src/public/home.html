@@ -248,6 +248,66 @@
       /* ========================================================================
          NAVIGATION
          ======================================================================== */
+      header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        z-index: 100;
+        background: var(--canvas);
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        padding-top: 1.5rem;
+        padding-bottom: 1.25rem;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 2rem;
+        max-width: 80rem;
+        margin-left: auto;
+        margin-right: auto;
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+      }
+
+      /* Default state - border only on container width */
+      /* Override the border-b-2 class to be constrained to content width */
+      header {
+        border-bottom: none;
+      }
+
+      /* Create constrained border that matches the container width */
+      header::before {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: calc(100% - 2.5rem);
+        height: 2px;
+        background: rgba(0, 0, 0, 0.1);
+        transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1),
+          left 0.6s cubic-bezier(0.4, 0, 0.2, 1),
+          transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        transform-origin: center;
+      }
+
+      /* Scrolled State - Translucent background with full-width border */
+      header.scrolled {
+        background: rgba(243, 241, 235, 0.85) !important;
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        padding-top: 1rem;
+        padding-bottom: 1rem;
+      }
+
+      /* Expand the constrained border to full width seamlessly */
+      header.scrolled::before {
+        left: 50%;
+        transform: translateX(-50%);
+        width: 100vw;
+      }
+
       /* Nav link journey effect - header only */
       header nav a {
         position: relative;
@@ -426,11 +486,11 @@
     </style>
   </head>
   <body class="min-h-screen bg-canvas font-sans text-ink antialiased">
-    <div class="mx-auto max-w-7xl space-y-8 px-5 py-6">
-      <!-- Header -->
-      <header
-        class="fade-in-initial grid grid-cols-[auto_1fr_auto] items-center gap-8 border-b-2 border-ink/10 pb-5"
-      >
+    <!-- Header -->
+    <header
+      id="mainHeader"
+      class="fade-in-initial border-b-2 border-ink/10 pb-5"
+    >
         <div class="flex items-baseline gap-3">
           <p class="font-display text-2xl font-medium tracking-tight">Kōsui</p>
         </div>
@@ -519,14 +579,14 @@
               </div>
             </div>
           </div>
-        </div>
       </header>
 
+    <div class="mx-auto max-w-7xl space-y-8 px-5 pb-6" style="margin-top: 7rem;">
       <!-- Dropdown backdrop -->
       <div id="userDropdownBackdrop" class="fixed inset-0 z-50 hidden"></div>
 
       <!-- Welcome Banner -->
-      <section id="dashboard" class="scroll-reveal border-b border-border pb-8">
+      <section id="dashboard" class="scroll-reveal border-b border-border pb-8 mt-8">
         <h1 class="mt-2 font-display text-5xl font-medium leading-tight">
           Welcome back,
         </h1>
