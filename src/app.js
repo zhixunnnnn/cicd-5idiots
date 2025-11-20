@@ -5,7 +5,6 @@ const somethingRouter = require('./routers/Something.router');
 const personRouter = require('./routers/Person.router');
 const packingListRouter = require('./routers/packingList.router');
 const tripRouter = require('./routers/trip.router');
-const path = require('path');
 const authRouter = require("./routers/Auth.router");
 const path = require("path");
 

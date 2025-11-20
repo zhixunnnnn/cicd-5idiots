@@ -8,30 +8,25 @@ datasource db {
 }
 
 model User {
+  id                 String               @id @default(uuid()) @db.Uuid
   name               String
-  email              String                @unique
+  email              String               @unique
   passwordHash       String
-  userRole           UserRole              @default(user)
-  createdAt          DateTime              @default(now())
-  updatedAt          DateTime              @updatedAt
-  id                 String                @id @default(uuid()) @db.Uuid
+  userRole           UserRole             @default(user)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  personalityProfile PersonalityProfile?
+  tripsCreated       Trip[]               @relation("CreatedTrips")
+  tripMemberships    TripMember[]
+  packingSelections  PackingSelection[]
+  reminders          Reminder[]
+  notifications      Notification[]
+  savedPlaces        SavedPlace[]
+  diaryEntries       TripDiary[]
+  votes              Vote[]
   aiLogs             AIRecommendationLog[]
   analyticsEvents    AnalyticsEvent[]
   availability       AvailabilitySlot[]
-  notifications      Notification[]
-  PackingSelection   PackingSelection[]
-  personalityProfile PersonalityProfile?
-  reminders          Reminder[]
-  savedPlaces        SavedPlace[]
-  tripsCreated       Trip[]                @relation("CreatedTrips")
-  diaryEntries       TripDiary[]
-  tripMemberships    TripMember[]
-  votes              Vote[]
-  reminders          Reminder[]
-  aiLogs             AIRecommendationLog[]
-  savedPlaces        SavedPlace[]
-  analyticsEvents    AnalyticsEvent[]
-  packingSelections  PackingSelection[]
 }
 
 model PersonalityProfile {
@@ -50,31 +45,30 @@ model PersonalityProfile {
 }
 
 model Trip {
+  id                String              @id @default(uuid()) @db.Uuid
   tripName          String
   startDate         DateTime
   endDate           DateTime
-  budgetTotal       Float                 @default(0)
-  currency          String                @default("SGD")
-  createdAt         DateTime              @default(now())
-  id                String                @id @default(uuid()) @db.Uuid
-  createdBy         String                @db.Uuid
-  aiLogs            AIRecommendationLog[]
-  analyticsEvents   AnalyticsEvent[]
+  budgetTotal       Float               @default(0)
+  currency          String              @default("SGD")
+  createdAt         DateTime            @default(now())
+  createdBy         String              @db.Uuid
+  creator           User                @relation("CreatedTrips", fields: [createdBy], references: [id])
+  packingSelections PackingSelection[]
   availabilitySlots AvailabilitySlot[]
   budgetCategories  BudgetCategory[]
   expenses          Expense[]
-  packingSelections PackingSelection[]
   flights           Flight[]
   hotelBookings     HotelBooking[]
   days              ItineraryDay[]
-  PackingSelection  PackingSelection[]
   reminders         Reminder[]
   transports        TransportMethod[]
-  creator           User                  @relation("CreatedTrips", fields: [createdBy], references: [id])
   destinations      TripDestination[]
   diaryEntries      TripDiary[]
   members           TripMember[]
   votes             Vote[]
+  aiLogs            AIRecommendationLog[]
+  analyticsEvents   AnalyticsEvent[]
 }
 
 model TripDestination {
@@ -161,12 +155,12 @@ model BudgetCategory {
 model Expense {
   id          Int            @id @default(autoincrement())
   categoryId  Int
+  tripId      String         @db.Uuid
   description String?
   amount      Float
   date        DateTime
-
-  trip     Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  category BudgetCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  trip        Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  category    BudgetCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
 }
 
 model PackingItemTemplate {
@@ -335,26 +329,6 @@ model TransportMethod {
   durationMinutes       Int?
   tripId                String        @db.Uuid
   trip                  Trip          @relation(fields: [tripId], references: [id], onDelete: Cascade)
-}
-
-model PackingItemTemplate {
-  id               String             @id @db.Uuid
-  name             String
-  category         String?
-  isDefault        Boolean            @default(true)
-  PackingSelection PackingSelection[]
-}
-
-model PackingSelection {
-  id                  String               @id @db.Uuid
-  tripId              String               @db.Uuid
-  userId              String               @db.Uuid
-  templateId          String?              @db.Uuid
-  customName          String?
-  isChecked           Boolean              @default(false)
-  PackingItemTemplate PackingItemTemplate? @relation(fields: [templateId], references: [id])
-  Trip                Trip                 @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  User                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 enum UserRole {
