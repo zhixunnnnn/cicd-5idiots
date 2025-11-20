@@ -46,6 +46,15 @@
         box-sizing: border-box;
       }
 
+      html,
+      body {
+        height: 100%;
+        width: 100%;
+        overflow: hidden;
+        margin: 0;
+        padding: 0;
+      }
+
       body {
         font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
           sans-serif;
@@ -158,10 +167,34 @@
           padding-right: 1.25rem;
           padding-top: 1.5rem;
           padding-bottom: 1.5rem;
+          height: 100vh;
+          max-height: 100vh;
+          overflow: hidden;
+          align-items: flex-start;
         }
 
         .auth-form-side > .fade-in {
           width: 100%;
+          max-width: 100%;
+          height: 100%;
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+        }
+
+        .form-container {
+          flex: 1;
+          min-height: 0;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+        }
+
+        .form-wrapper.active {
+          flex: 1;
+          min-height: 0;
+          overflow-y: auto;
+          overflow-x: hidden;
         }
       }
 
@@ -177,6 +210,8 @@
           padding-right: 1rem;
           padding-top: 1.25rem;
           padding-bottom: 1.25rem;
+          height: 100vh;
+          max-height: 100vh;
         }
       }
 
@@ -191,6 +226,26 @@
           padding-right: 0.875rem;
           padding-top: 1rem;
           padding-bottom: 1rem;
+          height: 100vh;
+          max-height: 100vh;
+        }
+
+        .auth-form-side > .fade-in {
+          gap: 0.5rem;
+        }
+
+        /* Tighter spacing on very small screens */
+        .fade-in > div:first-child {
+          margin-bottom: 0.75rem !important;
+        }
+
+        form.space-y-3 > * + *,
+        form.space-y-3.sm\\:space-y-4 > * + * {
+          margin-top: 0.625rem;
+        }
+
+        h2 {
+          margin-bottom: 1rem !important;
         }
       }
 
@@ -681,14 +736,6 @@
       }
 
       @media (max-width: 768px) {
-        .form-container {
-          min-height: auto;
-        }
-
-        .auth-form-side > div {
-          max-width: 100%;
-        }
-
         .form-input {
           padding: 1rem;
           font-size: 0.9375rem;
@@ -704,6 +751,25 @@
           padding: 0.75rem 0.875rem;
           font-size: 0.75rem;
           margin-bottom: 0.875rem;
+        }
+
+        /* Ensure brand and tabs don't take too much space */
+        .fade-in > div:first-child {
+          flex-shrink: 0;
+        }
+
+        .fade-in > div:nth-child(2) {
+          flex-shrink: 0;
+        }
+
+        /* Reduce spacing on mobile for better fit */
+        .fade-in > div:first-child {
+          margin-bottom: 1rem !important;
+        }
+
+        form.space-y-3 > * + *,
+        form.space-y-3.sm\\:space-y-4 > * + * {
+          margin-top: 0.75rem;
         }
       }
 
