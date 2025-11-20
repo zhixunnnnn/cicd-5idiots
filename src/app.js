@@ -25,6 +25,11 @@ app.get("/favicon.ico", (req, res) => {
 });
 app.use("/auth", authRouter);
 
+// Route for root path to serve landing page (index.html)
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "index.html"));
+});
+
 // Route for /auth to serve auth.html
 app.get("/auth", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "auth.html"));
