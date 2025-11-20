@@ -1,10 +1,12 @@
 const express = require("express");
-const { SignJWT } = require("jose");
 const { registerUser, loginUser } = require("../models/User.model");
 const router = express.Router();
 
 // Helper function to create JWT token
 async function createToken(user) {
+  // Dynamic import for ESM-only jose package
+  const { SignJWT } = await import("jose");
+
   const secret = new TextEncoder().encode(
     process.env.JWT_SECRET || "your-secret-key-change-in-production"
   );
