@@ -17,6 +17,7 @@
     "@tailwindcss/typography": "^0.5.19",
     "@types/node": "^22.7.2",
     "autoprefixer": "^10.4.22",
+    "copyfiles": "^2.4.1",
     "eslint": "^9.11.1",
     "globals": "^15.9.0",
     "postcss": "^8.5.6",
@@ -29,7 +30,7 @@
   },
   "scripts": {
     "postinstall": "npx prisma generate && npm run copy:lucide",
-    "copy:lucide": "cp node_modules/lucide/dist/umd/lucide.min.js src/public/lucide.min.js",
+    "copy:lucide": "copyfiles -u 1 node_modules/lucide/dist/umd/lucide.min.js src/public",
     "build:css": "postcss ./src/public/input.css -o ./src/public/output.css --minify",
     "build": "npm run copy:lucide && npm run build:css",
     "watch:css": "postcss ./src/public/input.css -o ./src/public/output.css --watch",
