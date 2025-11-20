@@ -1,22 +1,27 @@
 const express = require("express");
 const createError = require("http-errors");
 
-const somethingRouter = require("./routers/Something.router");
-const personRouter = require("./routers/Person.router");
+const somethingRouter = require('./routers/Something.router');
+const personRouter = require('./routers/Person.router');
+const packingListRouter = require('./routers/packingList.router');
+const tripRouter = require('./routers/trip.router');
+const path = require('path');
 const authRouter = require("./routers/Auth.router");
 const path = require("path");
 
 const app = express();
 app.use(express.json());
 
+app.use(express.static(path.join(__dirname, 'public')));
+app.use('/somethings', somethingRouter);
+app.use('/persons', personRouter);
+app.use('/packingList', packingListRouter);
+app.use('/trip', tripRouter);
+
 // Handle favicon requests gracefully (before static middleware)
 app.get("/favicon.ico", (req, res) => {
   res.status(204).end();
 });
-
-app.use(express.static(path.join(__dirname, "public")));
-app.use("/somethings", somethingRouter);
-app.use("/persons", personRouter);
 app.use("/auth", authRouter);
 
 // Route for /auth to serve auth.html
