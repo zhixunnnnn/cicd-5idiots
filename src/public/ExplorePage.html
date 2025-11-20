@@ -7,11 +7,256 @@
   <title>Kōsui — Travel Planner</title>
 
   <style>
+    /* ---------- SLIDING PILL ---------- */
+    .segmented-wrapper {
+      position: relative;
+      background: #f1f5f9;
+      border-radius: 9999px;
+      padding: 4px;
+      display: flex;
+      gap: 0;
+    }
+    .segmented-btn {
+      flex: 1;
+      z-index: 2;
+      position: relative;
+      border-radius: 9999px;
+      padding: 8px 0;
+      transition: color .25s ease;
+    }
+    .segmented-indicator {
+      position: absolute;
+      height: 32px;
+      width: calc(100% / 3);
+      background: white;
+      border-radius: 9999px;
+      top: 4px;
+      left: 4px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      transition: transform .3s cubic-bezier(.25,.8,.25,1);
+    }
+    
+    /* ---------- FADE-IN EFFECT ---------- */
     body { opacity: 0; animation: fadeIn .6s ease-out forwards; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    
+    /* ---------- PLACE CARD ---------- */
     .place-card { transition: transform .25s ease, box-shadow .25s ease; }
     .place-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,0.12); }
-  </style>
+    
+    /* ---------- GLOBAL TRANSITIONS ---------- */
+    body {
+      transition: background 0.5s ease, color 0.5s ease;
+    }
+    .bg-white, .priceBtn, .tagBtn, .presetBtn, .place-card {
+      transition: all 0.4s ease;
+    }
+    
+    /* ---------- LIGHT THEME ---------- */
+    body.light-theme {
+      background: linear-gradient(to bottom, #f8fafc, #ffffff);
+      color: #111827;
+    }
+    body.light-theme .bg-white {
+      background-color: white !important;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.1) !important;
+    }
+    body.light-theme .text-slate-500 { color: #6b7280 !important; }
+    body.light-theme .text-slate-600 { color: #4b5563 !important; }
+    body.light-theme .border { border-color: #d1d5db !important; }
+    
+    body.light-theme .priceBtn.bg-slate-100 {
+      background-color: #f1f5f9 !important;
+      color: #111827 !important;
+      box-shadow: inset 0 -2px 0 rgba(0,0,0,0.05);
+    }
+    body.light-theme .priceBtn.bg-slate-800 {
+      background-color: #1e40af !important;
+      color: #f1f5f9 !important;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    
+    body.light-theme .tagBtn.bg-slate-100 { background-color: #f1f5f9 !important; color: #111827 !important; }
+    body.light-theme .tagBtn.bg-indigo-600 { background-color: #3b82f6 !important; color: #fff !important; }
+    
+    body.light-theme .presetBtn.bg-slate-100 { background-color: #f1f5f9 !important; color: #111827 !important; }
+    body.light-theme .presetBtn.bg-white {
+      background-color: white !important;
+      color: #111827 !important;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    
+    body.light-theme .place-card {
+      border: 1px solid #e5e7eb;
+      background-color: white;
+    }
+    body.light-theme .place-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.12);
+    }
+    
+    /* ---------- DARK THEME ---------- */
+    body.dark-theme {
+      background: linear-gradient(180deg, #0a0a0a 0%, #1a1a1a 100%);
+      color: #f1f5f9;
+    }
+    body.dark-theme .bg-white {
+      background-color: #1a1a1a !important;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.4) !important;
+    }
+    body.dark-theme .text-slate-500 { color: #cbd5e1 !important; }
+    body.dark-theme .text-slate-600 { color: #94a3b8 !important; }
+    body.dark-theme .border { border-color: #333 !important; }
+    
+    body.dark-theme .priceBtn.bg-slate-100 {
+      background-color: #2c2c2c !important;
+      color: #f1f5f9 !important;
+      box-shadow: inset 0 -2px 0 rgba(255,255,255,0.1);
+    }
+    body.dark-theme .priceBtn.bg-slate-100:hover { background-color: #3d3d3d !important; }
+    body.dark-theme .priceBtn.bg-slate-800 {
+      background: linear-gradient(90deg, #444444, #666666) !important;
+      color: #f1f5f9 !important;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    
+    body.dark-theme .tagBtn.bg-slate-100 {
+      background-color: #2c2c2c !important;
+      color: #f1f5f9 !important;
+    }
+    body.dark-theme .tagBtn.bg-indigo-600 {
+      background: linear-gradient(90deg, #666666, #999999) !important;
+      color: #fff !important;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+    
+    body.dark-theme .presetBtn.bg-slate-100 { background-color: #2c2c2c !important; color: #f1f5f9 !important; }
+    body.dark-theme .presetBtn.bg-white {
+      background: linear-gradient(90deg, #444444, #666666) !important;
+      color: #fff !important;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    
+    body.dark-theme .place-card {
+      border: 1px solid #333;
+      background-color: #1a1a1a;
+    }
+    body.dark-theme .place-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 16px 32px rgba(0,0,0,0.5);
+    }
+    
+    /* ---------- TOGGLE BUTTON ---------- */
+    #themeToggle {
+      cursor: pointer;
+      padding: 0.5rem 1.2rem;
+      border-radius: 9999px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      background: linear-gradient(90deg, #444444, #666666);
+      color: white;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+      border: none;
+    }
+    #themeToggle:hover {
+      background: linear-gradient(90deg, #666666, #888888);
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+    }
+    #themeToggle:active {
+      transform: translateY(0) scale(0.98);
+      box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+    }
+    /* ---------- THEMED SELECTS ---------- */
+    select {
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.5rem;
+      border: 1px solid #d1d5db;
+      background-color: white;
+      color: #111827;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      transition: all 0.3s ease;
+      appearance: none; /* remove default arrow for custom styling if desired */
+    }
+    select:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37,99,235,0.2);
+    }
+
+    /* ---------- LIGHT THEME ---------- */
+    body.light-theme select {
+      background-color: white;
+      color: #111827;
+      border-color: #d1d5db;
+    }
+
+    /* ---------- DARK THEME ---------- */
+    body.dark-theme select {
+      background-color: #1a1a1a;
+      color: #f1f5f9;
+      border-color: #333;
+    }
+    body.dark-theme select option {
+      background-color: #1a1a1a;
+      color: #f1f5f9;
+    }
+    /* ---------- SEARCH INPUT ---------- */
+    #searchBox {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.75rem;
+      border: 1px solid #d1d5db;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      font-size: 1rem;
+      transition: all 0.3s ease;
+      color: #111827;
+      background-color: white;
+    }
+    #searchBox::placeholder {
+      color: #6b7280;
+    }
+    #searchBox:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37,99,235,0.2);
+    }
+
+    /* ---------- LIGHT THEME ---------- */
+    body.light-theme #searchBox {
+      background-color: white;
+      color: #111827;
+    }
+    body.light-theme #searchBox::placeholder {
+      color: #6b7280;
+    }
+
+    /* ---------- DARK THEME ---------- */
+    body.dark-theme #searchBox {
+      background-color: #1a1a1a;
+      color: #f1f5f9;
+      border-color: #333;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    }
+    body.dark-theme #searchBox::placeholder {
+      color: #94a3b8;
+    }
+    body.dark-theme #searchBox:focus {
+      border-color: #888;
+      box-shadow: 0 0 0 2px rgba(255,255,255,0.15);
+    }
+    /* ---------- GRADIENT GLOW ON HOVER ---------- */
+    #searchBox:hover {
+      box-shadow: 0 0 12px 2px rgba(83, 83, 83, 0.432), 0 2px 8px rgba(0,0,0,0.1);
+      transform: translateY(-1px);
+    }
+    body.dark-theme #searchBox:hover {
+      box-shadow: 0 0 12px 2px rgba(130, 177, 255, 0.3), 0 2px 8px rgba(0,0,0,0.4);
+      transform: translateY(-1px);
+    }
+    </style>
+    
+    
 </head>
 
 <body class="min-h-screen bg-gradient-to-b from-slate-50 to-white p-6">
@@ -22,7 +267,10 @@
         <h1 class="text-3xl font-extrabold tracking-tight">Kōsui</h1>
         <p class="text-sm text-slate-500">Restaurant & Attraction recommender</p>
       </div>
-      <div id="personalityContainer" class="flex gap-2 text-sm"></div>
+      <div class="flex items-center gap-2">
+        <div id="personalityContainer" class="flex gap-2 text-sm"></div>
+        <button id="themeToggle">Dark Theme</button>
+      </div>
     </header>
 
     <div class="grid grid-cols-12 gap-6">
@@ -84,6 +332,12 @@
   </div>
 
 <script>
+// ---------- DARK MODE TOGGLE ----------
+const themeBtn = document.getElementById('themeToggle');
+themeBtn.onclick = () => {
+  document.body.classList.toggle('dark-theme');
+  themeBtn.textContent = document.body.classList.contains('dark-theme') ? 'Light Theme' : 'Dark Theme';
+};
 // ---------------------------- SAMPLE DATA ----------------------------
 const SAMPLE_PLACES = [
   { id:"1",name:"Looming Atoll Resort",type:"resort",region:"Maldives",tags:["beach","luxury","spa"],price_level:4,halal:false,vegan:true,wheelchair:true,rating:4.8,img:"https://images.unsplash.com/photo-1682308999971-208126ba75ec?q=80&w=654&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
@@ -94,7 +348,7 @@ const SAMPLE_PLACES = [
   { id:"6",name:"Plaza Old Town",type:"attraction",region:"Europe",tags:["historic","architecture","walking"],price_level:0,halal:false,vegan:true,wheelchair:false,rating:4.4,img:"https://images.unsplash.com/photo-1719776561365-3470a638726f?q=80&w=774&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
   { id:"7",name:"Tokyo Neon Eats",type:"restaurant",region:"Asia",tags:["streetfood","late-night","ramen"],price_level:2,halal:false,vegan:false,wheelchair:false,rating:4.7,img:"https://images.unsplash.com/photo-1730386772603-56d735db3584?q=80&w=1740&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
   { id:"8",name:"Bali Rice Terrace",type:"attraction",region:"Asia",tags:["nature","scenic","photography"],price_level:0,halal:false,vegan:true,wheelchair:false,rating:4.8,img:"https://images.unsplash.com/photo-1570780728980-63f5a30a1393?q=80&w=2064&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3De" },
-  { id:"9",name:"Machu Picchu Guided",type:"attraction",region:"South America",tags:["historic","hiking","iconic"],price_level:3,halal:false,vegan:false,wheelchair:false,rating:4.9,img:"https://images.unsplash.com/photo-1587595431973-160d0d94add1?q=80&w=1752&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
+  { id:"9",name:"Machu Picchu Guided",type:"attraction",region:"South America",tags:["historic","hiking","iconic","nature"],price_level:3,halal:false,vegan:false,wheelchair:false,rating:4.9,img:"https://images.unsplash.com/photo-1587595431973-160d0d94add1?q=80&w=1752&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
   { id:"10",name:"NYC Rooftop Brunch",type:"restaurant",region:"North America",tags:["rooftop","brunch","city"],price_level:3,halal:false,vegan:true,wheelchair:true,rating:4.3,img:"https://images.unsplash.com/photo-1602867629398-e6280bc18910?q=80&w=774&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
 ];
 
@@ -149,6 +403,24 @@ function scorePlace(p, filters) {
   // Price preference
   contrib["Price"]=true;
   contrib["PriceValue"]=filters.price.charAt(0).toUpperCase()+filters.price.slice(1);
+  // Price preference scoring
+  if (filters.price === "cheap") {
+      // reward cheaper places
+      if (p.price_level <= 1) s += 25;
+      else if (p.price_level == 2) s += 10;
+      else s -= 10;
+  }
+
+  if (filters.price === "balanced") {
+      // reward middle price range
+      if (p.price_level == 2 || p.price_level == 3) s += 20;
+  }
+
+  if (filters.price === "expensive") {
+      // reward higher-end places
+      if (p.price_level >= 3) s += 25;
+      else s -= 10;
+  }
 
   // Preset
   if (currentPreset === "luxury" && (p.tags.includes("luxury") || p.price_level >= 4)) { s += 30; contrib["Luxury preset"]=true; }
@@ -250,10 +522,19 @@ document.querySelectorAll('.presetBtn').forEach(btn => {
 
 document.querySelectorAll('.priceBtn').forEach(btn => {
   btn.onclick = () => {
-    document.querySelectorAll('.priceBtn').forEach(b=>b.classList.remove('bg-slate-800','text-white'));
+
+    // Reset ALL buttons to default style
+    document.querySelectorAll('.priceBtn').forEach(b => {
+      b.classList.remove('bg-slate-800','text-white');
+      b.classList.add('bg-slate-100','text-black');
+    });
+
+    // Apply active style to selected button
+    btn.classList.remove('bg-slate-100','text-black');
     btn.classList.add('bg-slate-800','text-white');
+
     render();
-  }
+  };
 });
 
 Array.from(document.getElementsByClassName('tagBtn')).forEach(btn => {
