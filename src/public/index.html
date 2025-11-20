@@ -286,6 +286,71 @@
       /* ========================================================================
          NAVIGATION
          ======================================================================== */
+      header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        z-index: 100;
+        background: var(--canvas);
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        padding-top: 1.5rem;
+        padding-bottom: 1.25rem;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 2rem;
+        max-width: 80rem;
+        margin-left: auto;
+        margin-right: auto;
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+      }
+
+      /* Default state - border only on container width */
+      /* Override the border-b-2 class to be constrained to content width */
+      header {
+        border-bottom: none;
+      }
+
+      /* Create constrained border that matches the container width */
+      header::before {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: calc(100% - 2.5rem);
+        height: 2px;
+        background: rgba(0, 0, 0, 0.1);
+        transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1),
+          left 0.6s cubic-bezier(0.4, 0, 0.2, 1),
+          transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        transform-origin: center;
+      }
+
+      /* Scrolled State - Translucent background with full-width border */
+      header.scrolled {
+        background: rgba(243, 241, 235, 0.85) !important;
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        padding-top: 1rem;
+        padding-bottom: 1rem;
+      }
+
+      /* Expand the constrained border to full width seamlessly */
+      header.scrolled::before {
+        left: 50%;
+        transform: translateX(-50%);
+        width: 100vw;
+      }
+
+      /* Remove the ::after border since we're using ::before */
+      header.scrolled::after {
+        display: none;
+      }
+
       /* Nav link journey effect - header only */
       header nav a {
         position: relative;
@@ -348,43 +413,44 @@
     </style>
   </head>
   <body class="min-h-screen bg-canvas font-sans text-ink antialiased">
-    <div class="mx-auto max-w-7xl space-y-8 px-5 py-6">
-      <!-- Header -->
-      <header
-        class="fade-in-initial grid grid-cols-[auto_1fr_auto] items-center gap-8 border-b-2 border-ink/10 pb-5"
+    <!-- Header -->
+    <header
+      id="mainHeader"
+      class="fade-in-initial border-b-2 border-ink/10 pb-5"
+    >
+      <div class="flex items-baseline gap-3">
+        <p class="font-display text-2xl font-medium tracking-tight">Kōsui</p>
+      </div>
+      <nav
+        class="flex items-center justify-center gap-2 text-[0.65rem] font-medium uppercase tracking-[0.4em]"
       >
-        <div class="flex items-baseline gap-3">
-          <p class="font-display text-2xl font-medium tracking-tight">Kōsui</p>
-        </div>
-        <nav
-          class="flex items-center justify-center gap-2 text-[0.65rem] font-medium uppercase tracking-[0.4em]"
+        <a
+          href="#features"
+          class="px-5 py-2.5 text-muted transition-all duration-300 hover:text-ink"
+          >Features</a
         >
-          <a
-            href="#features"
-            class="px-5 py-2.5 text-muted transition-all duration-300 hover:text-ink"
-            >Features</a
-          >
-          <a
-            href="#pricing"
-            class="px-5 py-2.5 text-muted transition-all duration-300 hover:text-ink"
-            >Pricing</a
-          >
-          <a
-            href="#testimonials"
-            class="px-5 py-2.5 text-muted transition-all duration-300 hover:text-ink"
-            >Reviews</a
-          >
-        </nav>
-        <div>
-          <a
-            href="/auth"
-            class="border border-navy bg-navy px-4 py-2 text-xs uppercase tracking-[0.3em] text-white transition hover:bg-navy/90"
-          >
-            Get Started
-          </a>
-        </div>
-      </header>
+        <a
+          href="#pricing"
+          class="px-5 py-2.5 text-muted transition-all duration-300 hover:text-ink"
+          >Pricing</a
+        >
+        <a
+          href="#testimonials"
+          class="px-5 py-2.5 text-muted transition-all duration-300 hover:text-ink"
+          >Reviews</a
+        >
+      </nav>
+      <div>
+        <a
+          href="/auth"
+          class="border border-navy bg-navy px-4 py-2 text-xs uppercase tracking-[0.3em] text-white transition hover:bg-navy/90"
+        >
+          Get Started
+        </a>
+      </div>
+    </header>
 
+    <div class="mx-auto max-w-7xl space-y-8 px-5 pt-6 pb-6">
       <!-- Hero Section -->
       <section
         class="min-h-screen flex items-center justify-center relative px-5 pt-32 pb-16 bg-canvas"
@@ -1277,6 +1343,40 @@
       lucideScript.src = "./lucide.min.js";
       lucideScript.onload = initLucideIcons;
       document.body.appendChild(lucideScript);
+
+      // ============================================================================
+      // STICKY NAVBAR SCROLL DETECTION
+      // ============================================================================
+
+      /**
+       * Handle sticky navbar scroll state
+       * Adds 'scrolled' class when user scrolls past threshold
+       */
+      function handleNavbarScroll() {
+        const header = document.getElementById("mainHeader");
+        if (!header) return;
+
+        const scrollThreshold = 20; // Start showing scrolled state after 20px
+        const scrollY = window.scrollY || window.pageYOffset;
+
+        if (scrollY > scrollThreshold) {
+          header.classList.add("scrolled");
+        } else {
+          header.classList.remove("scrolled");
+        }
+      }
+
+      // Listen for scroll events with throttling
+      let scrollTimeout;
+      window.addEventListener("scroll", () => {
+        if (scrollTimeout) {
+          cancelAnimationFrame(scrollTimeout);
+        }
+        scrollTimeout = requestAnimationFrame(handleNavbarScroll);
+      });
+
+      // Check initial scroll position
+      handleNavbarScroll();
     </script>
   </body>
 </html>
