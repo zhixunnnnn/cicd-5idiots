@@ -29,7 +29,8 @@
     "seed": "node prisma/seed.js"
   },
   "scripts": {
-    "postinstall": "npx prisma generate && npm run copy:lucide",
+    "postinstall": "node scripts/postinstall.js",
+    "prisma:generate": "npx prisma generate",
     "copy:lucide": "copyfiles -u 1 node_modules/lucide/dist/umd/lucide.min.js src/public",
     "build:css": "postcss ./src/public/input.css -o ./src/public/output.css --minify",
     "build": "npm run copy:lucide && npm run build:css",
