@@ -10,5 +10,12 @@ router.get('/', (req, res, next) => {
     .catch(next);
 });
 
+router.post('/', (req, res, next) => {
+  const { tripId, name, category } = req.body;
+  
+  addPackingItem(tripId, name, category)
+    .then(item => res.status(201).json(item))
+    .catch(next);
+});
 
 module.exports = router;
