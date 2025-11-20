@@ -3,6 +3,8 @@ const createError = require('http-errors');
 
 const somethingRouter = require('./routers/Something.router');
 const personRouter = require('./routers/Person.router');
+const packingListRouter = require('./routers/packingList.router');
+const tripRouter = require('./routers/trip.router');
 const path = require('path');
 
 const app = express();
@@ -11,6 +13,9 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/somethings', somethingRouter);
 app.use('/persons', personRouter);
+app.use('/packingList', packingListRouter);
+app.use('/trip', tripRouter);
+
 
 app.use((req, res, next) => {
   next(createError(404, `Unknown resource ${req.method} ${req.originalUrl}`));
