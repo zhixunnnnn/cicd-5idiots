@@ -27,6 +27,11 @@ model User {
   diaryEntries       TripDiary[]
   tripMemberships    TripMember[]
   votes              Vote[]
+  reminders          Reminder[]
+  aiLogs             AIRecommendationLog[]
+  savedPlaces        SavedPlace[]
+  analyticsEvents    AnalyticsEvent[]
+  packingSelections  PackingSelection[]
 }
 
 model PersonalityProfile {
@@ -58,6 +63,7 @@ model Trip {
   availabilitySlots AvailabilitySlot[]
   budgetCategories  BudgetCategory[]
   expenses          Expense[]
+  packingSelections PackingSelection[]
   flights           Flight[]
   hotelBookings     HotelBooking[]
   days              ItineraryDay[]
@@ -158,9 +164,32 @@ model Expense {
   description String?
   amount      Float
   date        DateTime
-  tripId      String         @db.Uuid
-  category    BudgetCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  trip        Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  trip     Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  category BudgetCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+}
+
+model PackingItemTemplate {
+  id        String  @id @default(uuid()) @db.Uuid
+  name      String
+  category  String?
+  isDefault Boolean @default(true) // items seeded by you; false = user-created templates
+
+  // Relations
+  selections PackingSelection[]
+}
+
+model PackingSelection {
+  id         String  @id @default(uuid()) @db.Uuid
+  tripId     String  @db.Uuid
+  userId     String  @db.Uuid
+  templateId String? @db.Uuid // nullable if user adds misc custom item
+  customName String? // only used when no templateId (misc item)
+  isChecked  Boolean @default(false)
+
+  trip     Trip                 @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user     User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  template PackingItemTemplate? @relation(fields: [templateId], references: [id])
 }
 
 model Flight {
