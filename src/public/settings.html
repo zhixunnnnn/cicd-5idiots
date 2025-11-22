@@ -12,25 +12,32 @@
       @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500&display=swap");
 
       /* ========================================================================
+         CSS VARIABLES
+         ======================================================================== */
+      :root {
+        --ink: #060606;
+        --canvas: #f3f1eb;
+        --sheet: #fefdf9;
+        --border: #dcd6c8;
+        --muted: #6d7177;
+        --navy: #1e3a5f;
+        --easing-premium: cubic-bezier(0.16, 1, 0.3, 1);
+        --easing-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+        --transition-base: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      /* ========================================================================
          BASE STYLES
          ======================================================================== */
       html {
         scroll-behavior: smooth;
       }
 
-      /* ========================================================================
-         ANIMATIONS - SCROLL REVEAL
-         ======================================================================== */
-      .scroll-reveal {
-        opacity: 0;
-        transform: translateY(60px);
-        transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1),
-          transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-
-      .scroll-reveal.revealed {
-        opacity: 1;
-        transform: translateY(0);
+      body {
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
       }
 
       /* ========================================================================
@@ -58,12 +65,6 @@
         padding-right: 1.25rem;
       }
 
-      /* Default state - border only on container width */
-      header {
-        border-bottom: none;
-      }
-
-      /* Create constrained border that matches the container width */
       header::before {
         content: "";
         position: absolute;
@@ -79,7 +80,6 @@
         transform-origin: center;
       }
 
-      /* Scrolled State - Translucent background with full-width border */
       header.scrolled {
         background: rgba(243, 241, 235, 0.85) !important;
         backdrop-filter: blur(16px);
@@ -88,14 +88,12 @@
         padding-bottom: 1rem;
       }
 
-      /* Expand the constrained border to full width seamlessly */
       header.scrolled::before {
         left: 50%;
         transform: translateX(-50%);
         width: 100vw;
       }
 
-      /* Nav link journey effect - header only */
       header nav a {
         position: relative;
         display: inline-block;
@@ -156,17 +154,295 @@
       }
 
       /* ========================================================================
-         SETTINGS PAGE STYLES
+         SETTINGS LAYOUT - COMPACT SIDEBAR + MAIN CONTENT
          ======================================================================== */
-      .settings-section {
+      .settings-container {
+        display: grid;
+        grid-template-columns: 200px 1fr;
+        gap: 0;
+        min-height: calc(100vh - 7rem);
+        margin-top: 7rem;
+        max-width: 1400px;
+        margin-left: auto;
+        margin-right: auto;
+        padding: 0;
+      }
+
+      @media (max-width: 1024px) {
+        .settings-container {
+          grid-template-columns: 180px 1fr;
+        }
+      }
+
+      @media (max-width: 768px) {
+        .settings-container {
+          grid-template-columns: 1fr;
+        }
+        .settings-sidebar {
+          display: none;
+        }
+      }
+
+      /* ========================================================================
+         COMPACT SIDEBAR STYLES
+         ======================================================================== */
+      .settings-sidebar {
+        position: sticky;
+        top: 7rem;
+        height: calc(100vh - 7rem);
+        background: var(--canvas);
+        border-right: 1px solid var(--border);
+        padding: 2rem 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+      }
+
+      .settings-sidebar::-webkit-scrollbar {
+        width: 3px;
+      }
+
+      .settings-sidebar::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      .settings-sidebar::-webkit-scrollbar-thumb {
+        background: var(--border);
+        border-radius: 2px;
+      }
+
+      .settings-sidebar::-webkit-scrollbar-thumb:hover {
+        background: var(--muted);
+      }
+
+      .sidebar-header {
+        padding: 0 1.5rem 1.5rem 1.5rem;
         border-bottom: 1px solid var(--border);
-        padding-bottom: 2rem;
+        margin-bottom: 1rem;
+      }
+
+      .sidebar-title {
+        font-size: 1.125rem;
+        font-weight: 500;
+        letter-spacing: -0.01em;
+        margin-bottom: 0.25rem;
+        color: var(--ink);
+      }
+
+      .sidebar-subtitle {
+        font-size: 0.75rem;
+        color: var(--muted);
+        line-height: 1.4;
+      }
+
+      .category-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+
+      .category-item {
+        margin: 0;
+        padding: 0;
+      }
+
+      .category-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.625rem 1.5rem;
+        text-decoration: none;
+        color: var(--ink);
+        transition: all 0.3s var(--easing-premium);
+        position: relative;
+        background: transparent;
+        cursor: pointer;
+        opacity: 0;
+        transform: translateX(-8px);
+        animation: slideInLeft 0.5s var(--easing-premium) forwards;
+      }
+
+      .category-item:nth-child(1) .category-link {
+        animation-delay: 0.03s;
+      }
+      .category-item:nth-child(2) .category-link {
+        animation-delay: 0.06s;
+      }
+      .category-item:nth-child(3) .category-link {
+        animation-delay: 0.09s;
+      }
+      .category-item:nth-child(4) .category-link {
+        animation-delay: 0.12s;
+      }
+      .category-item:nth-child(5) .category-link {
+        animation-delay: 0.15s;
+      }
+      .category-item:nth-child(6) .category-link {
+        animation-delay: 0.18s;
+      }
+
+      @keyframes slideInLeft {
+        to {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+
+      .category-link:hover {
+        background: rgba(30, 58, 95, 0.03);
+        transform: translateX(2px);
+      }
+
+      .category-link.active {
+        background: rgba(30, 58, 95, 0.05);
+        color: var(--navy);
+        font-weight: 500;
+      }
+
+      .category-name {
+        font-size: 0.875rem;
+        letter-spacing: -0.005em;
+        transition: all 0.25s var(--easing-premium);
+      }
+
+      .category-count {
+        font-size: 0.8125rem;
+        color: var(--muted);
+        font-weight: 500;
+        transition: all 0.25s var(--easing-premium);
+        min-width: 1.75rem;
+        text-align: right;
+      }
+
+      .category-link:hover .category-count,
+      .category-link.active .category-count {
+        color: var(--navy);
+      }
+
+      /* ========================================================================
+         MAIN CONTENT AREA
+         ======================================================================== */
+      .settings-main {
+        padding: 2.5rem 3.5rem;
+        overflow-y: auto;
+        height: calc(100vh - 7rem);
+      }
+
+      @media (max-width: 1024px) {
+        .settings-main {
+          padding: 2rem 2.5rem;
+        }
+      }
+
+      @media (max-width: 768px) {
+        .settings-main {
+          padding: 2rem 1.5rem;
+        }
+      }
+
+      .settings-main::-webkit-scrollbar {
+        width: 4px;
+      }
+
+      .settings-main::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      .settings-main::-webkit-scrollbar-thumb {
+        background: var(--border);
+        border-radius: 2px;
+      }
+
+      .settings-main::-webkit-scrollbar-thumb:hover {
+        background: var(--muted);
+      }
+
+      .content-section {
+        display: block;
+        opacity: 0;
+        transform: translateY(16px);
+        animation: fadeInUp 0.5s var(--easing-premium) forwards;
+        margin-bottom: 3rem;
+      }
+
+      .content-section:nth-child(1) {
+        animation-delay: 0.1s;
+      }
+      .content-section:nth-child(2) {
+        animation-delay: 0.15s;
+      }
+      .content-section:nth-child(3) {
+        animation-delay: 0.2s;
+      }
+      .content-section:nth-child(4) {
+        animation-delay: 0.25s;
+      }
+      .content-section:nth-child(5) {
+        animation-delay: 0.3s;
+      }
+      .content-section:nth-child(6) {
+        animation-delay: 0.35s;
+      }
+
+      @keyframes fadeInUp {
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .section-header {
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .section-title {
+        font-size: 1.5rem;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        margin-bottom: 0.375rem;
+        color: var(--ink);
+      }
+
+      .section-description {
+        font-size: 0.875rem;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      .settings-card {
+        background: var(--sheet);
+        border: 1px solid var(--border);
+        padding: 2rem;
+        margin-bottom: 2rem;
+        transition: all 0.35s var(--easing-premium);
+        border-radius: 2px;
+      }
+
+      .settings-card:hover {
+        border-color: var(--navy);
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
+        transform: translateY(-1px);
+      }
+
+      .card-header {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
         margin-bottom: 2rem;
       }
 
-      .settings-section:last-child {
-        border-bottom: none;
-        margin-bottom: 0;
+      .card-header i {
+        width: 1.5rem;
+        height: 1.5rem;
+        color: var(--navy);
+      }
+
+      .card-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--ink);
       }
 
       .settings-label {
@@ -186,8 +462,9 @@
         border: 1px solid var(--border);
         background: var(--sheet);
         color: var(--ink);
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: all 0.3s var(--easing-premium);
         font-family: inherit;
+        border-radius: 2px;
       }
 
       .form-input:focus {
@@ -201,7 +478,29 @@
         opacity: 0.6;
       }
 
-      /* Toggle Switch - Swiss Precision */
+      .form-select {
+        width: 100%;
+        padding: 0.875rem 1rem;
+        font-size: 0.9375rem;
+        border: 1px solid var(--border);
+        background: var(--sheet);
+        color: var(--ink);
+        transition: all 0.3s var(--easing-premium);
+        font-family: inherit;
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23060606' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 1rem center;
+        padding-right: 2.5rem;
+        border-radius: 2px;
+      }
+
+      .form-select:focus {
+        outline: none;
+        border-color: var(--navy);
+        box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.1);
+      }
+
       .toggle-switch {
         position: relative;
         display: inline-block;
@@ -223,7 +522,7 @@
         right: 0;
         bottom: 0;
         background-color: var(--border);
-        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: all 0.4s var(--easing-premium);
         border-radius: 24px;
       }
 
@@ -235,7 +534,7 @@
         left: 3px;
         bottom: 3px;
         background-color: white;
-        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: all 0.4s var(--easing-premium);
         border-radius: 50%;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
       }
@@ -252,30 +551,6 @@
         box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.1);
       }
 
-      /* Select Dropdown - Swiss Precision */
-      .form-select {
-        width: 100%;
-        padding: 0.875rem 1rem;
-        font-size: 0.9375rem;
-        border: 1px solid var(--border);
-        background: var(--sheet);
-        color: var(--ink);
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        font-family: inherit;
-        appearance: none;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23060606' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
-        background-repeat: no-repeat;
-        background-position: right 1rem center;
-        padding-right: 2.5rem;
-      }
-
-      .form-select:focus {
-        outline: none;
-        border-color: var(--navy);
-        box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.1);
-      }
-
-      /* Button Styles */
       .btn-primary {
         padding: 0.875rem 1.75rem;
         font-size: 0.8125rem;
@@ -285,9 +560,10 @@
         background: var(--navy);
         color: var(--sheet);
         border: 1px solid var(--navy);
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: all 0.3s var(--easing-premium);
         cursor: pointer;
         font-family: inherit;
+        border-radius: 2px;
       }
 
       .btn-primary:hover {
@@ -309,9 +585,10 @@
         background: transparent;
         color: var(--ink);
         border: 1px solid var(--border);
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: all 0.3s var(--easing-premium);
         cursor: pointer;
         font-family: inherit;
+        border-radius: 2px;
       }
 
       .btn-secondary:hover {
@@ -329,9 +606,10 @@
         background: transparent;
         color: #dc2626;
         border: 1px solid #dc2626;
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: all 0.3s var(--easing-premium);
         cursor: pointer;
         font-family: inherit;
+        border-radius: 2px;
       }
 
       .btn-danger:hover {
@@ -340,20 +618,6 @@
         transform: translateY(-1px);
       }
 
-      /* Settings Card */
-      .settings-card {
-        background: var(--sheet);
-        border: 1px solid var(--border);
-        padding: 2rem;
-        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-      }
-
-      .settings-card:hover {
-        border-color: var(--navy);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-      }
-
-      /* Avatar Upload */
       .avatar-upload {
         position: relative;
         display: inline-block;
@@ -376,12 +640,45 @@
         align-items: center;
         justify-content: center;
         opacity: 0;
-        transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: opacity 0.3s var(--easing-premium);
       }
 
-      /* Initial page load */
+      .setting-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.25rem 0;
+        border-bottom: 1px solid var(--border);
+        transition: all 0.3s var(--easing-premium);
+      }
+
+      .setting-row:last-child {
+        border-bottom: none;
+      }
+
+      .setting-row:hover {
+        padding-left: 0.5rem;
+      }
+
+      .setting-info {
+        flex: 1;
+      }
+
+      .setting-label {
+        font-size: 0.9375rem;
+        font-weight: 500;
+        color: var(--ink);
+        margin-bottom: 0.25rem;
+      }
+
+      .setting-description {
+        font-size: 0.8125rem;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
       .fade-in-initial {
-        animation: fadeInInitial 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        animation: fadeInInitial 0.8s var(--easing-premium) forwards;
         opacity: 0;
       }
 
@@ -391,7 +688,6 @@
         }
       }
 
-      /* Success/Error Messages */
       .message {
         padding: 0.875rem 1rem;
         border-radius: 2px;
@@ -399,7 +695,7 @@
         margin-top: 1rem;
         opacity: 0;
         transform: translateY(-10px);
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: all 0.3s var(--easing-premium);
       }
 
       .message.show {
@@ -417,6 +713,10 @@
         background: rgba(220, 38, 38, 0.1);
         border: 1px solid rgba(220, 38, 38, 0.3);
         color: #dc2626;
+      }
+
+      .space-y-6 > * + * {
+        margin-top: 1.5rem;
       }
     </style>
   </head>
@@ -516,405 +816,529 @@
       </div>
     </header>
 
-    <div class="mx-auto max-w-4xl space-y-8 px-5 pb-6" style="margin-top: 7rem">
-      <!-- Page Header -->
-      <div class="scroll-reveal">
-        <h1 class="font-display text-4xl font-medium tracking-tight mb-2">
-          Settings
-        </h1>
-        <p class="text-muted text-sm">
-          Manage your account preferences and travel settings
-        </p>
-      </div>
-
-      <!-- Profile Settings -->
-      <section class="settings-section scroll-reveal settings-card">
-        <div class="flex items-center gap-3 mb-6">
-          <i data-lucide="user" class="w-5 h-5 text-navy"></i>
-          <h2 class="text-xl font-semibold">Profile</h2>
+    <!-- Settings Container -->
+    <div class="settings-container">
+      <!-- Sidebar -->
+      <aside class="settings-sidebar">
+        <div class="sidebar-header">
+          <h1 class="sidebar-title">Settings</h1>
+          <p class="sidebar-subtitle">
+            Manage your account preferences and travel settings
+          </p>
         </div>
-
-        <div class="space-y-6">
-          <!-- Avatar -->
-          <div>
-            <label class="settings-label">Profile Picture</label>
-            <div class="flex items-center gap-4">
-              <div class="avatar-upload">
-                <div
-                  id="avatarPreview"
-                  class="flex h-20 w-20 items-center justify-center border-2 border-navy bg-navy font-mono text-2xl font-bold text-sheet rounded-full"
-                >
-                  EX
-                </div>
-                <div class="avatar-overlay">
-                  <i data-lucide="camera" class="w-6 h-6 text-white"></i>
-                </div>
-                <input
-                  type="file"
-                  id="avatarInput"
-                  accept="image/*"
-                  class="hidden"
-                />
-              </div>
-              <div>
-                <button
-                  type="button"
-                  onclick="document.getElementById('avatarInput').click()"
-                  class="btn-secondary"
-                >
-                  Change Photo
-                </button>
-                <p class="text-xs text-muted mt-2">
-                  JPG, PNG or GIF. Max size 2MB
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Name -->
-          <div>
-            <label for="userNameInput" class="settings-label">Full Name</label>
-            <input
-              type="text"
-              id="userNameInput"
-              class="form-input"
-              placeholder="Enter your full name"
-              value="Explorer"
-            />
-          </div>
-
-          <!-- Email -->
-          <div>
-            <label for="userEmailInput" class="settings-label">Email</label>
-            <input
-              type="email"
-              id="userEmailInput"
-              class="form-input"
-              placeholder="your.email@example.com"
-              value="explorer@kosui.com"
-            />
-          </div>
-
-          <!-- Timezone -->
-          <div>
-            <label for="timezoneSelect" class="settings-label">Timezone</label>
-            <select id="timezoneSelect" class="form-select">
-              <option value="GMT-12">GMT-12 (Baker Island Time)</option>
-              <option value="GMT-11">GMT-11 (Hawaii Time)</option>
-              <option value="GMT-10">GMT-10 (Alaska Time)</option>
-              <option value="GMT-9">GMT-9 (Pacific Time)</option>
-              <option value="GMT-8">GMT-8 (Mountain Time)</option>
-              <option value="GMT-7">GMT-7 (Central Time)</option>
-              <option value="GMT-6">GMT-6 (Eastern Time)</option>
-              <option value="GMT-5">GMT-5 (Atlantic Time)</option>
-              <option value="GMT-4">GMT-4 (Venezuela Time)</option>
-              <option value="GMT-3">GMT-3 (Argentina Time)</option>
-              <option value="GMT-2">GMT-2 (Mid-Atlantic Time)</option>
-              <option value="GMT-1">GMT-1 (Azores Time)</option>
-              <option value="GMT+0" selected>
-                GMT+0 (Greenwich Mean Time)
-              </option>
-              <option value="GMT+1">GMT+1 (Central European Time)</option>
-              <option value="GMT+2">GMT+2 (Eastern European Time)</option>
-              <option value="GMT+3">GMT+3 (Moscow Time)</option>
-              <option value="GMT+4">GMT+4 (Gulf Standard Time)</option>
-              <option value="GMT+5">GMT+5 (Pakistan Time)</option>
-              <option value="GMT+6">GMT+6 (Bangladesh Time)</option>
-              <option value="GMT+7">GMT+7 (Indochina Time)</option>
-              <option value="GMT+8" selected>GMT+8 (Singapore Time)</option>
-              <option value="GMT+9">GMT+9 (Japan Time)</option>
-              <option value="GMT+10">GMT+10 (Australian Eastern Time)</option>
-              <option value="GMT+11">GMT+11 (Solomon Islands Time)</option>
-              <option value="GMT+12">GMT+12 (New Zealand Time)</option>
-            </select>
-          </div>
-
-          <div class="flex gap-3 pt-2">
-            <button type="button" class="btn-primary" onclick="saveProfile()">
-              Save Changes
-            </button>
-            <button
-              type="button"
-              class="btn-secondary"
-              onclick="resetProfile()"
+        <ul class="category-list">
+          <li class="category-item">
+            <a
+              href="#profile-section"
+              class="category-link"
+              onclick="scrollToSection('profile-section'); return false;"
             >
-              Reset
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Notification Settings -->
-      <section class="settings-section scroll-reveal settings-card">
-        <div class="flex items-center gap-3 mb-6">
-          <i data-lucide="bell" class="w-5 h-5 text-navy"></i>
-          <h2 class="text-xl font-semibold">Notifications</h2>
-        </div>
-
-        <div class="space-y-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <label class="text-sm font-medium text-ink"
-                >Email Notifications</label
-              >
-              <p class="text-xs text-muted mt-1">
-                Receive email updates about your trips
-              </p>
-            </div>
-            <label class="toggle-switch">
-              <input type="checkbox" checked />
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-
-          <div class="flex items-center justify-between">
-            <div>
-              <label class="text-sm font-medium text-ink">Flight Alerts</label>
-              <p class="text-xs text-muted mt-1">
-                Get notified about flight delays and gate changes
-              </p>
-            </div>
-            <label class="toggle-switch">
-              <input type="checkbox" checked />
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-
-          <div class="flex items-center justify-between">
-            <div>
-              <label class="text-sm font-medium text-ink">Trip Reminders</label>
-              <p class="text-xs text-muted mt-1">
-                Reminders for upcoming trips and activities
-              </p>
-            </div>
-            <label class="toggle-switch">
-              <input type="checkbox" checked />
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-
-          <div class="flex items-center justify-between">
-            <div>
-              <label class="text-sm font-medium text-ink">Group Activity</label>
-              <p class="text-xs text-muted mt-1">
-                Notifications when group members update trips
-              </p>
-            </div>
-            <label class="toggle-switch">
-              <input type="checkbox" checked />
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-
-          <div class="flex items-center justify-between">
-            <div>
-              <label class="text-sm font-medium text-ink"
-                >Marketing Emails</label
-              >
-              <p class="text-xs text-muted mt-1">
-                Receive updates about new features and travel tips
-              </p>
-            </div>
-            <label class="toggle-switch">
-              <input type="checkbox" />
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-        </div>
-      </section>
-
-      <!-- Travel Preferences -->
-      <section class="settings-section scroll-reveal settings-card">
-        <div class="flex items-center gap-3 mb-6">
-          <i data-lucide="map" class="w-5 h-5 text-navy"></i>
-          <h2 class="text-xl font-semibold">Travel Preferences</h2>
-        </div>
-
-        <div class="space-y-6">
-          <div>
-            <label for="currencySelect" class="settings-label">Currency</label>
-            <select id="currencySelect" class="form-select">
-              <option value="USD" selected>USD ($)</option>
-              <option value="EUR">EUR (€)</option>
-              <option value="GBP">GBP (£)</option>
-              <option value="JPY">JPY (¥)</option>
-              <option value="CNY">CNY (¥)</option>
-              <option value="SGD">SGD (S$)</option>
-              <option value="AUD">AUD (A$)</option>
-              <option value="CAD">CAD (C$)</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="unitsSelect" class="settings-label">Units</label>
-            <select id="unitsSelect" class="form-select">
-              <option value="metric" selected>Metric (km, °C)</option>
-              <option value="imperial">Imperial (miles, °F)</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="languageSelect" class="settings-label">Language</label>
-            <select id="languageSelect" class="form-select">
-              <option value="en" selected>English</option>
-              <option value="es">Español</option>
-              <option value="fr">Français</option>
-              <option value="de">Deutsch</option>
-              <option value="ja">日本語</option>
-              <option value="zh">中文</option>
-            </select>
-          </div>
-        </div>
-      </section>
-
-      <!-- Privacy Settings -->
-      <section class="settings-section scroll-reveal settings-card">
-        <div class="flex items-center gap-3 mb-6">
-          <i data-lucide="shield" class="w-5 h-5 text-navy"></i>
-          <h2 class="text-xl font-semibold">Privacy</h2>
-        </div>
-
-        <div class="space-y-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <label class="text-sm font-medium text-ink"
-                >Profile Visibility</label
-              >
-              <p class="text-xs text-muted mt-1">
-                Allow others to see your profile in group trips
-              </p>
-            </div>
-            <label class="toggle-switch">
-              <input type="checkbox" checked />
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-
-          <div class="flex items-center justify-between">
-            <div>
-              <label class="text-sm font-medium text-ink"
-                >Activity Status</label
-              >
-              <p class="text-xs text-muted mt-1">
-                Show when you're online or recently active
-              </p>
-            </div>
-            <label class="toggle-switch">
-              <input type="checkbox" checked />
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-
-          <div class="flex items-center justify-between">
-            <div>
-              <label class="text-sm font-medium text-ink">Data Analytics</label>
-              <p class="text-xs text-muted mt-1">
-                Help improve Kōsui by sharing anonymous usage data
-              </p>
-            </div>
-            <label class="toggle-switch">
-              <input type="checkbox" checked />
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-        </div>
-      </section>
-
-      <!-- Security Settings -->
-      <section class="settings-section scroll-reveal settings-card">
-        <div class="flex items-center gap-3 mb-6">
-          <i data-lucide="lock" class="w-5 h-5 text-navy"></i>
-          <h2 class="text-xl font-semibold">Security</h2>
-        </div>
-
-        <div class="space-y-6">
-          <div>
-            <label for="currentPassword" class="settings-label"
-              >Current Password</label
+              <span class="category-name">Profile</span>
+              <span class="category-count">4</span>
+            </a>
+          </li>
+          <li class="category-item">
+            <a
+              href="#notifications-section"
+              class="category-link"
+              onclick="scrollToSection('notifications-section'); return false;"
             >
-            <input
-              type="password"
-              id="currentPassword"
-              class="form-input"
-              placeholder="Enter current password"
-            />
-          </div>
+              <span class="category-name">Notifications</span>
+              <span class="category-count">5</span>
+            </a>
+          </li>
+          <li class="category-item">
+            <a
+              href="#travel-section"
+              class="category-link"
+              onclick="scrollToSection('travel-section'); return false;"
+            >
+              <span class="category-name">Travel Preferences</span>
+              <span class="category-count">3</span>
+            </a>
+          </li>
+          <li class="category-item">
+            <a
+              href="#privacy-section"
+              class="category-link"
+              onclick="scrollToSection('privacy-section'); return false;"
+            >
+              <span class="category-name">Privacy</span>
+              <span class="category-count">3</span>
+            </a>
+          </li>
+          <li class="category-item">
+            <a
+              href="#security-section"
+              class="category-link"
+              onclick="scrollToSection('security-section'); return false;"
+            >
+              <span class="category-name">Security</span>
+              <span class="category-count">3</span>
+            </a>
+          </li>
+          <li class="category-item">
+            <a
+              href="#account-section"
+              class="category-link"
+              onclick="scrollToSection('account-section'); return false;"
+            >
+              <span class="category-name">Account</span>
+              <span class="category-count">2</span>
+            </a>
+          </li>
+        </ul>
+      </aside>
 
-          <div>
-            <label for="newPassword" class="settings-label">New Password</label>
-            <input
-              type="password"
-              id="newPassword"
-              class="form-input"
-              placeholder="Enter new password"
-            />
-            <p class="text-xs text-muted mt-2">
-              Must be at least 8 characters with letters and numbers
+      <!-- Main Content -->
+      <main class="settings-main">
+        <!-- Profile Section -->
+        <section id="profile-section" class="content-section">
+          <div class="section-header">
+            <h2 class="section-title">Profile</h2>
+            <p class="section-description">
+              Manage your personal information and profile settings
             </p>
           </div>
 
-          <div>
-            <label for="confirmPassword" class="settings-label"
-              >Confirm New Password</label
-            >
-            <input
-              type="password"
-              id="confirmPassword"
-              class="form-input"
-              placeholder="Confirm new password"
-            />
-          </div>
-
-          <div class="flex gap-3 pt-2">
-            <button
-              type="button"
-              class="btn-primary"
-              onclick="changePassword()"
-            >
-              Update Password
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Account Actions -->
-      <section class="settings-section scroll-reveal settings-card">
-        <div class="flex items-center gap-3 mb-6">
-          <i data-lucide="alert-circle" class="w-5 h-5 text-navy"></i>
-          <h2 class="text-xl font-semibold">Account</h2>
-        </div>
-
-        <div class="space-y-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <label class="text-sm font-medium text-ink">Export Data</label>
-              <p class="text-xs text-muted mt-1">
-                Download all your trip data and information
-              </p>
+          <div class="settings-card">
+            <div class="card-header">
+              <i data-lucide="user"></i>
+              <h3 class="card-title">Personal Information</h3>
             </div>
-            <button type="button" class="btn-secondary" onclick="exportData()">
-              Export
-            </button>
+            <div class="space-y-6">
+              <!-- Avatar -->
+              <div>
+                <label class="settings-label">Profile Picture</label>
+                <div class="flex items-center gap-4">
+                  <div class="avatar-upload">
+                    <div
+                      id="avatarPreview"
+                      class="flex h-20 w-20 items-center justify-center border-2 border-navy bg-navy font-mono text-2xl font-bold text-sheet rounded-full"
+                    >
+                      EX
+                    </div>
+                    <div class="avatar-overlay">
+                      <i data-lucide="camera" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <input
+                      type="file"
+                      id="avatarInput"
+                      accept="image/*"
+                      class="hidden"
+                    />
+                  </div>
+                  <div>
+                    <button
+                      type="button"
+                      onclick="document.getElementById('avatarInput').click()"
+                      class="btn-secondary"
+                    >
+                      Change Photo
+                    </button>
+                    <p class="text-xs text-muted mt-2">
+                      JPG, PNG or GIF. Max size 2MB
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Name -->
+              <div>
+                <label for="userNameInput" class="settings-label"
+                  >Full Name</label
+                >
+                <input
+                  type="text"
+                  id="userNameInput"
+                  class="form-input"
+                  placeholder="Enter your full name"
+                  value="Explorer"
+                />
+              </div>
+
+              <!-- Email -->
+              <div>
+                <label for="userEmailInput" class="settings-label">Email</label>
+                <input
+                  type="email"
+                  id="userEmailInput"
+                  class="form-input"
+                  placeholder="your.email@example.com"
+                  value="explorer@kosui.com"
+                />
+              </div>
+
+              <!-- Timezone -->
+              <div>
+                <label for="timezoneSelect" class="settings-label"
+                  >Timezone</label
+                >
+                <select id="timezoneSelect" class="form-select">
+                  <option value="GMT-12">GMT-12 (Baker Island Time)</option>
+                  <option value="GMT-11">GMT-11 (Hawaii Time)</option>
+                  <option value="GMT-10">GMT-10 (Alaska Time)</option>
+                  <option value="GMT-9">GMT-9 (Pacific Time)</option>
+                  <option value="GMT-8">GMT-8 (Mountain Time)</option>
+                  <option value="GMT-7">GMT-7 (Central Time)</option>
+                  <option value="GMT-6">GMT-6 (Eastern Time)</option>
+                  <option value="GMT-5">GMT-5 (Atlantic Time)</option>
+                  <option value="GMT-4">GMT-4 (Venezuela Time)</option>
+                  <option value="GMT-3">GMT-3 (Argentina Time)</option>
+                  <option value="GMT-2">GMT-2 (Mid-Atlantic Time)</option>
+                  <option value="GMT-1">GMT-1 (Azores Time)</option>
+                  <option value="GMT+0">GMT+0 (Greenwich Mean Time)</option>
+                  <option value="GMT+1">GMT+1 (Central European Time)</option>
+                  <option value="GMT+2">GMT+2 (Eastern European Time)</option>
+                  <option value="GMT+3">GMT+3 (Moscow Time)</option>
+                  <option value="GMT+4">GMT+4 (Gulf Standard Time)</option>
+                  <option value="GMT+5">GMT+5 (Pakistan Time)</option>
+                  <option value="GMT+6">GMT+6 (Bangladesh Time)</option>
+                  <option value="GMT+7">GMT+7 (Indochina Time)</option>
+                  <option value="GMT+8" selected>GMT+8 (Singapore Time)</option>
+                  <option value="GMT+9">GMT+9 (Japan Time)</option>
+                  <option value="GMT+10">
+                    GMT+10 (Australian Eastern Time)
+                  </option>
+                  <option value="GMT+11">GMT+11 (Solomon Islands Time)</option>
+                  <option value="GMT+12">GMT+12 (New Zealand Time)</option>
+                </select>
+              </div>
+
+              <div class="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  class="btn-primary"
+                  onclick="saveProfile()"
+                >
+                  Save Changes
+                </button>
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  onclick="resetProfile()"
+                >
+                  Reset
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Notifications Section -->
+        <section id="notifications-section" class="content-section">
+          <div class="section-header">
+            <h2 class="section-title">Notifications</h2>
+            <p class="section-description">
+              Control how and when you receive notifications
+            </p>
           </div>
 
-          <div class="border-t border-border pt-6">
-            <div>
-              <label class="text-sm font-medium text-ink">Delete Account</label>
-              <p class="text-xs text-muted mt-1">
-                Permanently delete your account and all associated data. This
-                action cannot be undone.
-              </p>
+          <div class="settings-card">
+            <div class="card-header">
+              <i data-lucide="bell"></i>
+              <h3 class="card-title">Notification Preferences</h3>
             </div>
-            <button
-              type="button"
-              class="btn-danger mt-4"
-              onclick="deleteAccount()"
-            >
-              Delete Account
-            </button>
+            <div class="space-y-0">
+              <div class="setting-row">
+                <div class="setting-info">
+                  <div class="setting-label">Email Notifications</div>
+                  <div class="setting-description">
+                    Receive email updates about your trips
+                  </div>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" checked />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <div class="setting-label">Flight Alerts</div>
+                  <div class="setting-description">
+                    Get notified about flight delays and gate changes
+                  </div>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" checked />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <div class="setting-label">Trip Reminders</div>
+                  <div class="setting-description">
+                    Reminders for upcoming trips and activities
+                  </div>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" checked />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <div class="setting-label">Group Activity</div>
+                  <div class="setting-description">
+                    Notifications when group members update trips
+                  </div>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" checked />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <div class="setting-label">Marketing Emails</div>
+                  <div class="setting-description">
+                    Receive updates about new features and travel tips
+                  </div>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+
+        <!-- Travel Preferences Section -->
+        <section id="travel-section" class="content-section">
+          <div class="section-header">
+            <h2 class="section-title">Travel Preferences</h2>
+            <p class="section-description">
+              Customize your travel experience and preferences
+            </p>
+          </div>
+
+          <div class="settings-card">
+            <div class="card-header">
+              <i data-lucide="map"></i>
+              <h3 class="card-title">Regional Settings</h3>
+            </div>
+            <div class="space-y-6">
+              <div>
+                <label for="currencySelect" class="settings-label"
+                  >Currency</label
+                >
+                <select id="currencySelect" class="form-select">
+                  <option value="USD" selected>USD ($)</option>
+                  <option value="EUR">EUR (€)</option>
+                  <option value="GBP">GBP (£)</option>
+                  <option value="JPY">JPY (¥)</option>
+                  <option value="CNY">CNY (¥)</option>
+                  <option value="SGD">SGD (S$)</option>
+                  <option value="AUD">AUD (A$)</option>
+                  <option value="CAD">CAD (C$)</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="unitsSelect" class="settings-label">Units</label>
+                <select id="unitsSelect" class="form-select">
+                  <option value="metric" selected>Metric (km, °C)</option>
+                  <option value="imperial">Imperial (miles, °F)</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="languageSelect" class="settings-label"
+                  >Language</label
+                >
+                <select id="languageSelect" class="form-select">
+                  <option value="en" selected>English</option>
+                  <option value="es">Español</option>
+                  <option value="fr">Français</option>
+                  <option value="de">Deutsch</option>
+                  <option value="ja">日本語</option>
+                  <option value="zh">中文</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Privacy Section -->
+        <section id="privacy-section" class="content-section">
+          <div class="section-header">
+            <h2 class="section-title">Privacy</h2>
+            <p class="section-description">
+              Manage your privacy settings and data sharing preferences
+            </p>
+          </div>
+
+          <div class="settings-card">
+            <div class="card-header">
+              <i data-lucide="shield"></i>
+              <h3 class="card-title">Privacy Controls</h3>
+            </div>
+            <div class="space-y-0">
+              <div class="setting-row">
+                <div class="setting-info">
+                  <div class="setting-label">Profile Visibility</div>
+                  <div class="setting-description">
+                    Allow others to see your profile in group trips
+                  </div>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" checked />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <div class="setting-label">Activity Status</div>
+                  <div class="setting-description">
+                    Show when you're online or recently active
+                  </div>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" checked />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <div class="setting-label">Data Analytics</div>
+                  <div class="setting-description">
+                    Help improve Kōsui by sharing anonymous usage data
+                  </div>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" checked />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Security Section -->
+        <section id="security-section" class="content-section">
+          <div class="section-header">
+            <h2 class="section-title">Security</h2>
+            <p class="section-description">
+              Update your password and security settings
+            </p>
+          </div>
+
+          <div class="settings-card">
+            <div class="card-header">
+              <i data-lucide="lock"></i>
+              <h3 class="card-title">Password & Security</h3>
+            </div>
+            <div class="space-y-6">
+              <div>
+                <label for="currentPassword" class="settings-label"
+                  >Current Password</label
+                >
+                <input
+                  type="password"
+                  id="currentPassword"
+                  class="form-input"
+                  placeholder="Enter current password"
+                />
+              </div>
+
+              <div>
+                <label for="newPassword" class="settings-label"
+                  >New Password</label
+                >
+                <input
+                  type="password"
+                  id="newPassword"
+                  class="form-input"
+                  placeholder="Enter new password"
+                />
+                <p class="text-xs text-muted mt-2">
+                  Must be at least 8 characters with letters and numbers
+                </p>
+              </div>
+
+              <div>
+                <label for="confirmPassword" class="settings-label"
+                  >Confirm New Password</label
+                >
+                <input
+                  type="password"
+                  id="confirmPassword"
+                  class="form-input"
+                  placeholder="Confirm new password"
+                />
+              </div>
+
+              <div class="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  class="btn-primary"
+                  onclick="changePassword()"
+                >
+                  Update Password
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Account Section -->
+        <section id="account-section" class="content-section">
+          <div class="section-header">
+            <h2 class="section-title">Account</h2>
+            <p class="section-description">
+              Manage your account data and settings
+            </p>
+          </div>
+
+          <div class="settings-card">
+            <div class="card-header">
+              <i data-lucide="alert-circle"></i>
+              <h3 class="card-title">Account Actions</h3>
+            </div>
+            <div class="space-y-6">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="setting-label">Export Data</div>
+                  <div class="setting-description">
+                    Download all your trip data and information
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  onclick="exportData()"
+                >
+                  Export
+                </button>
+              </div>
+
+              <div class="border-t border-border pt-6">
+                <div>
+                  <div class="setting-label">Delete Account</div>
+                  <div class="setting-description">
+                    Permanently delete your account and all associated data.
+                    This action cannot be undone.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="btn-danger mt-4"
+                  onclick="deleteAccount()"
+                >
+                  Delete Account
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
     </div>
 
     <!-- Dropdown backdrop -->
@@ -927,26 +1351,54 @@
     <script src="./index.js" defer></script>
     <script>
       // ============================================================================
-      // SETTINGS PAGE SCRIPT
+      // SMOOTH SCROLL TO SECTIONS
       // ============================================================================
 
-      // Initialize scroll reveal animations
-      const observerOptions = {
-        threshold: 0.1,
-        rootMargin: "0px 0px -50px 0px",
-      };
+      function scrollToSection(sectionId) {
+        const section = document.getElementById(sectionId);
+        if (!section) return;
 
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("revealed");
-          }
+        // Update sidebar active state
+        document.querySelectorAll(".category-link").forEach((link) => {
+          link.classList.remove("active");
         });
-      }, observerOptions);
+        const activeLink = document.querySelector(`[href="#${sectionId}"]`);
+        if (activeLink) {
+          activeLink.classList.add("active");
+        }
 
-      document.querySelectorAll(".scroll-reveal").forEach((el) => {
-        observer.observe(el);
-      });
+        // Smooth scroll to section
+        const mainContent = document.querySelector(".settings-main");
+        const sectionTop = section.offsetTop - mainContent.offsetTop - 20;
+
+        mainContent.scrollTo({
+          top: sectionTop,
+          behavior: "smooth",
+        });
+      }
+
+      // Update active state on scroll
+      const mainContent = document.querySelector(".settings-main");
+      const sections = document.querySelectorAll(".content-section");
+      const categoryLinks = document.querySelectorAll(".category-link");
+
+      if (mainContent) {
+        mainContent.addEventListener("scroll", () => {
+          const scrollTop = mainContent.scrollTop + 100;
+
+          sections.forEach((section, index) => {
+            const sectionTop = section.offsetTop;
+            const sectionBottom = sectionTop + section.offsetHeight;
+
+            if (scrollTop >= sectionTop && scrollTop < sectionBottom) {
+              categoryLinks.forEach((link) => link.classList.remove("active"));
+              if (categoryLinks[index]) {
+                categoryLinks[index].classList.add("active");
+              }
+            }
+          });
+        });
+      }
 
       // ============================================================================
       // STICKY NAVBAR SCROLL DETECTION
@@ -977,7 +1429,7 @@
       handleNavbarScroll();
 
       // ============================================================================
-      // USER DROPDOWN (from index.js)
+      // USER DROPDOWN
       // ============================================================================
 
       const userChip = document.getElementById("userChip");
@@ -1067,7 +1519,6 @@
         const email = document.getElementById("userEmailInput").value;
         const timezone = document.getElementById("timezoneSelect").value;
 
-        // Simulate API call
         setTimeout(() => {
           showMessage("Profile updated successfully", "success");
           if (document.getElementById("userName")) {
@@ -1106,7 +1557,6 @@
           return;
         }
 
-        // Simulate API call
         setTimeout(() => {
           showMessage("Password updated successfully", "success");
           document.getElementById("currentPassword").value = "";
@@ -1117,7 +1567,6 @@
 
       function exportData() {
         showMessage("Preparing your data export...", "success");
-        // Simulate export
         setTimeout(() => {
           showMessage("Data export ready. Check your email.", "success");
         }, 1500);
@@ -1135,7 +1584,6 @@
             )
           ) {
             showMessage("Account deletion requested. Processing...", "error");
-            // Simulate deletion
             setTimeout(() => {
               window.location.href = "/auth";
             }, 2000);
