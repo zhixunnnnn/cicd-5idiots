@@ -15,6 +15,9 @@ model User {
   createdAt          DateTime              @default(now())
   updatedAt          DateTime              @updatedAt
   personalityProfile PersonalityProfile?
+  timezone            String   @default("Asia/Singapore") @db.VarChar(50)
+  currency            String   @default("USD") @db.VarChar(10)
+  measurementSystem   String   @default("metric") @db.VarChar(10)
   tripsCreated       Trip[]                @relation("CreatedTrips")
   tripMemberships    TripMember[]
   packingSelections  PackingSelection[]
