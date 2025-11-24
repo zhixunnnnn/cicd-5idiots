@@ -145,31 +145,6 @@
       /* ========================================================================
          COMPONENTS - MODAL
          ======================================================================== */
-      /* Custom scrollbar for flight details modal */
-      #flightDetailsContent::-webkit-scrollbar {
-        width: 8px;
-      }
-
-      #flightDetailsContent::-webkit-scrollbar-track {
-        background: #f5f5f5;
-        border-left: 1px solid #e5e5e5;
-      }
-
-      #flightDetailsContent::-webkit-scrollbar-thumb {
-        background: #060606;
-        border-radius: 0;
-        transition: background 0.2s;
-      }
-
-      #flightDetailsContent::-webkit-scrollbar-thumb:hover {
-        background: #1a1a1a;
-      }
-
-      /* Firefox scrollbar */
-      #flightDetailsContent {
-        scrollbar-width: thin;
-        scrollbar-color: #060606 #f5f5f5;
-      }
 
       /* ========================================================================
          UTILITY CLASSES
@@ -467,12 +442,221 @@
          ======================================================================== */
       /* Card hover effects */
       .stat-card {
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
       }
 
       .stat-card:hover {
         transform: translateY(-2px);
         box-shadow: 0 4px 12px rgba(6, 6, 6, 0.08);
+      }
+
+      /* Flight Cards - Production Grade Styling */
+      #activeFlightsList {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      /* Ensure flight cards have proper padding */
+      #activeFlightsList > article {
+        padding-top: 1.5rem !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        padding-bottom: 0 !important;
+        margin: 0;
+      }
+
+      /* Status Badge - Color-coded and thoughtful design */
+      /* Status Badge Pulse Animation */
+      .status-badge-pulse {
+        position: relative;
+      }
+
+      /* Pulse animation for in-flight (emerald) */
+      .status-badge-pulse[data-status="in-flight"] {
+        animation: statusPulseEmerald 2.5s ease-in-out infinite;
+      }
+
+      @keyframes statusPulseEmerald {
+        0%, 100% {
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1), 0 0 0 0 rgba(16, 185, 129, 0.5);
+        }
+        50% {
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1), 0 0 0 6px rgba(16, 185, 129, 0);
+        }
+      }
+
+      /* Pulse animation for boarding (blue) */
+      .status-badge-pulse[data-status="boarding"] {
+        animation: statusPulseBlue 2.5s ease-in-out infinite;
+      }
+
+      @keyframes statusPulseBlue {
+        0%, 100% {
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1), 0 0 0 0 rgba(59, 130, 246, 0.5);
+        }
+        50% {
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1), 0 0 0 6px rgba(59, 130, 246, 0);
+        }
+      }
+
+      /* Flight Alert - Enhanced UX with animations */
+      .flight-alert-container {
+        animation: slideInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      @keyframes slideInUp {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* Progress Bar - Vibrant and Lively */
+      [class*="flight-progress-bar-"],
+      .modal-progress-bar {
+        will-change: width;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        background: linear-gradient(90deg, 
+          rgb(34, 197, 94) 0%, 
+          rgb(22, 163, 74) 50%,
+          rgb(16, 185, 129) 100%) !important;
+        box-shadow: 
+          0 0 8px rgba(34, 197, 94, 0.5),
+          0 0 16px rgba(34, 197, 94, 0.3),
+          inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        position: relative;
+        overflow: hidden;
+      }
+
+      /* Shimmer animation for progress bar */
+      [class*="flight-progress-bar-"]::after,
+      .modal-progress-bar::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, 
+          transparent 0%, 
+          rgba(255, 255, 255, 0.4) 50%, 
+          transparent 100%);
+        animation: shimmer 3s ease-in-out infinite;
+      }
+
+      @keyframes shimmer {
+        0% {
+          left: -100%;
+        }
+        100% {
+          left: 100%;
+        }
+      }
+
+      [class*="flight-plane-icon-"],
+      .modal-plane-icon {
+        will-change: left, transform;
+        animation: planePulse 2.5s ease-in-out infinite;
+      }
+
+      @keyframes planePulse {
+        0%, 100% {
+          transform: translate(-50%, -50%) scale(1);
+        }
+        50% {
+          transform: translate(-50%, -50%) scale(1.08);
+        }
+      }
+
+      [class*="flight-plane-icon-"] i,
+      .modal-plane-icon i {
+        transition: filter 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        color: rgb(34, 197, 94) !important;
+        stroke: rgb(34, 197, 94) !important;
+        filter: drop-shadow(0 2px 6px rgba(34, 197, 94, 0.6)) 
+                drop-shadow(0 0 12px rgba(34, 197, 94, 0.5)) 
+                drop-shadow(0 0 20px rgba(34, 197, 94, 0.3))
+                drop-shadow(0 0 30px rgba(34, 197, 94, 0.2));
+      }
+
+      /* ========================================================================
+         GLOBE ICON ANIMATION - Route Optimizer (2D Circular Rotation)
+         ======================================================================== */
+      .globe-icon-container {
+        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .globe-icon,
+      .globe-icon svg {
+        transform-origin: center;
+        transition: none !important; /* No transition - JavaScript handles all animation */
+        will-change: transform; /* Optimize for animation */
+      }
+
+      /* Enhanced hover effect for the container */
+      article[data-feature="route-optimiser"]:hover .globe-icon-container {
+        transform: scale(1.05);
+        border-color: rgba(30, 58, 95, 0.3);
+      }
+
+      /* Icon container base styles */
+      .icon-container {
+        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      article[data-feature]:hover .icon-container {
+        transform: scale(1.05);
+        border-color: rgba(30, 58, 95, 0.3);
+      }
+
+      /* Icon base styles */
+      .sparkles-icon,
+      .route-icon,
+      .wallet-icon,
+      .users-icon,
+      .cloud-rain-icon,
+      .plane-icon,
+      .hotel-icon {
+        transform-origin: center;
+        transition: none !important;
+        will-change: transform;
+      }
+      
+      [class*="flight-plane-icon-"] i svg,
+      .modal-plane-icon i svg {
+        color: rgb(34, 197, 94) !important;
+        stroke: rgb(34, 197, 94) !important;
+        fill: none !important;
+      }
+
+      /* Modal scrollbar */
+      #flightDetailsContent {
+        scrollbar-width: thin;
+        scrollbar-color: var(--border) transparent;
+      }
+
+      #flightDetailsContent::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      #flightDetailsContent::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      #flightDetailsContent::-webkit-scrollbar-thumb {
+        background: var(--border);
+        border-radius: 3px;
+      }
+
+      #flightDetailsContent::-webkit-scrollbar-thumb:hover {
+        background: var(--muted);
       }
 
       .trip-card {
@@ -634,39 +818,25 @@
       </section>
 
       <!-- Active Flights -->
-      <section id="flights" class="scroll-reveal delay-200 space-y-6">
-        <div class="flex items-end justify-between border-b border-border pb-4">
+      <section id="flights" class="scroll-reveal delay-200">
+        <div class="mb-8 flex items-end justify-between border-b border-border pb-4">
           <div>
-            <p class="text-xs uppercase tracking-[0.4em] text-muted">
-              Live tracking
+            <p class="text-xs font-medium uppercase tracking-[0.4em] text-muted mb-2">
+              LIVE TRACKING
             </p>
-            <h2 class="mt-1 font-display text-2xl font-semibold">
+            <h2 class="font-display text-2xl font-semibold tracking-tight text-ink">
               Your Flights
             </h2>
           </div>
           <button
             id="addFlightBtn"
-            class="border border-navy bg-navy px-4 py-2 text-xs uppercase tracking-[0.3em] text-white transition hover:bg-navy/90"
+            class="border border-navy bg-navy px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-sheet transition-all duration-300 hover:bg-transparent hover:text-navy"
           >
-            Add Flight
+            ADD FLIGHT
           </button>
         </div>
-        <div id="activeFlightsList" class="space-y-4">
+        <div id="activeFlightsList">
           <!-- Flights will be dynamically inserted here -->
-          <div
-            class="border border-dashed border-border bg-sheet/50 p-8 text-center"
-          >
-            <i data-lucide="plane" class="mx-auto mb-3 h-8 w-8 text-muted"></i>
-            <p class="text-sm text-muted">
-              No active flights. Add your flight number to start tracking.
-            </p>
-            <button
-              id="startTrackingBtn"
-              class="mt-4 text-xs uppercase tracking-wider text-ink underline hover:no-underline"
-            >
-              Start Tracking
-            </button>
-          </div>
         </div>
       </section>
 
@@ -683,7 +853,7 @@
           </div>
           <button
             id="newTripBtn"
-            class="border border-navy bg-navy px-4 py-2 text-xs uppercase tracking-[0.3em] text-white transition hover:bg-navy/90"
+            class="border border-navy bg-navy px-4 py-2 text-xs uppercase tracking-[0.3em] text-white  transition-all duration-300 hover:bg-transparent hover:text-navy"
           >
             New Trip
           </button>
@@ -710,240 +880,76 @@
         </div>
       </section>
 
-      <!-- Planning Tools Grid -->
-      <section id="tools" class="scroll-reveal delay-300 space-y-6">
+      <!-- Quick Actions -->
+      <section id="quick-actions" class="scroll-reveal delay-300 space-y-6">
         <div class="border-b border-border pb-4">
           <p class="text-xs uppercase tracking-[0.4em] text-muted">
-            Planning tools
+            Quick access
           </p>
           <h2 class="mt-1 font-display text-2xl font-semibold">
-            Your Travel Toolkit
+            Quick Actions
           </h2>
         </div>
-        <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <!-- Personality Quiz -->
-          <article
-            data-feature="personality-quiz"
-            class="group cursor-pointer border border-border bg-sheet p-6 transition hover:-translate-y-1 hover:border-navy/40 hover:shadow-lg"
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <button
+            id="newTripQuickBtn"
+            class="group flex flex-col items-start gap-3 border border-border bg-sheet p-5 text-left transition-all duration-300 hover:border-navy/40 hover:shadow-md"
           >
-            <div class="mb-4 flex items-center gap-3">
-              <div
-                class="flex h-10 w-10 items-center justify-center border border-border bg-white"
-              >
-                <i data-lucide="sparkles" class="h-5 w-5"></i>
-              </div>
-              <span
-                class="text-[0.65rem] uppercase tracking-[0.35em] text-muted"
-                >Quiz</span
-              >
+            <div class="flex h-10 w-10 items-center justify-center border border-border bg-white">
+              <i data-lucide="plus" class="h-5 w-5 text-ink"></i>
             </div>
-            <h3 class="mb-2 text-lg font-semibold">Personality Quiz</h3>
-            <p class="text-sm leading-relaxed text-muted">
-              Discover your traveler archetype. Takes 5 minutes, shapes every
-              itinerary.
-            </p>
-            <div
-              class="mt-4 text-xs uppercase tracking-[0.3em] text-ink/60 group-hover:text-navy"
-            >
-              Start →
+            <div>
+              <h3 class="text-sm font-semibold text-ink mb-1">New Trip</h3>
+              <p class="text-xs text-muted leading-relaxed">
+                Start planning your next adventure
+              </p>
             </div>
-          </article>
+          </button>
 
-          <!-- Auto Itinerary -->
-          <article
-            data-feature="auto-itinerary"
-            class="group cursor-pointer border border-border bg-sheet p-6 transition hover:-translate-y-1 hover:border-navy/40 hover:shadow-lg"
+          <button
+            id="addFlightQuickBtn"
+            class="group flex flex-col items-start gap-3 border border-border bg-sheet p-5 text-left transition-all duration-300 hover:border-navy/40 hover:shadow-md"
           >
-            <div class="mb-4 flex items-center gap-3">
-              <div
-                class="flex h-10 w-10 items-center justify-center border border-border bg-white"
-              >
-                <i data-lucide="route" class="h-5 w-5"></i>
-              </div>
-              <span
-                class="text-[0.65rem] uppercase tracking-[0.35em] text-muted"
-                >Builder</span
-              >
+            <div class="flex h-10 w-10 items-center justify-center border border-border bg-white">
+              <i data-lucide="plane" class="h-5 w-5 text-ink"></i>
             </div>
-            <h3 class="mb-2 text-lg font-semibold">Smart Itinerary</h3>
-            <p class="text-sm leading-relaxed text-muted">
-              Auto-generate daily plans. Distance-aware, budget-sensitive,
-              time-optimized.
-            </p>
-            <div
-              class="mt-4 text-xs uppercase tracking-[0.3em] text-ink/60 group-hover:text-navy"
-            >
-              Build →
+            <div>
+              <h3 class="text-sm font-semibold text-ink mb-1">Add Flight</h3>
+              <p class="text-xs text-muted leading-relaxed">
+                Track a new flight booking
+              </p>
             </div>
-          </article>
+          </button>
 
-          <!-- Route Optimizer -->
-          <article
-            data-feature="route-optimiser"
-            class="group cursor-pointer border border-border bg-sheet p-6 transition hover:-translate-y-1 hover:border-navy/40 hover:shadow-lg"
+          <button
+            id="viewAllTripsBtn"
+            class="group flex flex-col items-start gap-3 border border-border bg-sheet p-5 text-left transition-all duration-300 hover:border-navy/40 hover:shadow-md"
           >
-            <div class="mb-4 flex items-center gap-3">
-              <div
-                class="flex h-10 w-10 items-center justify-center border border-border bg-white"
-              >
-                <i data-lucide="globe" class="h-5 w-5"></i>
-              </div>
-              <span
-                class="text-[0.65rem] uppercase tracking-[0.35em] text-muted"
-                >Routing</span
-              >
+            <div class="flex h-10 w-10 items-center justify-center border border-border bg-white">
+              <i data-lucide="map" class="h-5 w-5 text-ink"></i>
             </div>
-            <h3 class="mb-2 text-lg font-semibold">Route Optimizer</h3>
-            <p class="text-sm leading-relaxed text-muted">
-              Multi-country planning. Visa-aware, season-smart, cost-optimized
-              travel order.
-            </p>
-            <div
-              class="mt-4 text-xs uppercase tracking-[0.3em] text-ink/60 group-hover:text-navy"
-            >
-              Optimize →
+            <div>
+              <h3 class="text-sm font-semibold text-ink mb-1">All Trips</h3>
+              <p class="text-xs text-muted leading-relaxed">
+                View your complete travel history
+              </p>
             </div>
-          </article>
+          </button>
 
-          <!-- Budget Planner -->
-          <article
-            data-feature="budget-planner"
-            class="group cursor-pointer border border-border bg-sheet p-6 transition hover:-translate-y-1 hover:border-navy/40 hover:shadow-lg"
+          <button
+            id="exploreBtn"
+            class="group flex flex-col items-start gap-3 border border-border bg-sheet p-5 text-left transition-all duration-300 hover:border-navy/40 hover:shadow-md"
           >
-            <div class="mb-4 flex items-center gap-3">
-              <div
-                class="flex h-10 w-10 items-center justify-center border border-border bg-white"
-              >
-                <i data-lucide="wallet" class="h-5 w-5"></i>
-              </div>
-              <span
-                class="text-[0.65rem] uppercase tracking-[0.35em] text-muted"
-                >Budget</span
-              >
+            <div class="flex h-10 w-10 items-center justify-center border border-border bg-white">
+              <i data-lucide="compass" class="h-5 w-5 text-ink"></i>
             </div>
-            <h3 class="mb-2 text-lg font-semibold">Budget Manager</h3>
-            <p class="text-sm leading-relaxed text-muted">
-              Smart fund distribution. Real-time currency conversion. Expense
-              tracking.
-            </p>
-            <div
-              class="mt-4 text-xs uppercase tracking-[0.3em] text-ink/60 group-hover:text-navy"
-            >
-              Manage →
+            <div>
+              <h3 class="text-sm font-semibold text-ink mb-1">Explore</h3>
+              <p class="text-xs text-muted leading-relaxed">
+                Discover new destinations
+              </p>
             </div>
-          </article>
-
-          <!-- Group Planner -->
-          <article
-            data-feature="group-trip"
-            class="group cursor-pointer border border-border bg-sheet p-6 transition hover:-translate-y-1 hover:border-navy/40 hover:shadow-lg"
-          >
-            <div class="mb-4 flex items-center gap-3">
-              <div
-                class="flex h-10 w-10 items-center justify-center border border-border bg-white"
-              >
-                <i data-lucide="users" class="h-5 w-5"></i>
-              </div>
-              <span
-                class="text-[0.65rem] uppercase tracking-[0.35em] text-muted"
-                >Group</span
-              >
-            </div>
-            <h3 class="mb-2 text-lg font-semibold">Group Coordinator</h3>
-            <p class="text-sm leading-relaxed text-muted">
-              Collaborative planning. Voting system. Shared calendars. Conflict
-              resolution.
-            </p>
-            <div
-              class="mt-4 text-xs uppercase tracking-[0.3em] text-ink/60 group-hover:text-navy"
-            >
-              Coordinate →
-            </div>
-          </article>
-
-          <!-- Weather System -->
-          <article
-            data-feature="weather-automation"
-            class="group cursor-pointer border border-border bg-sheet p-6 transition hover:-translate-y-1 hover:border-navy/40 hover:shadow-lg"
-          >
-            <div class="mb-4 flex items-center gap-3">
-              <div
-                class="flex h-10 w-10 items-center justify-center border border-border bg-white"
-              >
-                <i data-lucide="cloud-rain" class="h-5 w-5"></i>
-              </div>
-              <span
-                class="text-[0.65rem] uppercase tracking-[0.35em] text-muted"
-                >Weather</span
-              >
-            </div>
-            <h3 class="mb-2 text-lg font-semibold">Weather Engine</h3>
-            <p class="text-sm leading-relaxed text-muted">
-              Live adjustments. Indoor/outdoor swap. Temperature alerts. Rain
-              protection.
-            </p>
-            <div
-              class="mt-4 text-xs uppercase tracking-[0.3em] text-ink/60 group-hover:text-navy"
-            >
-              Monitor →
-            </div>
-          </article>
-
-          <!-- Flight Tracker -->
-          <article
-            data-feature="flight-tracker"
-            class="group cursor-pointer border border-border bg-sheet p-6 transition hover:-translate-y-1 hover:border-navy/40 hover:shadow-lg"
-          >
-            <div class="mb-4 flex items-center gap-3">
-              <div
-                class="flex h-10 w-10 items-center justify-center border border-border bg-white"
-              >
-                <i data-lucide="plane" class="h-5 w-5"></i>
-              </div>
-              <span
-                class="text-[0.65rem] uppercase tracking-[0.35em] text-muted"
-                >Flights</span
-              >
-            </div>
-            <h3 class="mb-2 text-lg font-semibold">Flight Intelligence</h3>
-            <p class="text-sm leading-relaxed text-muted">
-              Live tracking. Price alerts. Delay predictions. Gate
-              notifications. Smart rebooking.
-            </p>
-            <div
-              class="mt-4 text-xs uppercase tracking-[0.3em] text-ink/60 group-hover:text-navy"
-            >
-              Track →
-            </div>
-          </article>
-
-          <!-- Hotel Booking -->
-          <article
-            data-feature="hotel-booking"
-            class="group cursor-pointer border border-border bg-sheet p-6 transition hover:-translate-y-1 hover:border-navy/40 hover:shadow-lg"
-          >
-            <div class="mb-4 flex items-center gap-3">
-              <div
-                class="flex h-10 w-10 items-center justify-center border border-border bg-white"
-              >
-                <i data-lucide="hotel" class="h-5 w-5"></i>
-              </div>
-              <span
-                class="text-[0.65rem] uppercase tracking-[0.35em] text-muted"
-                >Hotels</span
-              >
-            </div>
-            <h3 class="mb-2 text-lg font-semibold">Premium Stays</h3>
-            <p class="text-sm leading-relaxed text-muted">
-              Curated properties. Personality-matched rooms. Real-time
-              availability. Seamless booking.
-            </p>
-            <div
-              class="mt-4 text-xs uppercase tracking-[0.3em] text-ink/60 group-hover:text-navy"
-            >
-              Book →
-            </div>
-          </article>
+          </button>
         </div>
       </section>
 
@@ -1110,39 +1116,16 @@
     <!-- Flight Details Modal -->
     <div
       id="flightDetailsModal"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-ink/95 opacity-0 transition-opacity duration-300"
+      class="fixed inset-0 z-[9999] flex items-center justify-center bg-ink/95 opacity-0 transition-opacity duration-300"
       style="pointer-events: none"
     >
       <div
-        class="relative mx-4 h-[90vh] w-full max-w-3xl overflow-hidden border-2 border-border bg-white shadow-2xl"
+        class="relative mx-4 h-[90vh] w-full max-w-3xl overflow-hidden border-2 border-border bg-sheet shadow-2xl"
       >
-        <!-- Modal Header -->
-        <div class="border-b-2 border-border bg-canvas px-6 py-5">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-xs uppercase tracking-[0.4em] text-muted">
-                Flight Details
-              </p>
-              <h2
-                id="modalFlightNumber"
-                class="mt-1 font-mono text-2xl font-bold"
-              >
-                Loading...
-              </h2>
-            </div>
-            <button
-              id="closeFlightModal"
-              class="flex h-10 w-10 items-center justify-center border-2 border-border transition hover:border-navy hover:bg-navy hover:text-white"
-            >
-              <i data-lucide="x" class="h-5 w-5"></i>
-            </button>
-          </div>
-        </div>
-
-        <!-- Modal Body -->
+        <!-- Modal Body - Content dynamically inserted here -->
         <div
           id="flightDetailsContent"
-          class="h-[calc(90vh-5rem)] overflow-y-auto"
+          class="h-[90vh] overflow-y-auto bg-sheet relative"
         >
           <!-- Content will be dynamically inserted -->
         </div>
@@ -1150,6 +1133,6 @@
     </div>
 
     <script src="./lucide.min.js"></script>
-    <script src="./index.js" defer></script>
+    <script src="./home.js" defer></script>
   </body>
 </html>
