@@ -47,16 +47,31 @@ router.put("/profile", verifyToken, async (req, res, next) => {
         .json({ error: "At least one field (name or email) must be provided" });
     }
 
+    // Validate name if provided
+    if (
+      name !== undefined &&
+      name !== null &&
+      typeof name === "string" &&
+      !name.trim()
+    ) {
+      return res.status(400).json({ error: "Name cannot be empty" });
+    }
+
     // Validate email format if provided
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({ error: "Invalid email format" });
+    if (email !== undefined && email !== null) {
+      if (typeof email !== "string" || !email.trim()) {
+        return res.status(400).json({ error: "Email cannot be empty" });
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        return res.status(400).json({ error: "Invalid email format" });
+      }
     }
 
     const updatedUser = await updateUserProfile(userId, { name, email });
     res.status(200).json(updatedUser);
   } catch (error) {
-    if (error.statusCode === 409) {
-      return res.status(409).json({ error: error.message });
+    if (error.statusCode === 400 || error.statusCode === 409) {
+      return res.status(error.statusCode).json({ error: error.message });
     }
     next(error);
   }
@@ -72,8 +87,16 @@ router.put("/preferences", verifyToken, async (req, res, next) => {
     const userId = req.user.userId;
     const { currency, measurementSystem, timezone } = req.body;
 
+    console.log("[DEBUG] Preferences update request received:");
+    console.log("  User ID:", userId);
+    console.log("  Currency:", currency);
+    console.log("  Measurement System:", measurementSystem);
+    console.log("  Timezone:", timezone);
+    console.log("  Full body:", JSON.stringify(req.body, null, 2));
+
     // Validate that at least one field is provided
     if (!currency && !measurementSystem && !timezone) {
+      console.log("[DEBUG] Validation failed: No fields provided");
       return res.status(400).json({
         error:
           "At least one preference field (currency, measurementSystem, timezone) must be provided",
@@ -81,23 +104,35 @@ router.put("/preferences", verifyToken, async (req, res, next) => {
     }
 
     // Validate currency format if provided
-    if (currency && typeof currency !== "string") {
-      return res.status(400).json({ error: "Currency must be a string" });
+    if (currency !== undefined && currency !== null) {
+      if (typeof currency !== "string" || !currency.trim()) {
+        return res
+          .status(400)
+          .json({ error: "Currency must be a non-empty string" });
+      }
     }
 
     // Validate measurementSystem if provided
-    if (
-      measurementSystem &&
-      !["metric", "imperial"].includes(measurementSystem)
-    ) {
-      return res
-        .status(400)
-        .json({ error: "Measurement system must be 'metric' or 'imperial'" });
+    if (measurementSystem !== undefined && measurementSystem !== null) {
+      if (typeof measurementSystem !== "string" || !measurementSystem.trim()) {
+        return res
+          .status(400)
+          .json({ error: "Measurement system must be a non-empty string" });
+      }
+      if (!["metric", "imperial"].includes(measurementSystem.trim())) {
+        return res
+          .status(400)
+          .json({ error: "Measurement system must be 'metric' or 'imperial'" });
+      }
     }
 
     // Validate timezone format if provided
-    if (timezone && typeof timezone !== "string") {
-      return res.status(400).json({ error: "Timezone must be a string" });
+    if (timezone !== undefined && timezone !== null) {
+      if (typeof timezone !== "string" || !timezone.trim()) {
+        return res
+          .status(400)
+          .json({ error: "Timezone must be a non-empty string" });
+      }
     }
 
     const updatedUser = await updateUserPreferences(userId, {
@@ -107,6 +142,9 @@ router.put("/preferences", verifyToken, async (req, res, next) => {
     });
     res.status(200).json(updatedUser);
   } catch (error) {
+    if (error.statusCode === 400) {
+      return res.status(400).json({ error: error.message });
+    }
     next(error);
   }
 });
@@ -137,11 +175,9 @@ router.put("/password", verifyToken, async (req, res, next) => {
 
     // Validate that new password is different from current password
     if (currentPassword === newPassword) {
-      return res
-        .status(400)
-        .json({
-          error: "New password must be different from current password",
-        });
+      return res.status(400).json({
+        error: "New password must be different from current password",
+      });
     }
 
     await updateUserPassword(userId, currentPassword, newPassword);

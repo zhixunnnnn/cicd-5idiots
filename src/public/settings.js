@@ -487,11 +487,17 @@ class ScrollNavigationManager {
     if (this.isScrolling) return;
 
     const scrollTop = mainContent.scrollTop;
-    const scrollMiddle = scrollTop + mainContent.clientHeight / 3;
+    const scrollHeight = mainContent.scrollHeight;
+    const clientHeight = mainContent.clientHeight;
+    const scrollMiddle = scrollTop + clientHeight / 3;
+    const scrollBottom = scrollTop + clientHeight;
+
     const currentActiveIndex = this._findActiveSectionIndex(
       sections,
       scrollTop,
-      scrollMiddle
+      scrollMiddle,
+      scrollBottom,
+      scrollHeight
     );
 
     if (
@@ -506,20 +512,62 @@ class ScrollNavigationManager {
     }
   }
 
-  _findActiveSectionIndex(sections, scrollTop, scrollMiddle) {
+  _findActiveSectionIndex(
+    sections,
+    scrollTop,
+    scrollMiddle,
+    scrollBottom,
+    scrollHeight
+  ) {
+    if (sections.length === 0) return -1;
+
+    const threshold = 150;
+    const bottomThreshold = 100;
+
+    // If we're at the very top, return first section
+    if (scrollTop < 50) {
+      return 0;
+    }
+
+    // If we're at or near the bottom of the scroll container, return the last section
+    if (scrollBottom >= scrollHeight - bottomThreshold) {
+      return sections.length - 1;
+    }
+
     for (let index = 0; index < sections.length; index++) {
       const section = sections[index];
       const sectionTop = section.offsetTop;
       const sectionBottom = sectionTop + section.offsetHeight;
 
+      // Check if scroll position is within the section bounds using scrollMiddle
       if (scrollMiddle >= sectionTop && scrollMiddle < sectionBottom) {
         return index;
       }
-      if (scrollTop >= sectionTop - 100 && scrollTop < sectionTop + 100) {
+
+      // Check if scrollTop is near the section top
+      if (
+        scrollTop >= sectionTop - threshold &&
+        scrollTop < sectionTop + threshold
+      ) {
         return index;
       }
+
+      // Check if we're past the section but before the next one
+      if (index < sections.length - 1) {
+        const nextSection = sections[index + 1];
+        const nextSectionTop = nextSection.offsetTop;
+        if (scrollTop >= sectionTop && scrollTop < nextSectionTop) {
+          return index;
+        }
+      } else {
+        // This is the last section - check if we're past its top
+        if (scrollTop >= sectionTop - threshold) {
+          return index;
+        }
+      }
     }
-    return scrollTop < 50 ? 0 : -1;
+
+    return -1;
   }
 
   _updateActiveLink(sectionId, index) {
@@ -741,6 +789,7 @@ class SettingsFormManager {
     this.messageManager = messageManager;
     this.apiService = apiService;
     this.originalSettings = null;
+    this.deleteModalBackdropHandler = null;
   }
 
   /**
@@ -755,8 +804,10 @@ class SettingsFormManager {
     } catch (error) {
       console.error("Failed to load user settings:", error);
       this.messageManager?.show(
-        "Failed to load settings. Please refresh the page.",
-        "error"
+        APP_CONSTANTS.MESSAGES.PROFILE_LOAD_ERROR,
+        "error",
+        undefined,
+        "profile-section"
       );
     }
   }
@@ -767,44 +818,137 @@ class SettingsFormManager {
    * @private
    */
   _populateForm(settings) {
+    console.log("[DEBUG] Populating form with settings:", settings);
+
     this._setInputValue("userNameInput", settings.name || "");
     this._setInputValue("userEmailInput", settings.email || "");
-    this._setSelectValue(
-      "timezoneSelect",
-      settings.timezone || "Asia/Singapore"
+
+    // Handle timezone format conversion - database may use IANA format, dropdown uses GMT format
+    let timezoneValue = settings.timezone || "GMT+8";
+    // If timezone is in IANA format (e.g., "Asia/Singapore"), map to GMT format
+    if (timezoneValue.includes("/") || timezoneValue.includes("_")) {
+      // Map common IANA timezones to GMT format
+      const timezoneMap = {
+        "Asia/Singapore": "GMT+8",
+        "America/New_York": "GMT-5",
+        "America/Los_Angeles": "GMT-8",
+        "Europe/London": "GMT+0",
+        "Europe/Paris": "GMT+1",
+        "Asia/Tokyo": "GMT+9",
+        "Australia/Sydney": "GMT+10",
+      };
+      timezoneValue = timezoneMap[timezoneValue] || "GMT+8";
+    }
+    console.log("[DEBUG] Setting timezone to:", timezoneValue);
+    this._setSelectValue("timezoneSelect", timezoneValue);
+
+    // Store the displayed timezone value for comparison
+    this._displayedTimezone = timezoneValue;
+
+    const currencyValue = settings.currency || "USD";
+    console.log("[DEBUG] Setting currency to:", currencyValue);
+    this._setSelectValue("currencySelect", currencyValue);
+
+    const measurementSystemValue = settings.measurementSystem || "metric";
+    console.log(
+      "[DEBUG] Setting measurementSystem to:",
+      measurementSystemValue
     );
-    this._setSelectValue("currencySelect", settings.currency || "USD");
-    this._setSelectValue("unitsSelect", settings.measurementSystem || "metric");
+    this._setSelectValue("unitsSelect", measurementSystemValue);
   }
 
   /**
    * Saves user profile information
+   * Validates input and provides specific feedback about what was updated
    */
   async saveProfile() {
     try {
-      const name = this._getInputValue("userNameInput");
-      const email = this._getInputValue("userEmailInput");
+      const name = this._getInputValue("userNameInput")?.trim();
+      const email = this._getInputValue("userEmailInput")?.trim();
 
-      if (!name || !email) {
+      // Validate required fields
+      if (!name) {
         this.messageManager?.show(
-          "Name and email are required fields.",
+          APP_CONSTANTS.MESSAGES.NAME_REQUIRED,
           "error"
         );
         return;
       }
 
+      if (!email) {
+        this.messageManager?.show(
+          APP_CONSTANTS.MESSAGES.EMAIL_REQUIRED,
+          "error"
+        );
+        return;
+      }
+
+      // Validate email format
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        this.messageManager?.show(
+          APP_CONSTANTS.MESSAGES.EMAIL_INVALID,
+          "error"
+        );
+        return;
+      }
+
+      // Check if there are actual changes
+      const hasChanges =
+        name !== (this.originalSettings?.name || "") ||
+        email !== (this.originalSettings?.email || "");
+
+      if (!hasChanges) {
+        this.messageManager?.show(APP_CONSTANTS.MESSAGES.NO_CHANGES, "error");
+        return;
+      }
+
       const updatedUser = await this.apiService.updateProfile({ name, email });
+
+      // Build specific success message with proper capitalization
+      const updatedFields = [];
+      if (name !== (this.originalSettings?.name || "")) {
+        updatedFields.push("Name");
+      }
+      if (email !== (this.originalSettings?.email || "")) {
+        updatedFields.push("Email");
+      }
+
+      const successMessage =
+        updatedFields.length > 0
+          ? `${updatedFields.join(" and ")} updated successfully.`
+          : APP_CONSTANTS.MESSAGES.PROFILE_SAVED;
+
       this.messageManager?.show(
-        APP_CONSTANTS.MESSAGES.PROFILE_SAVED,
-        "success"
+        successMessage,
+        "success",
+        undefined,
+        "profile-section"
       );
       this._updateHeaderUserInfo(updatedUser);
       this.originalSettings = { ...this.originalSettings, ...updatedUser };
     } catch (error) {
       console.error("Failed to save profile:", error);
+
+      let errorMessage = APP_CONSTANTS.MESSAGES.PROFILE_SAVE_ERROR;
+      if (error.message) {
+        if (
+          error.message.includes("Email already exists") ||
+          error.message.includes("email")
+        ) {
+          errorMessage = APP_CONSTANTS.MESSAGES.EMAIL_EXISTS;
+        } else if (error.message.includes("Invalid email")) {
+          errorMessage = APP_CONSTANTS.MESSAGES.EMAIL_INVALID;
+        } else {
+          errorMessage = error.message;
+        }
+      }
+
       this.messageManager?.show(
-        error.message || "Failed to save profile. Please try again.",
-        "error"
+        errorMessage,
+        "error",
+        undefined,
+        "profile-section"
       );
     }
   }
@@ -814,42 +958,256 @@ class SettingsFormManager {
    */
   resetProfile() {
     if (!this.originalSettings) {
-      this.messageManager?.show("No original settings to reset to.", "error");
+      this.messageManager?.show(
+        "No original settings to reset to.",
+        "error",
+        undefined,
+        "profile-section"
+      );
       return;
     }
 
     this._populateForm(this.originalSettings);
-    this.messageManager?.show(APP_CONSTANTS.MESSAGES.PROFILE_RESET, "success");
+    this.messageManager?.show(
+      APP_CONSTANTS.MESSAGES.PROFILE_RESET,
+      "success",
+      undefined,
+      "profile-section"
+    );
   }
 
   /**
    * Saves user preferences (currency, measurement system, timezone)
+   * Validates input and provides specific feedback about what was updated
    */
   async savePreferences() {
+    console.log("[CLIENT DEBUG] savePreferences function called!");
     try {
-      const currency = this._getSelectValue("currencySelect");
-      const measurementSystem = this._getSelectValue("unitsSelect");
-      const timezone = this._getSelectValue("timezoneSelect");
+      const currency = this._getSelectValue("currencySelect")?.trim();
+      const measurementSystem = this._getSelectValue("unitsSelect")?.trim();
+      const timezoneRaw = this._getSelectValue("timezoneSelect");
+      const timezone = timezoneRaw?.trim() || "";
 
-      const preferences = {
-        ...(currency && { currency }),
-        ...(measurementSystem && { measurementSystem }),
-        ...(timezone && { timezone }),
-      };
+      console.log("[CLIENT DEBUG] Raw values retrieved:");
+      console.log("  currency:", currency);
+      console.log("  measurementSystem:", measurementSystem);
+      console.log("  timezoneRaw:", timezoneRaw);
+      console.log("  timezone (trimmed):", timezone);
 
-      if (Object.keys(preferences).length === 0) {
-        this.messageManager?.show("No preferences to save.", "error");
+      // Get original values for comparison
+      const originalCurrency = this.originalSettings?.currency || "";
+      const originalMeasurementSystem =
+        this.originalSettings?.measurementSystem || "";
+      const originalTimezone = this.originalSettings?.timezone || "";
+
+      // Handle timezone comparison
+      // We need to compare the selected timezone (GMT format) with what was originally displayed
+      // If _displayedTimezone is set, use it (it's already in GMT format)
+      // Otherwise, convert originalTimezone from IANA to GMT if needed
+      let displayedTimezone = this._displayedTimezone;
+
+      // If _displayedTimezone is not set, we need to get it from originalTimezone
+      if (!displayedTimezone) {
+        if (originalTimezone) {
+          // Check if originalTimezone is in IANA format and convert to GMT
+          if (
+            originalTimezone.includes("/") ||
+            originalTimezone.includes("_")
+          ) {
+            const timezoneMap = {
+              "Asia/Singapore": "GMT+8",
+              "America/New_York": "GMT-5",
+              "America/Los_Angeles": "GMT-8",
+              "Europe/London": "GMT+0",
+              "Europe/Paris": "GMT+1",
+              "Asia/Tokyo": "GMT+9",
+              "Australia/Sydney": "GMT+10",
+            };
+            displayedTimezone = timezoneMap[originalTimezone] || "GMT+8";
+          } else {
+            // Already in GMT format
+            displayedTimezone = originalTimezone;
+          }
+        } else {
+          // No original timezone, default to empty
+          displayedTimezone = "";
+        }
+      }
+
+      // Check if timezone has changed
+      // Always compare against the original database value (convert to GMT if needed)
+      // This is the most reliable comparison
+      let timezoneChanged = false;
+
+      if (timezone.length > 0) {
+        // Convert original timezone to GMT format for comparison
+        let originalTimezoneGMT = "";
+        if (originalTimezone) {
+          if (
+            originalTimezone.includes("/") ||
+            originalTimezone.includes("_")
+          ) {
+            // IANA format - convert to GMT
+            const timezoneMap = {
+              "Asia/Singapore": "GMT+8",
+              "America/New_York": "GMT-5",
+              "America/Los_Angeles": "GMT-8",
+              "Europe/London": "GMT+0",
+              "Europe/Paris": "GMT+1",
+              "Asia/Tokyo": "GMT+9",
+              "Australia/Sydney": "GMT+10",
+            };
+            originalTimezoneGMT = timezoneMap[originalTimezone] || "GMT+8";
+          } else {
+            // Already in GMT format
+            originalTimezoneGMT = originalTimezone;
+          }
+        }
+
+        // If there's no original timezone, any selection is a change
+        // If there is an original timezone, compare the selected timezone with it
+        timezoneChanged =
+          originalTimezoneGMT.length === 0 || timezone !== originalTimezoneGMT;
+      }
+
+      // Check if there are actual changes - compare against original values
+      const hasChanges =
+        (currency && currency !== originalCurrency) ||
+        (measurementSystem &&
+          measurementSystem !== originalMeasurementSystem) ||
+        timezoneChanged;
+
+      if (!hasChanges) {
+        // Log debug info - this will help us see what's happening
+        console.log("[CLIENT DEBUG] No changes detected:");
+        console.log("  Selected timezone:", timezone);
+        console.log("  Displayed timezone:", displayedTimezone);
+        console.log("  Original timezone:", originalTimezone);
+        console.log("  _displayedTimezone:", this._displayedTimezone);
+        console.log("  timezoneChanged:", timezoneChanged);
+        console.log("  hasChanges:", hasChanges);
+        console.log("  Currency:", currency, "Original:", originalCurrency);
+        console.log(
+          "  MeasurementSystem:",
+          measurementSystem,
+          "Original:",
+          originalMeasurementSystem
+        );
+
+        this.messageManager?.show(
+          APP_CONSTANTS.MESSAGES.NO_CHANGES,
+          "error",
+          undefined,
+          "travel-section"
+        );
         return;
       }
 
+      // Build preferences object with only changed values
+      const preferences = {};
+      if (currency && currency !== originalCurrency) {
+        preferences.currency = currency;
+      }
+      if (
+        measurementSystem &&
+        measurementSystem !== originalMeasurementSystem
+      ) {
+        preferences.measurementSystem = measurementSystem;
+      }
+      if (timezoneChanged) {
+        preferences.timezone = timezone;
+      }
+
+      // Ensure at least one field is being updated
+      if (Object.keys(preferences).length === 0) {
+        console.log(
+          "[CLIENT DEBUG] preferences object is empty after building"
+        );
+        this.messageManager?.show(
+          APP_CONSTANTS.MESSAGES.NO_CHANGES,
+          "error",
+          undefined,
+          "travel-section"
+        );
+        return;
+      }
+
+      console.log(
+        "[CLIENT DEBUG] Sending preferences to backend:",
+        JSON.stringify(preferences, null, 2)
+      );
       const updatedUser = await this.apiService.updatePreferences(preferences);
-      this.messageManager?.show("Preferences saved successfully.", "success");
+
+      // Build specific success message with proper capitalization
+      const updatedFields = [];
+      if (currency && currency !== originalCurrency) {
+        updatedFields.push("Currency");
+      }
+      if (
+        measurementSystem &&
+        measurementSystem !== originalMeasurementSystem
+      ) {
+        updatedFields.push("Measurement system");
+      }
+      if (timezoneChanged) {
+        updatedFields.push("Timezone");
+        // Update displayed timezone for future comparisons
+        this._displayedTimezone = timezone;
+        // Also update originalSettings timezone to the GMT format we sent
+        // This ensures consistency for future comparisons
+        if (!this.originalSettings) {
+          this.originalSettings = {};
+        }
+        this.originalSettings.timezone = timezone;
+      }
+
+      // Format message based on number of fields
+      let successMessage;
+      if (updatedFields.length === 0) {
+        successMessage = APP_CONSTANTS.MESSAGES.PREFERENCES_SAVED;
+      } else if (updatedFields.length === 1) {
+        successMessage = `${updatedFields[0]} updated successfully.`;
+      } else if (updatedFields.length === 2) {
+        successMessage = `${updatedFields.join(" and ")} updated successfully.`;
+      } else {
+        const lastField = updatedFields.pop();
+        successMessage = `${updatedFields.join(
+          ", "
+        )}, and ${lastField} updated successfully.`;
+      }
+
+      this.messageManager?.show(
+        successMessage,
+        "success",
+        undefined,
+        "travel-section"
+      );
+
+      // Update originalSettings with the response from server
+      // But preserve the timezone in GMT format if we just updated it
+      const savedTimezone = this.originalSettings?.timezone;
       this.originalSettings = { ...this.originalSettings, ...updatedUser };
+      if (savedTimezone && timezoneChanged) {
+        // Keep the GMT format we sent, not what the server might return
+        this.originalSettings.timezone = savedTimezone;
+      }
     } catch (error) {
       console.error("Failed to save preferences:", error);
+
+      let errorMessage = APP_CONSTANTS.MESSAGES.PREFERENCES_SAVE_ERROR;
+      if (error.message) {
+        if (error.message.includes("Measurement system")) {
+          errorMessage = "Measurement system must be 'metric' or 'imperial'";
+        } else {
+          errorMessage = error.message;
+        }
+      }
+
       this.messageManager?.show(
-        error.message || "Failed to save preferences. Please try again.",
-        "error"
+        errorMessage,
+        "error",
+        undefined,
+        "travel-section"
       );
     }
   }
@@ -870,14 +1228,26 @@ class SettingsFormManager {
       await this.apiService.updatePassword(current, newPass);
       this.messageManager?.show(
         APP_CONSTANTS.MESSAGES.PASSWORD_UPDATED,
-        "success"
+        "success",
+        undefined,
+        "security-section"
       );
       this._clearPasswordFields();
     } catch (error) {
       console.error("Failed to change password:", error);
+      let errorMessage = APP_CONSTANTS.MESSAGES.PASSWORD_CHANGE_ERROR;
+      if (error.message) {
+        if (error.message.includes("Current password")) {
+          errorMessage = "Current password is incorrect";
+        } else {
+          errorMessage = error.message;
+        }
+      }
       this.messageManager?.show(
-        error.message || "Failed to change password. Please try again.",
-        "error"
+        errorMessage,
+        "error",
+        undefined,
+        "security-section"
       );
     }
   }
@@ -889,7 +1259,9 @@ class SettingsFormManager {
     try {
       this.messageManager?.show(
         APP_CONSTANTS.MESSAGES.EXPORT_PREPARING,
-        "success"
+        "success",
+        undefined,
+        "account-section"
       );
 
       const settings = await this.apiService.getUserSettings();
@@ -909,29 +1281,113 @@ class SettingsFormManager {
       setTimeout(() => {
         this.messageManager?.show(
           APP_CONSTANTS.MESSAGES.EXPORT_READY,
-          "success"
+          "success",
+          undefined,
+          "account-section"
         );
       }, 500);
     } catch (error) {
       console.error("Failed to export data:", error);
       this.messageManager?.show(
-        "Failed to export data. Please try again.",
-        "error"
+        APP_CONSTANTS.MESSAGES.EXPORT_ERROR,
+        "error",
+        undefined,
+        "account-section"
       );
     }
   }
 
   /**
-   * Deletes user account
+   * Opens the delete account confirmation modal
    */
-  async deleteAccount() {
-    if (!confirm(APP_CONSTANTS.MESSAGES.DELETE_CONFIRM)) return;
-    if (!confirm(APP_CONSTANTS.MESSAGES.DELETE_FINAL)) return;
+  openDeleteModal() {
+    const modal = Utils.getElement("#deleteAccountModal");
+    const input = Utils.getElement("#deleteConfirmInput");
+    const confirmBtn = Utils.getElement(".delete-modal-confirm");
+
+    if (!modal || !input || !confirmBtn) return;
+
+    // Remove any existing input listeners by cloning (clean slate)
+    const inputClone = input.cloneNode(true);
+    input.parentNode.replaceChild(inputClone, input);
+    const newInput = Utils.getElement("#deleteConfirmInput");
+
+    // Setup input validation handler - use newInput reference
+    const checkInput = () => {
+      const currentValue = newInput.value.trim();
+      const shouldEnable = currentValue === "DELETE";
+      confirmBtn.disabled = !shouldEnable;
+    };
+
+    // Add event listeners
+    newInput.addEventListener("input", checkInput);
+    newInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !confirmBtn.disabled) {
+        e.preventDefault();
+        this.confirmDeleteAccount();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        this.closeDeleteModal();
+      }
+    });
+
+    // Close on backdrop click (only add once)
+    if (this.deleteModalBackdropHandler) {
+      modal.removeEventListener("click", this.deleteModalBackdropHandler);
+    }
+    this.deleteModalBackdropHandler = (e) => {
+      if (e.target === modal) {
+        this.closeDeleteModal();
+      }
+    };
+    modal.addEventListener("click", this.deleteModalBackdropHandler);
+
+    // Show modal and reset state
+    modal.classList.remove("hidden");
+    newInput.value = "";
+    confirmBtn.disabled = true;
+
+    // Focus input after a brief delay to ensure modal is visible
+    setTimeout(() => {
+      newInput.focus();
+    }, 100);
+
+    // Reinitialize icons
+    if (window.lucide?.createIcons) {
+      window.lucide.createIcons();
+    }
+  }
+
+  /**
+   * Closes the delete account confirmation modal
+   */
+  closeDeleteModal() {
+    const modal = Utils.getElement("#deleteAccountModal");
+    const input = Utils.getElement("#deleteConfirmInput");
+
+    if (modal && input) {
+      modal.classList.add("hidden");
+      input.value = "";
+    }
+  }
+
+  /**
+   * Confirms and deletes user account
+   */
+  async confirmDeleteAccount() {
+    const input = Utils.getElement("#deleteConfirmInput");
+    if (!input || input.value.trim() !== "DELETE") {
+      return;
+    }
+
+    this.closeDeleteModal();
 
     try {
       this.messageManager?.show(
         APP_CONSTANTS.MESSAGES.DELETE_PROCESSING,
-        "error"
+        "error",
+        undefined,
+        "account-section"
       );
       await this.apiService.deleteAccount();
       setTimeout(() => {
@@ -940,17 +1396,28 @@ class SettingsFormManager {
     } catch (error) {
       console.error("Failed to delete account:", error);
       this.messageManager?.show(
-        error.message || "Failed to delete account. Please try again.",
-        "error"
+        APP_CONSTANTS.MESSAGES.DELETE_ERROR,
+        "error",
+        undefined,
+        "account-section"
       );
     }
+  }
+
+  /**
+   * Deletes user account (opens modal)
+   */
+  async deleteAccount() {
+    this.openDeleteModal();
   }
 
   _validatePasswordFields(current, newPass, confirm) {
     if (!current || !newPass || !confirm) {
       this.messageManager?.show(
         APP_CONSTANTS.MESSAGES.PASSWORD_REQUIRED,
-        "error"
+        "error",
+        undefined,
+        "security-section"
       );
       return false;
     }
@@ -958,7 +1425,9 @@ class SettingsFormManager {
     if (newPass !== confirm) {
       this.messageManager?.show(
         APP_CONSTANTS.MESSAGES.PASSWORD_MISMATCH,
-        "error"
+        "error",
+        undefined,
+        "security-section"
       );
       return false;
     }
@@ -966,7 +1435,9 @@ class SettingsFormManager {
     if (newPass.length < APP_CONSTANTS.VALIDATION.MIN_PASSWORD_LENGTH) {
       this.messageManager?.show(
         APP_CONSTANTS.MESSAGES.PASSWORD_TOO_SHORT,
-        "error"
+        "error",
+        undefined,
+        "security-section"
       );
       return false;
     }
@@ -1015,7 +1486,34 @@ class SettingsFormManager {
 
   _setSelectValue(id, value) {
     const element = Utils.getElement(`#${id}`);
-    if (element) element.value = value;
+    if (element) {
+      element.value = value;
+
+      // Update the custom dropdown display to match the select value
+      const dropdown = element.closest(".custom-dropdown");
+      if (dropdown) {
+        const button = dropdown.querySelector(".custom-dropdown-button");
+        const valueSpan = button?.querySelector(".dropdown-value");
+        const options = dropdown.querySelectorAll(".custom-dropdown-option");
+
+        // Find the selected option text
+        const selectedOption = element.querySelector(
+          `option[value="${value}"]`
+        );
+        if (selectedOption && valueSpan) {
+          valueSpan.textContent = selectedOption.textContent;
+        }
+
+        // Update the selected state of dropdown options
+        options.forEach((option) => {
+          if (option.dataset.value === value) {
+            option.classList.add(SETTINGS_CONSTANTS.CLASSES.SELECTED);
+          } else {
+            option.classList.remove(SETTINGS_CONSTANTS.CLASSES.SELECTED);
+          }
+        });
+      }
+    }
   }
 }
 
@@ -1112,10 +1610,15 @@ class SettingsController {
       this.scrollNavManager.scrollToSection(sectionId);
     window.saveProfile = () => this.formManager.saveProfile();
     window.resetProfile = () => this.formManager.resetProfile();
-    window.savePreferences = () => this.formManager.savePreferences();
+    window.savePreferences = () => {
+      console.log("[CLIENT DEBUG] window.savePreferences called!");
+      this.formManager.savePreferences();
+    };
     window.changePassword = () => this.formManager.changePassword();
     window.exportData = () => this.formManager.exportData();
     window.deleteAccount = () => this.formManager.deleteAccount();
+    window.closeDeleteModal = () => this.formManager.closeDeleteModal();
+    window.confirmDeleteAccount = () => this.formManager.confirmDeleteAccount();
     window.toggleSidebar = () => this.sidebarManager.toggleSidebar();
   }
 }
