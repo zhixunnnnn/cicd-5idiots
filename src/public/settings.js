@@ -2,6 +2,15 @@
  * Settings page functionality
  */
 
+/**
+ * Settings page functionality
+ * Implements SOLID principles for maintainable and extensible code
+ */
+
+/**
+ * Configuration constants for the settings page
+ * Centralizes all configuration values to follow Single Responsibility Principle
+ */
 const SETTINGS_CONSTANTS = {
   SELECTORS: {
     CONTENT_SECTION: ".content-section",
@@ -39,7 +48,140 @@ const SETTINGS_CONSTANTS = {
     DEBOUNCE_DELAY: 50,
     SCROLL_COMPLETE_DELAY: 900,
   },
+  API: {
+    BASE_URL: "/api/user",
+    ENDPOINTS: {
+      SETTINGS: "/settings",
+      PROFILE: "/profile",
+      PREFERENCES: "/preferences",
+      PASSWORD: "/password",
+      ACCOUNT: "/account",
+    },
+  },
 };
+
+/**
+ * API Service Layer
+ * Handles all HTTP communication with the backend
+ * Follows Dependency Inversion Principle by providing an abstraction
+ */
+class UserSettingsApiService {
+  /**
+   * Retrieves authentication token from localStorage
+   * @returns {string|null} JWT token or null if not found
+   */
+  _getAuthToken() {
+    return localStorage.getItem("token") || sessionStorage.getItem("token");
+  }
+
+  /**
+   * Performs an authenticated HTTP request
+   * @param {string} endpoint - API endpoint path
+   * @param {Object} options - Fetch API options
+   * @returns {Promise<Response>} Fetch response
+   */
+  async _authenticatedRequest(endpoint, options = {}) {
+    const token = this._getAuthToken();
+    if (!token) {
+      throw new Error("Authentication required");
+    }
+
+    const headers = {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+      ...options.headers,
+    };
+
+    const response = await fetch(
+      `${SETTINGS_CONSTANTS.API.BASE_URL}${endpoint}`,
+      {
+        ...options,
+        headers,
+      }
+    );
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(
+        errorData.error || `HTTP error! status: ${response.status}`
+      );
+    }
+
+    return response.json();
+  }
+
+  /**
+   * Fetches user settings from the backend
+   * @returns {Promise<Object>} User settings object
+   */
+  async getUserSettings() {
+    return this._authenticatedRequest(
+      SETTINGS_CONSTANTS.API.ENDPOINTS.SETTINGS,
+      {
+        method: "GET",
+      }
+    );
+  }
+
+  /**
+   * Updates user profile information
+   * @param {Object} profileData - Object containing name and/or email
+   * @returns {Promise<Object>} Updated user object
+   */
+  async updateProfile(profileData) {
+    return this._authenticatedRequest(
+      SETTINGS_CONSTANTS.API.ENDPOINTS.PROFILE,
+      {
+        method: "PUT",
+        body: JSON.stringify(profileData),
+      }
+    );
+  }
+
+  /**
+   * Updates user preferences
+   * @param {Object} preferences - Object containing currency, measurementSystem, and/or timezone
+   * @returns {Promise<Object>} Updated user object
+   */
+  async updatePreferences(preferences) {
+    return this._authenticatedRequest(
+      SETTINGS_CONSTANTS.API.ENDPOINTS.PREFERENCES,
+      {
+        method: "PUT",
+        body: JSON.stringify(preferences),
+      }
+    );
+  }
+
+  /**
+   * Updates user password
+   * @param {string} currentPassword - Current password
+   * @param {string} newPassword - New password
+   * @returns {Promise<Object>} Success response
+   */
+  async updatePassword(currentPassword, newPassword) {
+    return this._authenticatedRequest(
+      SETTINGS_CONSTANTS.API.ENDPOINTS.PASSWORD,
+      {
+        method: "PUT",
+        body: JSON.stringify({ currentPassword, newPassword }),
+      }
+    );
+  }
+
+  /**
+   * Deletes user account
+   * @returns {Promise<Object>} Success response
+   */
+  async deleteAccount() {
+    return this._authenticatedRequest(
+      SETTINGS_CONSTANTS.API.ENDPOINTS.ACCOUNT,
+      {
+        method: "DELETE",
+      }
+    );
+  }
+}
 
 class DropdownManager {
   constructor() {
@@ -584,71 +726,224 @@ class AvatarManager {
   }
 }
 
+/**
+ * Settings Form Manager
+ * Handles form submissions and user settings updates
+ * Follows Single Responsibility Principle and Dependency Inversion Principle
+ */
 class SettingsFormManager {
-  constructor(messageManager) {
+  /**
+   * Creates a new SettingsFormManager instance
+   * @param {MessageManager} messageManager - Message manager for notifications
+   * @param {UserSettingsApiService} apiService - API service for backend communication
+   */
+  constructor(messageManager, apiService) {
     this.messageManager = messageManager;
+    this.apiService = apiService;
+    this.originalSettings = null;
   }
 
-  saveProfile() {
-    const name = this._getInputValue("userNameInput");
-    const email = this._getInputValue("userEmailInput");
-    const timezone = this._getSelectValue("timezoneSelect");
+  /**
+   * Loads user settings from the backend and populates the form
+   */
+  async loadUserSettings() {
+    try {
+      const settings = await this.apiService.getUserSettings();
+      this.originalSettings = settings;
+      this._populateForm(settings);
+      this._updateHeaderUserInfo(settings);
+    } catch (error) {
+      console.error("Failed to load user settings:", error);
+      this.messageManager?.show(
+        "Failed to load settings. Please refresh the page.",
+        "error"
+      );
+    }
+  }
 
-    setTimeout(() => {
+  /**
+   * Populates form fields with user settings data
+   * @param {Object} settings - User settings object
+   * @private
+   */
+  _populateForm(settings) {
+    this._setInputValue("userNameInput", settings.name || "");
+    this._setInputValue("userEmailInput", settings.email || "");
+    this._setSelectValue(
+      "timezoneSelect",
+      settings.timezone || "Asia/Singapore"
+    );
+    this._setSelectValue("currencySelect", settings.currency || "USD");
+    this._setSelectValue("unitsSelect", settings.measurementSystem || "metric");
+  }
+
+  /**
+   * Saves user profile information
+   */
+  async saveProfile() {
+    try {
+      const name = this._getInputValue("userNameInput");
+      const email = this._getInputValue("userEmailInput");
+
+      if (!name || !email) {
+        this.messageManager?.show(
+          "Name and email are required fields.",
+          "error"
+        );
+        return;
+      }
+
+      const updatedUser = await this.apiService.updateProfile({ name, email });
       this.messageManager?.show(
         APP_CONSTANTS.MESSAGES.PROFILE_SAVED,
         "success"
       );
-      this._updateHeaderUserInfo(name, timezone);
-    }, 500);
+      this._updateHeaderUserInfo(updatedUser);
+      this.originalSettings = { ...this.originalSettings, ...updatedUser };
+    } catch (error) {
+      console.error("Failed to save profile:", error);
+      this.messageManager?.show(
+        error.message || "Failed to save profile. Please try again.",
+        "error"
+      );
+    }
   }
 
+  /**
+   * Resets profile form to original values
+   */
   resetProfile() {
-    this._setInputValue("userNameInput", "Explorer");
-    this._setInputValue("userEmailInput", "explorer@kosui.com");
-    this._setSelectValue("timezoneSelect", "GMT+8");
-    this.messageManager?.show(APP_CONSTANTS.MESSAGES.PROFILE_RESET, "success");
-  }
-
-  changePassword() {
-    const current = this._getInputValue("currentPassword");
-    const newPass = this._getInputValue("newPassword");
-    const confirm = this._getInputValue("confirmPassword");
-
-    if (!this._validatePasswordFields(current, newPass, confirm)) {
+    if (!this.originalSettings) {
+      this.messageManager?.show("No original settings to reset to.", "error");
       return;
     }
 
-    setTimeout(() => {
+    this._populateForm(this.originalSettings);
+    this.messageManager?.show(APP_CONSTANTS.MESSAGES.PROFILE_RESET, "success");
+  }
+
+  /**
+   * Saves user preferences (currency, measurement system, timezone)
+   */
+  async savePreferences() {
+    try {
+      const currency = this._getSelectValue("currencySelect");
+      const measurementSystem = this._getSelectValue("unitsSelect");
+      const timezone = this._getSelectValue("timezoneSelect");
+
+      const preferences = {
+        ...(currency && { currency }),
+        ...(measurementSystem && { measurementSystem }),
+        ...(timezone && { timezone }),
+      };
+
+      if (Object.keys(preferences).length === 0) {
+        this.messageManager?.show("No preferences to save.", "error");
+        return;
+      }
+
+      const updatedUser = await this.apiService.updatePreferences(preferences);
+      this.messageManager?.show("Preferences saved successfully.", "success");
+      this.originalSettings = { ...this.originalSettings, ...updatedUser };
+    } catch (error) {
+      console.error("Failed to save preferences:", error);
+      this.messageManager?.show(
+        error.message || "Failed to save preferences. Please try again.",
+        "error"
+      );
+    }
+  }
+
+  /**
+   * Changes user password
+   */
+  async changePassword() {
+    try {
+      const current = this._getInputValue("currentPassword");
+      const newPass = this._getInputValue("newPassword");
+      const confirm = this._getInputValue("confirmPassword");
+
+      if (!this._validatePasswordFields(current, newPass, confirm)) {
+        return;
+      }
+
+      await this.apiService.updatePassword(current, newPass);
       this.messageManager?.show(
         APP_CONSTANTS.MESSAGES.PASSWORD_UPDATED,
         "success"
       );
       this._clearPasswordFields();
-    }, 500);
+    } catch (error) {
+      console.error("Failed to change password:", error);
+      this.messageManager?.show(
+        error.message || "Failed to change password. Please try again.",
+        "error"
+      );
+    }
   }
 
-  exportData() {
-    this.messageManager?.show(
-      APP_CONSTANTS.MESSAGES.EXPORT_PREPARING,
-      "success"
-    );
-    setTimeout(() => {
-      this.messageManager?.show(APP_CONSTANTS.MESSAGES.EXPORT_READY, "success");
-    }, 1500);
+  /**
+   * Exports user data
+   */
+  async exportData() {
+    try {
+      this.messageManager?.show(
+        APP_CONSTANTS.MESSAGES.EXPORT_PREPARING,
+        "success"
+      );
+
+      const settings = await this.apiService.getUserSettings();
+      const dataStr = JSON.stringify(settings, null, 2);
+      const dataBlob = new Blob([dataStr], { type: "application/json" });
+      const url = URL.createObjectURL(dataBlob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `user-data-${
+        new Date().toISOString().split("T")[0]
+      }.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      setTimeout(() => {
+        this.messageManager?.show(
+          APP_CONSTANTS.MESSAGES.EXPORT_READY,
+          "success"
+        );
+      }, 500);
+    } catch (error) {
+      console.error("Failed to export data:", error);
+      this.messageManager?.show(
+        "Failed to export data. Please try again.",
+        "error"
+      );
+    }
   }
 
-  deleteAccount() {
+  /**
+   * Deletes user account
+   */
+  async deleteAccount() {
     if (!confirm(APP_CONSTANTS.MESSAGES.DELETE_CONFIRM)) return;
     if (!confirm(APP_CONSTANTS.MESSAGES.DELETE_FINAL)) return;
 
-    this.messageManager?.show(
-      APP_CONSTANTS.MESSAGES.DELETE_PROCESSING,
-      "error"
-    );
-    setTimeout(() => {
-      window.location.href = "/auth";
-    }, 2000);
+    try {
+      this.messageManager?.show(
+        APP_CONSTANTS.MESSAGES.DELETE_PROCESSING,
+        "error"
+      );
+      await this.apiService.deleteAccount();
+      setTimeout(() => {
+        window.location.href = "/auth";
+      }, 2000);
+    } catch (error) {
+      console.error("Failed to delete account:", error);
+      this.messageManager?.show(
+        error.message || "Failed to delete account. Please try again.",
+        "error"
+      );
+    }
   }
 
   _validatePasswordFields(current, newPass, confirm) {
@@ -685,11 +980,22 @@ class SettingsFormManager {
     this._setInputValue("confirmPassword", "");
   }
 
-  _updateHeaderUserInfo(name, timezone) {
+  /**
+   * Updates header user information display
+   * @param {Object} userData - User data object
+   * @private
+   */
+  _updateHeaderUserInfo(userData) {
     const userNameEl = Utils.getElement("#userName");
     const userTimezoneEl = Utils.getElement("#userTimezone");
-    if (userNameEl) userNameEl.textContent = name;
-    if (userTimezoneEl) userTimezoneEl.textContent = timezone;
+    if (userNameEl && userData.name) userNameEl.textContent = userData.name;
+    if (userTimezoneEl && userData.timezone) {
+      // Extract timezone abbreviation from full timezone string
+      const timezoneMatch = userData.timezone.match(/GMT([+-]\d+)/);
+      userTimezoneEl.textContent = timezoneMatch
+        ? timezoneMatch[0]
+        : userData.timezone;
+    }
   }
 
   _getInputValue(id) {
@@ -737,20 +1043,35 @@ class SidebarManager {
   }
 }
 
+/**
+ * Settings Controller
+ * Main controller that orchestrates all settings page functionality
+ * Follows Dependency Inversion Principle by depending on abstractions
+ */
 class SettingsController {
+  /**
+   * Creates a new SettingsController instance
+   */
   constructor() {
     this.messageManager = new MessageManager(
       SETTINGS_CONSTANTS.SELECTORS.MESSAGE_CONTAINER
     );
+    this.apiService = new UserSettingsApiService();
     this.dropdownManager = new DropdownManager();
     this.scrollNavManager = new ScrollNavigationManager();
     this.headerManager = new HeaderManager();
     this.userDropdownManager = new UserDropdownManager();
     this.avatarManager = new AvatarManager(this.messageManager);
-    this.formManager = new SettingsFormManager(this.messageManager);
+    this.formManager = new SettingsFormManager(
+      this.messageManager,
+      this.apiService
+    );
     this.sidebarManager = new SidebarManager();
   }
 
+  /**
+   * Initializes all settings page functionality
+   */
   initialize() {
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", () =>
@@ -761,7 +1082,11 @@ class SettingsController {
     }
   }
 
-  _initializeAll() {
+  /**
+   * Initializes all managers and loads user settings
+   * @private
+   */
+  async _initializeAll() {
     this.dropdownManager.initialize(this.messageManager);
     this.scrollNavManager.initialize();
     this.headerManager.initialize();
@@ -769,6 +1094,7 @@ class SettingsController {
     this.avatarManager.initialize();
     this._initializeIcons();
     this._exposeGlobalFunctions();
+    await this.formManager.loadUserSettings();
   }
 
   _initializeIcons() {
@@ -777,11 +1103,16 @@ class SettingsController {
     }
   }
 
+  /**
+   * Exposes global functions for inline event handlers
+   * @private
+   */
   _exposeGlobalFunctions() {
     window.scrollToSection = (sectionId) =>
       this.scrollNavManager.scrollToSection(sectionId);
     window.saveProfile = () => this.formManager.saveProfile();
     window.resetProfile = () => this.formManager.resetProfile();
+    window.savePreferences = () => this.formManager.savePreferences();
     window.changePassword = () => this.formManager.changePassword();
     window.exportData = () => this.formManager.exportData();
     window.deleteAccount = () => this.formManager.deleteAccount();

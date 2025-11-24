@@ -7,6 +7,7 @@ const travelDashboardRouter = require("./routers/travelDashboard.router");
 const packingListRouter = require("./routers/packingList.router");
 const tripRouter = require("./routers/trip.router");
 const authRouter = require("./routers/Auth.router");
+const userSettingsRouter = require("./routers/UserSettings.router");
 const path = require("path");
 
 const app = express();
@@ -18,6 +19,7 @@ app.use("/persons", personRouter);
 app.use("/travel_dashboard", travelDashboardRouter);
 app.use("/packingList", packingListRouter);
 app.use("/trip", tripRouter);
+app.use("/api/user", userSettingsRouter);
 
 // Handle favicon requests gracefully (before static middleware)
 app.get("/favicon.ico", (req, res) => {
