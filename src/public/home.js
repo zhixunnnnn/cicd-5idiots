@@ -443,27 +443,134 @@ function animateNumber(element, target, start = 0, isCurrency = false) {
 }
 
 // ============================================================================
+// AUTHENTICATION SERVICE - Following Single Responsibility Principle
+// ============================================================================
+
+/**
+ * AuthService - Handles all authentication-related operations
+ * Follows SRP: Only responsible for authentication operations
+ */
+const AuthService = {
+  /**
+   * Clears all authentication data from client-side storage
+   * @private
+   */
+  _clearAuthData() {
+    // Clear tokens
+    localStorage.removeItem("token");
+    sessionStorage.removeItem("token");
+
+    // Clear user data
+    localStorage.removeItem("user");
+    sessionStorage.removeItem("user");
+  },
+
+  /**
+   * Logs out the current user
+   * - Calls server logout endpoint to clear HTTP-only cookie
+   * - Clears client-side storage
+   * - Redirects to auth page
+   * @returns {Promise<void>}
+   */
+  async logout() {
+    try {
+      // Call server logout endpoint to clear HTTP-only cookie
+      const response = await fetch("/auth/logout", {
+        method: "POST",
+        credentials: "include", // Important: Include cookies in request
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      // Always clear client-side data regardless of server response
+      this._clearAuthData();
+
+      // Check response status
+      if (!response.ok) {
+        console.warn("Logout endpoint returned non-OK status:", response.status);
+      }
+
+      // Redirect to auth page
+      window.location.href = "/auth";
+    } catch (error) {
+      // On error, still clear client-side data and redirect
+      console.error("Logout error:", error);
+      this._clearAuthData();
+      window.location.href = "/auth";
+    }
+  },
+
+  /**
+   * Gets the current user from storage
+   * @returns {Object|null} User object or null if not found
+   */
+  getCurrentUser() {
+    const storedUser = localStorage.getItem("user") || sessionStorage.getItem("user");
+    if (storedUser) {
+      try {
+        return JSON.parse(storedUser);
+      } catch (error) {
+        console.error("Error parsing user data:", error);
+        return null;
+      }
+    }
+    return null;
+  },
+
+  /**
+   * Gets the current token from storage
+   * @returns {string|null} Token or null if not found
+   */
+  getToken() {
+    return localStorage.getItem("token") || sessionStorage.getItem("token");
+  },
+};
+
+// ============================================================================
 // DATA MANAGEMENT
 // ============================================================================
 
 /**
- * Initializes user profile with mock data
+ * Initializes user profile with real user data from storage
  */
 function initializeUserProfile() {
-  currentUser = mockUserData;
+  // Use AuthService to get current user
+  const user = AuthService.getCurrentUser();
+  currentUser = user || mockUserData;
 
   const userName = document.getElementById("userName");
   const userTimezone = document.getElementById("userTimezone");
   const userAvatar = document.getElementById("userAvatar");
 
-  if (userName) {
+  if (userName && currentUser.name) {
     userName.textContent = currentUser.name;
   }
+
   if (userTimezone) {
-    userTimezone.textContent = currentUser.timezone;
+    // Get user's timezone from settings or use browser timezone
+    if (currentUser.timezone) {
+      userTimezone.textContent = currentUser.timezone;
+    } else {
+      // Use browser's timezone as fallback
+      const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const offset = new Date().getTimezoneOffset();
+      const hours = Math.floor(Math.abs(offset) / 60);
+      const sign = offset > 0 ? '-' : '+';
+      userTimezone.textContent = `GMT${sign}${hours}`;
+    }
   }
-  if (userAvatar) {
-    userAvatar.textContent = currentUser.avatar;
+
+  if (userAvatar && currentUser.name) {
+    // Create initials from user name
+    const nameParts = currentUser.name.trim().split(' ');
+    let initials = '';
+    if (nameParts.length >= 2) {
+      initials = nameParts[0][0] + nameParts[nameParts.length - 1][0];
+    } else if (nameParts.length === 1) {
+      initials = nameParts[0].substring(0, 2);
+    }
+    userAvatar.textContent = initials.toUpperCase();
   }
 }
 
@@ -648,8 +755,7 @@ function renderFlightCards() {
 
   flights.forEach((flight, index) => {
     const flightCard = document.createElement("article");
-    flightCard.className =
-      "flight-card border border-border bg-sheet";
+    flightCard.className = "flight-card border border-border bg-sheet";
     flightCard.style.opacity = "0";
     flightCard.style.transform = "translateY(24px) scale(0.98)";
 
@@ -689,10 +795,12 @@ function renderFlightCards() {
         <div class="flight-status-badge flex items-center gap-2 px-3 py-1.5 rounded-sm" data-status="${
           flight.status
         }" style="padding: 0.375rem 0.75rem; gap: 0.5rem;">
-          <i data-lucide="${statusStyle.icon}" class="h-3.5 w-3.5" style="width: 0.875rem; height: 0.875rem;"></i>
+          <i data-lucide="${
+            statusStyle.icon
+          }" class="h-3.5 w-3.5" style="width: 0.875rem; height: 0.875rem;"></i>
           <span class="text-[0.6875rem] font-semibold uppercase tracking-[0.15em]" style="font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.15em;">${escapeHtml(
-      flight.statusText || flight.status.toUpperCase()
-    )}</span>
+            flight.statusText || flight.status.toUpperCase()
+          )}</span>
         </div>
 
         <!-- Airline Info Section -->
@@ -729,8 +837,8 @@ function renderFlightCards() {
               <!-- Departure Airport Code -->
               <div class="flex-shrink-0" style="flex-shrink: 0; position: relative; z-index: 3; background: var(--sheet);">
                 <p class="text-3xl font-bold tracking-tight" style="font-size: 1.875rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2;">${escapeHtml(
-                flight.originAirport
-              )}</p>
+                  flight.originAirport
+                )}</p>
             </div>
 
               <!-- Progress Bar Container - Spans Between Airport Codes -->
@@ -746,7 +854,7 @@ function renderFlightCards() {
                 <!-- Plane Icon - Leading the progress -->
               <div
                   class="flight-plane-icon-${flight.id}"
-                  style="left: 0%; top: 50%; margin-top: -12px; margin-left: -12px; pointer-events: none;"
+                  style="left: 0%; top: 50%; transform: translateY(-50%); pointer-events: none;"
                 data-progress="${flight.progress}"
               >
                   <i data-lucide="plane" class="h-6 w-6" style="color: #10b981; transform: rotate(45deg); filter: drop-shadow(0 2px 8px rgba(16, 185, 129, 0.6)) drop-shadow(0 0 16px rgba(16, 185, 129, 0.4));"></i>
@@ -779,8 +887,8 @@ function renderFlightCards() {
               <!-- Arrival Details -->
               <div class="flex-1 text-right" style="flex: 1 1 0%; min-width: 0; max-width: calc(50% - 3rem);">
                 <p class="text-sm text-muted mb-0.5 leading-relaxed" style="font-size: 0.875rem; color: #6d7177; margin-bottom: 0.125rem; line-height: 1.5;">${escapeHtml(
-                flight.destinationCity
-              )}</p>
+                  flight.destinationCity
+                )}</p>
                 <p class="text-[0.625rem] text-muted leading-tight" style="font-size: 0.625rem; color: #6d7177; opacity: 0.6; line-height: 1.3; margin-bottom: 0.75rem;">${escapeHtml(
                   flight.destinationAirportFull ||
                     `${flight.destinationCity} Airport`
@@ -794,9 +902,9 @@ function renderFlightCards() {
               <div class="flex-1" style="flex: 1 1 0%; min-width: 0; max-width: calc(50% - 3rem);">
                 <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-1" style="color: #6d7177; margin-bottom: 0.25rem;">Departure</p>
                 <p class="font-mono text-base font-semibold" style="font-size: 1rem; font-weight: 600; color: ${departureDelayColor};">${
-      flight.departureDelay > 0 
-        ? (flight.actualDeparture || flight.departureTime)
-        : (flight.scheduledDeparture || flight.departureTime)
+      flight.departureDelay > 0
+        ? flight.actualDeparture || flight.departureTime
+        : flight.scheduledDeparture || flight.departureTime
     }</p>
                 ${
                   flight.departureDelay > 0
@@ -812,10 +920,10 @@ function renderFlightCards() {
               <div class="flex-1 text-right" style="flex: 1 1 0%; min-width: 0; max-width: calc(50% - 3rem);">
                 <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-1" style="color: #6d7177; margin-bottom: 0.25rem;">Arrival</p>
                 <p class="font-mono text-base font-semibold" style="font-size: 1rem; font-weight: 600; color: ${arrivalDelayColor};">${
-                flight.arrivalDelay > 0
-                  ? (flight.estimatedArrival || flight.arrivalTime)
-                  : (flight.scheduledArrival || flight.arrivalTime)
-              }</p>
+      flight.arrivalDelay > 0
+        ? flight.estimatedArrival || flight.arrivalTime
+        : flight.scheduledArrival || flight.arrivalTime
+    }</p>
                 ${
                   flight.arrivalDelay > 0
                     ? `<p class="text-xs mt-0.5" style="margin-top: 0.125rem; font-size: 0.75rem; color: ${arrivalDelayColor};">${arrivalDelayText}</p>`
@@ -848,7 +956,7 @@ function renderFlightCards() {
               <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-1.5" style="color: #6d7177; margin-bottom: 0.375rem;">Landing</p>
               <p class="text-base font-semibold" style="font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; color: ${arrivalDelayColor};">${escapeHtml(
                     flight.landingDetail
-    )}</p>
+                  )}</p>
             </div>
             `
                 : ""
@@ -909,13 +1017,13 @@ function renderFlightCards() {
           // Animate progress bar with smooth easing
           requestAnimationFrame(() => {
             requestAnimationFrame(() => {
-            progressBar.style.transition =
+              progressBar.style.transition =
                 "width 2.5s cubic-bezier(0.16, 1, 0.3, 1)";
-            progressBar.style.width = `${targetProgress}%`;
+              progressBar.style.width = `${targetProgress}%`;
 
-                // Animate plane icon - leading the bar slightly (subtle lead)
-                const planePosition =
-                  targetProgress > 0 ? Math.min(targetProgress + 1.5, 100) : 0;
+              // Animate plane icon - leading the bar slightly, with minimum offset to prevent cutoff
+              const planePosition =
+                targetProgress > 0 ? Math.min(targetProgress + 1.5, 100) : 1.5; // Start at 1.5% to ensure plane is fully visible
               planeIcon.style.transition =
                 "left 2.5s cubic-bezier(0.16, 1, 0.3, 1)";
               planeIcon.style.left = `${planePosition}%`;
@@ -969,8 +1077,8 @@ function openFlightDetailsModal(flightId) {
   modalContent.innerHTML = `
     <!-- Sticky Header -->
     <div class="flight-modal-header sticky top-0 z-50 border-b border-border bg-sheet px-8 py-6 backdrop-blur-sm flex-shrink-0" style="padding: 2rem;">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-4 flex-1">
+      <div class="flex items-center justify-between gap-4">
+        <div class="flex items-center gap-4 flex-1 min-w-0">
           <div class="flex-shrink-0" style="width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; border: 1px solid #dcd6c8; background: #fefdf9; padding: 8px;">
             <img 
               src="${getAirlineLogo(
@@ -985,26 +1093,39 @@ function openFlightDetailsModal(flightId) {
               )}&size=64&background=f0f0f0&color=666&bold=true'"
             />
           </div>
-          <div class="flex-1">
+          <div class="flex-1 min-w-0">
             <p class="text-[0.6875rem] uppercase tracking-[0.2em] text-muted mb-1" style="color: #6d7177; margin-bottom: 0.25rem;">${escapeHtml(
               flight.airline
             )}</p>
             <h3 class="font-mono text-2xl font-bold tracking-tight mb-1" style="font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 0.25rem;">${escapeHtml(
               flight.flightNumber
             )}</h3>
-            <p class="text-sm text-muted" style="font-size: 0.875rem; color: #6d7177;">${escapeHtml(
+            <p class="text-sm text-muted truncate" style="font-size: 0.875rem; color: #6d7177;">${escapeHtml(
               flight.originCity
             )} → ${escapeHtml(flight.destinationCity)}</p>
           </div>
         </div>
-        <button
-          onclick="closeFlightDetailsModal()"
-          class="modal-close-btn flex h-10 w-10 items-center justify-center border border-border bg-sheet shrink-0"
-          style="width: 2.5rem; height: 2.5rem; border: 1px solid #dcd6c8; background: #fefdf9;"
-          aria-label="Close modal"
-        >
-          <i data-lucide="x" class="h-5 w-5" style="width: 1.25rem; height: 1.25rem;"></i>
-        </button>
+        <div class="flex items-center gap-3 flex-shrink-0">
+          <!-- Status Badge in Header -->
+          <div class="flight-status-badge flex items-center gap-2 px-3 py-1.5 rounded-sm" data-status="${
+            flight.status
+          }" style="padding: 0.375rem 0.75rem; gap: 0.5rem; position: relative !important; top: auto !important; right: auto !important;">
+            <i data-lucide="${
+              statusStyle.icon
+            }" class="h-3.5 w-3.5" style="width: 0.875rem; height: 0.875rem;"></i>
+            <span class="text-[0.6875rem] font-semibold uppercase tracking-[0.15em]" style="font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.15em;">${escapeHtml(
+              flight.statusText || flight.status.toUpperCase()
+            )}</span>
+          </div>
+          <button
+            onclick="closeFlightDetailsModal()"
+            class="modal-close-btn flex h-10 w-10 items-center justify-center border border-border bg-sheet shrink-0"
+            style="width: 2.5rem; height: 2.5rem; border: 1px solid #dcd6c8; background: #fefdf9;"
+            aria-label="Close modal"
+          >
+            <i data-lucide="x" class="h-5 w-5" style="width: 1.25rem; height: 1.25rem; color: inherit;"></i>
+          </button>
+        </div>
       </div>
       </div>
 
@@ -1012,17 +1133,6 @@ function openFlightDetailsModal(flightId) {
     <div class="flight-modal-body px-8 py-8 space-y-8 flex-1 overflow-y-auto">
       <!-- Status and Progress Section -->
       <div class="space-y-6 border-b border-border pb-8" style="padding-bottom: 2rem; border-bottom: 1px solid #dcd6c8;">
-        <!-- Status Badge - Top Right -->
-        <div class="flex justify-end">
-          <div class="flight-status-badge flex items-center gap-2 px-3 py-1.5 rounded-sm" data-status="${
-            flight.status
-          }" style="padding: 0.375rem 0.75rem; gap: 0.5rem;">
-            <i data-lucide="${statusStyle.icon}" class="h-3.5 w-3.5" style="width: 0.875rem; height: 0.875rem;"></i>
-            <span class="text-[0.6875rem] font-semibold uppercase tracking-[0.15em]" style="font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.15em;">${escapeHtml(
-    flight.statusText || flight.status.toUpperCase()
-  )}</span>
-          </div>
-          </div>
 
         <!-- Route with Progress Bar - Matches Card Design -->
         <div class="relative" style="position: relative;">
@@ -1048,7 +1158,7 @@ function openFlightDetailsModal(flightId) {
               <!-- Plane Icon - Leading the progress -->
           <div
                 class="modal-plane-icon-${flight.id}"
-                style="left: 0%; top: 50%; margin-top: -12px; margin-left: -12px; pointer-events: none;"
+                style="left: 0%; top: 50%; transform: translateY(-50%); pointer-events: none;"
             data-progress="${flight.progress}"
           >
                 <i data-lucide="plane" class="h-6 w-6" style="color: #10b981; transform: rotate(45deg); filter: drop-shadow(0 2px 8px rgba(16, 185, 129, 0.6)) drop-shadow(0 0 16px rgba(16, 185, 129, 0.4));"></i>
@@ -1213,26 +1323,26 @@ function openFlightDetailsModal(flightId) {
           <div>
             <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Aircraft Type</p>
             <p class="text-base font-semibold">${escapeHtml(
-            flight.aircraft.type
-          )}</p>
+              flight.aircraft.type
+            )}</p>
         </div>
         <div>
             <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Aircraft Age</p>
             <p class="text-base font-semibold">${escapeHtml(
-            flight.aircraft.age
-          )}</p>
+              flight.aircraft.age
+            )}</p>
         </div>
         <div>
             <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Registration</p>
             <p class="text-base font-mono font-semibold">${
-            flight.aircraft.registration
-          }</p>
+              flight.aircraft.registration
+            }</p>
         </div>
         <div>
             <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Seat Configuration</p>
             <p class="text-base font-semibold">${escapeHtml(
-            flight.seatMap.configuration
-          )}</p>
+              flight.seatMap.configuration
+            )}</p>
           </div>
         </div>
       </div>
@@ -1275,11 +1385,11 @@ function openFlightDetailsModal(flightId) {
         <h4 class="text-lg font-semibold mb-6 tracking-tight">Cabin Layout</h4>
         <div class="space-y-3">
           ${Object.entries(flight.seatMap.classBreakdown)
-            .map(
-              ([classType, info]) => {
-                // Properly capitalize class type (e.g., "first" -> "First", "premium" -> "Premium")
-                const capitalizedClassType = classType.charAt(0).toUpperCase() + classType.slice(1);
-                return `
+            .map(([classType, info]) => {
+              // Properly capitalize class type (e.g., "first" -> "First", "premium" -> "Premium")
+              const capitalizedClassType =
+                classType.charAt(0).toUpperCase() + classType.slice(1);
+              return `
             <div class="border border-border bg-sheet p-4 transition-all duration-300 hover:border-navy hover:shadow-sm">
               <div class="flex items-center justify-between">
                 <p class="text-base font-semibold tracking-tight">${escapeHtml(
@@ -1291,8 +1401,7 @@ function openFlightDetailsModal(flightId) {
               </div>
             </div>
           `;
-              }
-            )
+            })
             .join("")}
         </div>
       </div>
@@ -1301,9 +1410,9 @@ function openFlightDetailsModal(flightId) {
 
   // Animate modal entrance
   requestAnimationFrame(() => {
-  modal.style.pointerEvents = "auto";
-  modal.classList.remove("opacity-0");
-  modal.classList.add("opacity-100");
+    modal.style.pointerEvents = "auto";
+    modal.classList.remove("opacity-0");
+    modal.classList.add("opacity-100");
 
     const modalContainer = document.getElementById("flightModalContainer");
     if (modalContainer) {
@@ -1315,8 +1424,12 @@ function openFlightDetailsModal(flightId) {
 
   // Animate progress bar and plane
   setTimeout(() => {
-    const progressBar = modalContent.querySelector(`.modal-progress-bar-${flight.id}`);
-    const planeIcon = modalContent.querySelector(`.modal-plane-icon-${flight.id}`);
+    const progressBar = modalContent.querySelector(
+      `.modal-progress-bar-${flight.id}`
+    );
+    const planeIcon = modalContent.querySelector(
+      `.modal-plane-icon-${flight.id}`
+    );
 
     if (progressBar && planeIcon) {
       const targetProgress = parseFloat(progressBar.dataset.progress) || 0;
@@ -1332,11 +1445,15 @@ function openFlightDetailsModal(flightId) {
       // Animate
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          progressBar.style.transition = "width 2.5s cubic-bezier(0.16, 1, 0.3, 1)";
-      progressBar.style.width = `${targetProgress}%`;
+          progressBar.style.transition =
+            "width 2.5s cubic-bezier(0.16, 1, 0.3, 1)";
+          progressBar.style.width = `${targetProgress}%`;
 
-          const planePosition = targetProgress > 0 ? Math.min(targetProgress + 1.5, 100) : 0;
-          planeIcon.style.transition = "left 2.5s cubic-bezier(0.16, 1, 0.3, 1)";
+          // Position plane leading the bar slightly, with minimum offset to prevent cutoff
+          const planePosition =
+            targetProgress > 0 ? Math.min(targetProgress + 1.5, 100) : 1.5; // Start at 1.5% to ensure plane is fully visible
+          planeIcon.style.transition =
+            "left 2.5s cubic-bezier(0.16, 1, 0.3, 1)";
           planeIcon.style.left = `${planePosition}%`;
         });
       });
@@ -1359,9 +1476,9 @@ function closeFlightDetailsModal() {
   }
 
   setTimeout(() => {
-  modal.style.pointerEvents = "none";
-  modal.classList.remove("opacity-100");
-  modal.classList.add("opacity-0");
+    modal.style.pointerEvents = "none";
+    modal.classList.remove("opacity-100");
+    modal.classList.add("opacity-0");
   }, 100);
 }
 
@@ -1415,18 +1532,27 @@ function initializeUserDropdown() {
 
       if (isVisible) {
         userDropdown.classList.add("invisible", "opacity-0");
-        if (userDropdownBackdrop) userDropdownBackdrop.classList.add("hidden");
+        userDropdown.classList.remove("active");
+        if (userDropdownBackdrop) {
+          userDropdownBackdrop.classList.add("hidden");
+          userDropdownBackdrop.classList.remove("active");
+        }
       } else {
         userDropdown.classList.remove("invisible", "opacity-0");
-        if (userDropdownBackdrop)
+        userDropdown.classList.add("active");
+        if (userDropdownBackdrop) {
           userDropdownBackdrop.classList.remove("hidden");
+          userDropdownBackdrop.classList.add("active");
+        }
       }
     });
 
     if (userDropdownBackdrop) {
       userDropdownBackdrop.addEventListener("click", () => {
         userDropdown.classList.add("invisible", "opacity-0");
+        userDropdown.classList.remove("active");
         userDropdownBackdrop.classList.add("hidden");
+        userDropdownBackdrop.classList.remove("active");
       });
     }
 
@@ -1438,15 +1564,21 @@ function initializeUserDropdown() {
         console.log("Dropdown action:", action);
 
         userDropdown.classList.add("invisible", "opacity-0");
-        if (userDropdownBackdrop) userDropdownBackdrop.classList.add("hidden");
+        userDropdown.classList.remove("active");
+        if (userDropdownBackdrop) {
+          userDropdownBackdrop.classList.add("hidden");
+          userDropdownBackdrop.classList.remove("active");
+        }
 
         // Handle actions
         if (action === "profile") {
+          // Navigate to profile page (if exists)
           console.log("Navigate to profile");
         } else if (action === "settings") {
-          console.log("Navigate to settings");
+          window.location.href = "/settings";
         } else if (action === "logout") {
-          console.log("Logout user");
+          // Use AuthService for secure logout following SOLID principles
+          AuthService.logout();
         }
       });
     });

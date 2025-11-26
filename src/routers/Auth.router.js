@@ -69,7 +69,17 @@ router.post("/login", async (req, res, next) => {
     // Create JWT token
     const token = await createToken(user);
 
-    // Return user data and token
+    // Set HTTP-only cookie with the token
+    // This cookie will be automatically sent with all future requests
+    res.cookie("token", token, {
+      httpOnly: true, // Prevents JavaScript access (XSS protection)
+      secure: process.env.NODE_ENV === "production", // HTTPS only in production
+      sameSite: "lax", // CSRF protection
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days in milliseconds
+      path: "/", // Ensure cookie is available for all paths
+    });
+
+    // Return user data and token (token for client-side storage as fallback)
     res.status(200).json({
       user,
       token,
@@ -81,6 +91,19 @@ router.post("/login", async (req, res, next) => {
     }
     next(error);
   }
+});
+
+// Logout a user
+router.post("/logout", (req, res) => {
+  // Clear the authentication cookie
+  res.clearCookie("token", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/", // Must match the path used when setting the cookie
+  });
+
+  res.status(200).json({ message: "Logged out successfully" });
 });
 
 module.exports = router;

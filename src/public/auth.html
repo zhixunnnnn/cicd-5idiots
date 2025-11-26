@@ -2406,6 +2406,11 @@
       }
 
       document.addEventListener("DOMContentLoaded", () => {
+        // ============================================================================
+        // AUTH REDIRECT - Server-side handles authentication redirects
+        // ============================================================================
+        // Note: Server-side middleware handles checking if user is already authenticated
+
         // Set initial container height
         updateContainerHeight();
 

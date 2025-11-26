@@ -7,6 +7,23 @@
     <link rel="stylesheet" href="./output.css" />
     <style>
       /* ========================================================================
+         CSS VARIABLES - Design System Tokens
+         ======================================================================== */
+      :root {
+        --ink: #060606;
+        --canvas: #f3f1eb;
+        --sheet: #fefdf9;
+        --border: #dcd6c8;
+        --muted: #6d7177;
+        --navy: #1e3a5f;
+        --navy-light: #2d4f7c;
+        --easing-premium: cubic-bezier(0.16, 1, 0.3, 1);
+        --easing-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+        --transition-fast: 0.2s cubic-bezier(0.25, 0.1, 0.25, 1);
+        --transition-base: 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      /* ========================================================================
          FONTS
          ======================================================================== */
       @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500&display=swap");
@@ -373,8 +390,8 @@
       }
 
       #userChip:hover #userAvatar {
-        transform: rotate(5deg) scale(1.08);
-        box-shadow: 0 0 0 2px rgba(6, 6, 6, 0.1), 0 4px 12px rgba(6, 6, 6, 0.15);
+        transform: rotate(3deg) scale(1.05);
+        box-shadow: 0 0 0 1px rgba(6, 6, 6, 0.1), 0 2px 8px rgba(6, 6, 6, 0.12);
       }
 
       #userChip:hover #userName {
@@ -389,28 +406,67 @@
         transition: letter-spacing 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       }
 
-      /* User dropdown animations */
+      /* User dropdown - Smooth and elegant */
       #userDropdown {
-        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        min-width: 180px;
+        background: var(--sheet);
+        border: 1px solid var(--border);
+        border-radius: 2px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08),
+          0 1px 4px rgba(0, 0, 0, 0.04);
+        transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                    visibility 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        transform-origin: top right;
+        padding: 0.25rem 0;
+        transform: translateY(-8px) scale(0.96);
+        overflow: hidden;
+        position: absolute;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        top: 100%;
+        right: 0;
+        margin-top: 0.5rem;
       }
 
       #userDropdown.active {
         opacity: 1;
         visibility: visible;
-        transform: translateY(0);
+        pointer-events: auto;
+        transform: translateY(0) scale(1);
       }
 
       #userDropdown::before {
         content: "";
         position: absolute;
-        top: -4px;
-        right: 16px;
-        width: 6px;
-        height: 6px;
-        background: #fefdf9;
-        border-left: 1px solid #060606;
-        border-top: 1px solid #060606;
+        top: -5px;
+        right: 20px;
+        width: 10px;
+        height: 10px;
+        background: var(--sheet);
+        border-left: 1px solid var(--border);
+        border-top: 1px solid var(--border);
         transform: rotate(45deg);
+        box-shadow: -1px -1px 2px rgba(0, 0, 0, 0.03);
+        z-index: 1;
+      }
+
+      .dropdown-item {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.625rem 1rem;
+        font-size: 0.875rem;
+        line-height: 1.5;
+        color: var(--ink);
+        transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                    padding-left 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                    color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        cursor: pointer;
+        font-weight: 500;
+        letter-spacing: -0.005em;
       }
 
       .dropdown-item::before {
@@ -418,11 +474,12 @@
         position: absolute;
         left: 0;
         top: 0;
+        bottom: 0;
         width: 0;
-        height: 100%;
-        background: #060606;
-        transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-        z-index: -1;
+        background: rgba(30, 58, 95, 0.06);
+        transition: width 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        z-index: 0;
+        border-radius: 0 1px 1px 0;
       }
 
       .dropdown-item:hover::before {
@@ -430,11 +487,46 @@
       }
 
       .dropdown-item:hover {
-        padding-left: 14px;
+        background: rgba(30, 58, 95, 0.04);
+        padding-left: 1.125rem;
+        color: var(--navy);
       }
 
-      #userDropdownBackdrop.active {
-        display: block;
+      .dropdown-item:active {
+        background: rgba(30, 58, 95, 0.06);
+      }
+
+      .dropdown-item i {
+        width: 16px;
+        height: 16px;
+        stroke-width: 2;
+        color: var(--muted);
+        transition: color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        flex-shrink: 0;
+        position: relative;
+        z-index: 1;
+      }
+
+      .dropdown-item:hover i {
+        color: var(--navy);
+      }
+
+      .dropdown-item span {
+        position: relative;
+        z-index: 1;
+        transition: color var(--transition-base);
+      }
+
+      .dropdown-divider {
+        height: 1px;
+        background: var(--border);
+        margin: 0.25rem 0;
+        opacity: 0.5;
+      }
+
+      /* Remove backdrop blur/darken effect */
+      #userDropdownBackdrop {
+        display: none !important;
       }
 
       /* ========================================================================
@@ -467,6 +559,147 @@
       }
 
       /* Status Badge - Color-coded and thoughtful design */
+      .flight-status-badge {
+        position: absolute !important;
+        top: 2rem !important;
+        right: 2rem !important;
+        z-index: 10;
+        background: var(--sheet);
+        border: 1px solid var(--border);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        animation: statusBadgeFadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .flight-status-badge[data-status="in-flight"] {
+        background: linear-gradient(135deg, rgb(236, 253, 245) 0%, rgb(209, 250, 229) 100%);
+        border-color: rgb(167, 243, 208);
+        color: rgb(4, 120, 87);
+        box-shadow: 
+          0 2px 8px rgba(0, 0, 0, 0.08),
+          0 0 0 0 rgba(16, 185, 129, 0.4),
+          0 0 20px rgba(16, 185, 129, 0.2);
+        animation: statusBadgeFadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+                   statusPulseEmerald 2.5s ease-in-out infinite 0.5s,
+                   statusShimmer 3s ease-in-out infinite;
+      }
+
+      .flight-status-badge[data-status="in-flight"] i {
+        color: rgb(16, 185, 129) !important;
+        animation: iconFloat 2s ease-in-out infinite;
+        filter: drop-shadow(0 2px 4px rgba(16, 185, 129, 0.4));
+      }
+
+      .flight-status-badge[data-status="boarding"] {
+        background: linear-gradient(135deg, rgb(239, 246, 255) 0%, rgb(219, 234, 254) 100%);
+        border-color: rgb(191, 219, 254);
+        color: rgb(30, 64, 175);
+        box-shadow: 
+          0 2px 8px rgba(0, 0, 0, 0.08),
+          0 0 0 0 rgba(59, 130, 246, 0.4),
+          0 0 20px rgba(59, 130, 246, 0.2);
+        animation: statusBadgeFadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+                   statusPulseBlue 2.5s ease-in-out infinite 0.5s,
+                   statusShimmer 3s ease-in-out infinite;
+      }
+
+      .flight-status-badge[data-status="boarding"] i {
+        color: rgb(59, 130, 246) !important;
+        animation: iconFloat 2s ease-in-out infinite;
+        filter: drop-shadow(0 2px 4px rgba(59, 130, 246, 0.4));
+      }
+
+      .flight-status-badge[data-status="scheduled"] {
+        background: linear-gradient(135deg, rgb(248, 250, 252) 0%, rgb(241, 245, 249) 100%);
+        border-color: rgb(226, 232, 240);
+        color: rgb(51, 65, 85);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        animation: statusBadgeFadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .flight-status-badge[data-status="scheduled"] i {
+        color: rgb(100, 116, 139) !important;
+      }
+
+      /* Status Badge Animations */
+      @keyframes statusBadgeFadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(-12px) scale(0.9) rotate(-2deg);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1) rotate(0deg);
+        }
+      }
+
+      @keyframes statusPulseEmerald {
+        0%, 100% {
+          box-shadow: 
+            0 2px 8px rgba(0, 0, 0, 0.08),
+            0 0 0 0 rgba(16, 185, 129, 0.4),
+            0 0 20px rgba(16, 185, 129, 0.2);
+        }
+        50% {
+          box-shadow: 
+            0 2px 8px rgba(0, 0, 0, 0.08),
+            0 0 0 8px rgba(16, 185, 129, 0),
+            0 0 30px rgba(16, 185, 129, 0.4);
+        }
+      }
+
+      @keyframes statusPulseBlue {
+        0%, 100% {
+          box-shadow: 
+            0 2px 8px rgba(0, 0, 0, 0.08),
+            0 0 0 0 rgba(59, 130, 246, 0.4),
+            0 0 20px rgba(59, 130, 246, 0.2);
+        }
+        50% {
+          box-shadow: 
+            0 2px 8px rgba(0, 0, 0, 0.08),
+            0 0 0 8px rgba(59, 130, 246, 0),
+            0 0 30px rgba(59, 130, 246, 0.4);
+        }
+      }
+
+      @keyframes statusShimmer {
+        0% {
+          background-position: -200% center;
+        }
+        100% {
+          background-position: 200% center;
+        }
+      }
+
+      .flight-status-badge[data-status="in-flight"]::before,
+      .flight-status-badge[data-status="boarding"]::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          rgba(255, 255, 255, 0.3) 50%,
+          transparent 100%
+        );
+        background-size: 200% 100%;
+        animation: statusShimmer 3s ease-in-out infinite;
+        pointer-events: none;
+        border-radius: inherit;
+      }
+
+      @keyframes iconFloat {
+        0%, 100% {
+          transform: translateY(0) rotate(0deg);
+        }
+        50% {
+          transform: translateY(-2px) rotate(5deg);
+        }
+      }
+
       /* Status Badge Pulse Animation */
       .status-badge-pulse {
         position: relative;
@@ -518,7 +751,7 @@
 
       /* Progress Bar - Vibrant and Lively */
       [class*="flight-progress-bar-"],
-      .modal-progress-bar {
+      [class*="modal-progress-bar-"] {
         will-change: width;
         display: block !important;
         visibility: visible !important;
@@ -531,13 +764,16 @@
           0 0 8px rgba(34, 197, 94, 0.5),
           0 0 16px rgba(34, 197, 94, 0.3),
           inset 0 1px 0 rgba(255, 255, 255, 0.2);
-        position: relative;
+        position: absolute !important;
+        height: 4px !important;
+        border-radius: 9999px;
         overflow: hidden;
+        z-index: 2;
       }
 
       /* Shimmer animation for progress bar */
       [class*="flight-progress-bar-"]::after,
-      .modal-progress-bar::after {
+      [class*="modal-progress-bar-"]::after {
         content: "";
         position: absolute;
         top: 0;
@@ -561,22 +797,29 @@
       }
 
       [class*="flight-plane-icon-"],
-      .modal-plane-icon {
+      [class*="modal-plane-icon-"] {
         will-change: left, transform;
         animation: planePulse 2.5s ease-in-out infinite;
+        position: absolute !important;
+        z-index: 3;
       }
 
       @keyframes planePulse {
         0%, 100% {
-          transform: translate(-50%, -50%) scale(1);
+          transform: translateY(-50%) scale(1);
         }
         50% {
-          transform: translate(-50%, -50%) scale(1.08);
+          transform: translateY(-50%) scale(1.08);
         }
       }
 
       [class*="flight-plane-icon-"] i,
-      .modal-plane-icon i {
+      [class*="modal-plane-icon-"] i {
+        transform: rotate(45deg);
+      }
+
+      [class*="flight-plane-icon-"] i,
+      [class*="modal-plane-icon-"] i {
         transition: filter 0.3s cubic-bezier(0.16, 1, 0.3, 1);
         color: rgb(34, 197, 94) !important;
         stroke: rgb(34, 197, 94) !important;
@@ -630,10 +873,147 @@
       }
       
       [class*="flight-plane-icon-"] i svg,
-      .modal-plane-icon i svg {
+      [class*="modal-plane-icon-"] i svg {
         color: rgb(34, 197, 94) !important;
         stroke: rgb(34, 197, 94) !important;
         fill: none !important;
+      }
+
+      /* View Details Button */
+      .flight-details-btn {
+        position: relative;
+        padding: 0.625rem 1.25rem;
+        background: var(--navy);
+        color: var(--sheet);
+        border: 1px solid var(--navy);
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        cursor: pointer;
+        overflow: hidden;
+      }
+
+      .flight-details-btn::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.1);
+        transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .flight-details-btn:hover::before {
+        left: 100%;
+      }
+
+      .flight-details-btn:hover {
+        background: rgba(30, 58, 95, 0.9);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(30, 58, 95, 0.3);
+      }
+
+      .flight-details-btn:active {
+        transform: translateY(0);
+      }
+
+      /* Flight Details Modal */
+      #flightDetailsModal {
+        transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+          visibility 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      #flightDetailsModal[style*="pointer-events: auto"] {
+        opacity: 1 !important;
+      }
+
+      #flightDetailsModal > div {
+        transform: scale(0.95) translateY(20px);
+        transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        display: flex;
+        flex-direction: column;
+        height: 90vh;
+      }
+
+      #flightDetailsModal[style*="pointer-events: auto"] > div {
+        transform: scale(1) translateY(0);
+      }
+
+      /* Modal Header - Sticky */
+      .flight-modal-header {
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 50 !important;
+        background: rgba(254, 253, 249, 0.95) !important;
+        backdrop-filter: blur(12px) !important;
+        -webkit-backdrop-filter: blur(12px) !important;
+        border-bottom: 1px solid var(--border) !important;
+        flex-shrink: 0;
+      }
+
+      /* Modal Close Button */
+      .modal-close-btn {
+        position: relative;
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        cursor: pointer;
+        border-radius: 0;
+        overflow: hidden;
+      }
+
+      .modal-close-btn::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: var(--navy);
+        opacity: 0;
+        transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        z-index: 0;
+      }
+
+      .modal-close-btn:hover {
+        border-color: var(--navy);
+      }
+
+      .modal-close-btn:hover::before {
+        opacity: 1;
+      }
+
+      .modal-close-btn:hover i {
+        color: var(--sheet) !important;
+        position: relative;
+        z-index: 1;
+      }
+
+      .modal-close-btn:hover i svg,
+      .modal-close-btn:hover i svg path {
+        color: var(--sheet) !important;
+        stroke: var(--sheet) !important;
+        fill: var(--sheet) !important;
+      }
+
+      .modal-close-btn i {
+        transition: color 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        position: relative;
+        z-index: 1;
+        color: var(--ink);
+      }
+
+      .modal-close-btn i svg,
+      .modal-close-btn i svg path {
+        transition: color 0.3s cubic-bezier(0.16, 1, 0.3, 1), stroke 0.3s cubic-bezier(0.16, 1, 0.3, 1), fill 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        color: var(--ink);
+        stroke: var(--ink);
+        fill: none;
+      }
+
+      /* Modal Body - Scrollable */
+      .flight-modal-body {
+        flex: 1;
+        overflow-y: auto;
+        overflow-x: hidden;
       }
 
       /* Modal scrollbar */
@@ -673,7 +1053,7 @@
     <!-- Header -->
     <header
       id="mainHeader"
-      class="fade-in-initial border-b-2 border-ink/10 pb-5"
+      class="fade-in-initial border-b-2 border-ink/10"
     >
         <div class="flex items-baseline gap-3">
           <p class="font-display text-2xl font-medium tracking-tight">Kōsui</p>
@@ -717,7 +1097,7 @@
             </div>
             <div
               id="userAvatar"
-              class="flex h-9 w-9 items-center justify-center border-2 border-navy bg-navy font-mono text-xs font-bold text-sheet"
+              class="flex h-8 w-8 items-center justify-center border-2 border-navy bg-navy font-mono text-xs font-bold text-sheet"
             >
               EX
             </div>
@@ -726,59 +1106,49 @@
           <!-- User Dropdown Menu -->
           <div
             id="userDropdown"
-            class="invisible absolute right-0 top-full z-[100] mt-2 w-[140px] -translate-y-0.5 border border-ink bg-sheet opacity-0"
+            class="invisible absolute right-0 top-full z-[100] mt-3 opacity-0"
           >
-            <div class="border-b border-border">
+            <div>
               <div
-                class="dropdown-item relative flex cursor-pointer items-center gap-2 px-2.5 py-2 text-[0.6875rem] font-medium uppercase tracking-wider text-muted transition-all duration-150 hover:bg-navy/[0.02] hover:text-navy"
+                class="dropdown-item"
                 data-action="profile"
               >
-                <i
-                  data-lucide="user"
-                  class="h-3 w-3 shrink-0 stroke-[2.5px]"
-                ></i>
+                <i data-lucide="user"></i>
                 <span>Profile</span>
               </div>
               <div
-                class="dropdown-item relative flex cursor-pointer items-center gap-2 px-2.5 py-2 text-[0.6875rem] font-medium uppercase tracking-wider text-muted transition-all duration-150 hover:bg-navy/[0.02] hover:text-navy"
+                class="dropdown-item"
                 data-action="settings"
               >
-                <i
-                  data-lucide="settings"
-                  class="h-3 w-3 shrink-0 stroke-[2.5px]"
-                ></i>
+                <i data-lucide="settings"></i>
                 <span>Settings</span>
               </div>
             </div>
+            <div class="dropdown-divider"></div>
             <div>
               <div
-                class="dropdown-item relative flex cursor-pointer items-center gap-2 px-2.5 py-2 text-[0.6875rem] font-medium uppercase tracking-wider text-muted transition-all duration-150 hover:bg-navy/[0.02] hover:text-navy"
+                class="dropdown-item"
                 data-action="logout"
               >
-                <i
-                  data-lucide="log-out"
-                  class="h-3 w-3 shrink-0 stroke-[2.5px]"
-                ></i>
+                <i data-lucide="log-out"></i>
                 <span>Sign Out</span>
               </div>
             </div>
           </div>
       </header>
 
-    <div class="mx-auto max-w-7xl space-y-8 px-5 pb-6" style="margin-top: 7rem;">
+    <div class="mx-auto max-w-7xl space-y-8 px-5 pb-6" style="margin-top: clamp(5rem, 8vh, 6rem); padding-top: 2rem;">
       <!-- Dropdown backdrop -->
       <div id="userDropdownBackdrop" class="fixed inset-0 z-50 hidden"></div>
 
-      <!-- Welcome Banner -->
-      <section id="dashboard" class="scroll-reveal border-b border-border pb-8 mt-8">
-        <h1 class="mt-2 font-display text-5xl font-medium leading-tight">
-          Welcome back,
-        </h1>
-        <p class="mt-4 max-w-2xl text-lg leading-relaxed text-muted">
-          Your complete travel intelligence platform. Build personality-driven
-          itineraries, track flights in real-time, book premium stays, and adapt
-          plans instantly.
-        </p>
+      <!-- Welcome Back Section -->
+      <section class="mb-6">
+        <div class="flex items-baseline gap-3">
+          <p class="text-xs font-medium uppercase tracking-[0.4em] text-muted">Welcome back</p>
+          <h2 class="font-display text-2xl font-semibold tracking-tight text-ink">
+            <span id="heroUserName">Explorer</span>
+          </h2>
+        </div>
       </section>
 
       <!-- Quick Stats -->
@@ -1120,19 +1490,29 @@
       style="pointer-events: none"
     >
       <div
-        class="relative mx-4 h-[90vh] w-full max-w-3xl overflow-hidden border-2 border-border bg-sheet shadow-2xl"
+        class="relative mx-4 h-[90vh] w-full max-w-3xl overflow-hidden border-2 border-border bg-sheet shadow-2xl flex flex-col"
       >
         <!-- Modal Body - Content dynamically inserted here -->
         <div
           id="flightDetailsContent"
-          class="h-[90vh] overflow-y-auto bg-sheet relative"
+          class="h-[90vh] overflow-y-auto bg-sheet relative flex flex-col"
         >
           <!-- Content will be dynamically inserted -->
         </div>
       </div>
     </div>
 
+    <!-- Auth Protection Script -->
+    <script>
+      /**
+       * Authentication Protection
+       * Note: Server-side middleware handles authentication and redirects.
+       * This page will only load if the user is authenticated.
+       */
+    </script>
+
     <script src="./lucide.min.js"></script>
     <script src="./home.js" defer></script>
   </body>
 </html>
+

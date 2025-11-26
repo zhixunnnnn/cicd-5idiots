@@ -1,5 +1,6 @@
 const express = require("express");
 const createError = require("http-errors");
+const cookieParser = require("cookie-parser");
 
 const somethingRouter = require("./routers/Something.router");
 const personRouter = require("./routers/Person.router");
@@ -8,12 +9,29 @@ const packingListRouter = require("./routers/packingList.router");
 const tripRouter = require("./routers/trip.router");
 const authRouter = require("./routers/Auth.router");
 const userSettingsRouter = require("./routers/UserSettings.router");
+const {
+  requireAuth,
+  redirectIfAuth,
+  handleRootRedirect,
+} = require("./middleware/auth.middleware");
 const path = require("path");
 
 const app = express();
 app.use(express.json());
+app.use(cookieParser()); // Parse cookies from requests
 
-app.use(express.static(path.join(__dirname, "public")));
+// Handle favicon requests gracefully
+app.get("/favicon.ico", (req, res) => {
+  res.status(204).end();
+});
+
+// Route for root path - Redirect based on auth status
+// IMPORTANT: This must come BEFORE express.static to prevent static serving of index.html
+app.get("/", handleRootRedirect, (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "index.html"));
+});
+
+// API routes
 app.use("/somethings", somethingRouter);
 app.use("/persons", personRouter);
 app.use("/travel_dashboard", travelDashboardRouter);
@@ -21,31 +39,31 @@ app.use("/packingList", packingListRouter);
 app.use("/trip", tripRouter);
 app.use("/api/user", userSettingsRouter);
 
-// Handle favicon requests gracefully (before static middleware)
-app.get("/favicon.ico", (req, res) => {
-  res.status(204).end();
-});
-app.use("/auth", authRouter);
-
-// Route for root path to serve landing page (index.html)
-app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
-});
-
 // Route for /auth to serve auth.html
-app.get("/auth", (req, res) => {
+// Uses redirectIfAuth middleware to redirect already-authenticated users to /home
+// IMPORTANT: This must come BEFORE app.use("/auth", authRouter) to take precedence
+app.get("/auth", redirectIfAuth, (req, res) => {
   res.sendFile(path.join(__dirname, "public", "auth.html"));
 });
 
-// Route for /home to serve home.html (dashboard)
-app.get("/home", (req, res) => {
+// Auth API routes (handles /auth/register, /auth/login)
+app.use("/auth", authRouter);
+
+// Route for /home to serve home.html (dashboard) - Protected route
+// Uses requireAuth middleware to ensure only authenticated users can access
+app.get("/home", requireAuth, (req, res) => {
   res.sendFile(path.join(__dirname, "public", "home.html"));
 });
 
-// Route for /settings to serve settings.html
-app.get("/settings", (req, res) => {
+// Route for /settings to serve settings.html - Protected route
+// Uses requireAuth middleware to ensure only authenticated users can access
+app.get("/settings", requireAuth, (req, res) => {
   res.sendFile(path.join(__dirname, "public", "settings.html"));
 });
+
+// Serve static files (CSS, JS, images, etc.)
+// IMPORTANT: This comes AFTER specific routes to prevent serving index.html at /
+app.use(express.static(path.join(__dirname, "public")));
 
 app.use((req, res, next) => {
   next(createError(404, `Unknown resource ${req.method} ${req.originalUrl}`));
