@@ -1013,6 +1013,7 @@ function renderFlightCards() {
           // Set initial state explicitly
           progressBar.style.width = "0%";
           planeIcon.style.left = "0%";
+          planeIcon.style.transform = "translateX(-50%) translateY(-50%)";
 
           // Animate progress bar with smooth easing
           requestAnimationFrame(() => {
@@ -1021,9 +1022,9 @@ function renderFlightCards() {
                 "width 2.5s cubic-bezier(0.16, 1, 0.3, 1)";
               progressBar.style.width = `${targetProgress}%`;
 
-              // Animate plane icon - leading the bar slightly, with minimum offset to prevent cutoff
+              // Animate plane icon - positioned at the end of the progress bar
               const planePosition =
-                targetProgress > 0 ? Math.min(targetProgress + 1.5, 100) : 1.5; // Start at 1.5% to ensure plane is fully visible
+                targetProgress > 0 ? Math.min(targetProgress, 100) : 0; // Position at the end of progress bar
               planeIcon.style.transition =
                 "left 2.5s cubic-bezier(0.16, 1, 0.3, 1)";
               planeIcon.style.left = `${planePosition}%`;
@@ -1449,9 +1450,9 @@ function openFlightDetailsModal(flightId) {
             "width 2.5s cubic-bezier(0.16, 1, 0.3, 1)";
           progressBar.style.width = `${targetProgress}%`;
 
-          // Position plane leading the bar slightly, with minimum offset to prevent cutoff
+          // Position plane at the end of the progress bar
           const planePosition =
-            targetProgress > 0 ? Math.min(targetProgress + 1.5, 100) : 1.5; // Start at 1.5% to ensure plane is fully visible
+            targetProgress > 0 ? Math.min(targetProgress, 100) : 0; // Position at the end of progress bar
           planeIcon.style.transition =
             "left 2.5s cubic-bezier(0.16, 1, 0.3, 1)";
           planeIcon.style.left = `${planePosition}%`;
