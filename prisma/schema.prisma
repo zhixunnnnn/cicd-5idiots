@@ -16,6 +16,7 @@ model User {
   providerId         String?               @db.VarChar(255) // New: OAuth provider's user ID (nullable)
   providerEmail      String?               @db.VarChar(255) // New: email from OAuth provider (nullable)
   userRole           UserRole              @default(user)
+  profilePictureUrl  String?
   createdAt          DateTime              @default(now())
   updatedAt          DateTime              @updatedAt
   personalityProfile PersonalityProfile?
