@@ -30,6 +30,23 @@ model User {
   aiLogs             AIRecommendationLog[]
   analyticsEvents    AnalyticsEvent[]
   availability       AvailabilitySlot[]
+  userPreferences       UserPreferences?
+}
+model UserPreferences {
+  userId String   @id @db.Uuid
+  user                      User   @relation(fields: [userId], references: [id])
+
+  emailNotifications        Boolean @default(true)
+  flightAlerts              Boolean @default(true)
+  tripReminders             Boolean @default(true)
+  groupActivityNotifications Boolean @default(true)
+  marketingEmails           Boolean @default(false)
+
+  profileVisibility         Boolean  @default(false)
+  activityStatusVisible     Boolean @default(true)
+  allowDataAnalytics        Boolean @default(false)
+
+  updatedAt                 DateTime @updatedAt
 }
 
 model PersonalityProfile {
