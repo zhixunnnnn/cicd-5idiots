@@ -56,6 +56,8 @@ const SETTINGS_CONSTANTS = {
       PREFERENCES: "/preferences",
       PASSWORD: "/password",
       ACCOUNT: "/account",
+      NOTIFICATIONS: "/notifications",
+      PRIVACY: "/privacy",
     },
   },
 };
@@ -178,6 +180,36 @@ class UserSettingsApiService {
       SETTINGS_CONSTANTS.API.ENDPOINTS.ACCOUNT,
       {
         method: "DELETE",
+      }
+    );
+  }
+
+  /**
+   * Updates user notification preferences
+   * @param {Object} preferences - Object containing notification preference booleans
+   * @returns {Promise<Object>} Updated preferences object
+   */
+  async updateNotificationPreferences(preferences) {
+    return this._authenticatedRequest(
+      SETTINGS_CONSTANTS.API.ENDPOINTS.NOTIFICATIONS,
+      {
+        method: "PUT",
+        body: JSON.stringify(preferences),
+      }
+    );
+  }
+
+  /**
+   * Updates user privacy preferences
+   * @param {Object} preferences - Object containing privacy preference booleans
+   * @returns {Promise<Object>} Updated preferences object
+   */
+  async updatePrivacyPreferences(preferences) {
+    return this._authenticatedRequest(
+      SETTINGS_CONSTANTS.API.ENDPOINTS.PRIVACY,
+      {
+        method: "PUT",
+        body: JSON.stringify(preferences),
       }
     );
   }
@@ -855,6 +887,18 @@ class SettingsFormManager {
       measurementSystemValue
     );
     this._setSelectValue("unitsSelect", measurementSystemValue);
+
+    // Populate notification preferences
+    this._setCheckboxValue("emailNotifications", settings.emailNotifications !== false);
+    this._setCheckboxValue("flightAlerts", settings.flightAlerts !== false);
+    this._setCheckboxValue("tripReminders", settings.tripReminders !== false);
+    this._setCheckboxValue("groupActivityNotifications", settings.groupActivityNotifications !== false);
+    this._setCheckboxValue("marketingEmails", settings.marketingEmails === true);
+
+    // Populate privacy preferences
+    this._setCheckboxValue("profileVisibility", settings.profileVisibility === true);
+    this._setCheckboxValue("activityStatusVisible", settings.activityStatusVisible !== false);
+    this._setCheckboxValue("allowDataAnalytics", settings.allowDataAnalytics === true);
   }
 
   /**
@@ -1515,6 +1559,78 @@ class SettingsFormManager {
       }
     }
   }
+
+  _setCheckboxValue(id, value) {
+    const element = Utils.getElement(`#${id}`);
+    if (element) {
+      element.checked = value;
+    }
+  }
+
+  _getCheckboxValue(id) {
+    const element = Utils.getElement(`#${id}`);
+    return element ? element.checked : false;
+  }
+
+  /**
+   * Saves notification preferences
+   */
+  async saveNotificationPreferences() {
+    try {
+      const preferences = {
+        emailNotifications: this._getCheckboxValue("emailNotifications"),
+        flightAlerts: this._getCheckboxValue("flightAlerts"),
+        tripReminders: this._getCheckboxValue("tripReminders"),
+        groupActivityNotifications: this._getCheckboxValue("groupActivityNotifications"),
+        marketingEmails: this._getCheckboxValue("marketingEmails"),
+      };
+
+      await this.apiService.updateNotificationPreferences(preferences);
+      this.messageManager?.show(
+        "Notification preferences updated successfully.",
+        "success",
+        undefined,
+        "notifications-section"
+      );
+    } catch (error) {
+      console.error("Failed to save notification preferences:", error);
+      this.messageManager?.show(
+        error.message || "Failed to save notification preferences",
+        "error",
+        undefined,
+        "notifications-section"
+      );
+    }
+  }
+
+  /**
+   * Saves privacy preferences
+   */
+  async savePrivacyPreferences() {
+    try {
+      const preferences = {
+        profileVisibility: this._getCheckboxValue("profileVisibility"),
+        activityStatusVisible: this._getCheckboxValue("activityStatusVisible"),
+        allowDataAnalytics: this._getCheckboxValue("allowDataAnalytics"),
+      };
+
+      await this.apiService.updatePrivacyPreferences(preferences);
+      this.messageManager?.show(
+        "Privacy preferences updated successfully.",
+        "success",
+        undefined,
+        "privacy-section"
+      );
+    } catch (error) {
+      console.error("Failed to save privacy preferences:", error);
+      this.messageManager?.show(
+        error.message || "Failed to save privacy preferences",
+        "error",
+        undefined,
+        "privacy-section"
+      );
+    }
+  }
 }
 
 class SidebarManager {
@@ -1593,6 +1709,47 @@ class SettingsController {
     this._initializeIcons();
     this._exposeGlobalFunctions();
     await this.formManager.loadUserSettings();
+    this._setupPreferenceListeners();
+  }
+
+  /**
+   * Sets up event listeners for notification and privacy preferences
+   * @private
+   */
+  _setupPreferenceListeners() {
+    // Notification preferences
+    const notificationIds = [
+      "emailNotifications",
+      "flightAlerts",
+      "tripReminders",
+      "groupActivityNotifications",
+      "marketingEmails",
+    ];
+
+    notificationIds.forEach((id) => {
+      const checkbox = Utils.getElement(`#${id}`);
+      if (checkbox) {
+        checkbox.addEventListener("change", () => {
+          this.formManager.saveNotificationPreferences();
+        });
+      }
+    });
+
+    // Privacy preferences
+    const privacyIds = [
+      "profileVisibility",
+      "activityStatusVisible",
+      "allowDataAnalytics",
+    ];
+
+    privacyIds.forEach((id) => {
+      const checkbox = Utils.getElement(`#${id}`);
+      if (checkbox) {
+        checkbox.addEventListener("change", () => {
+          this.formManager.savePrivacyPreferences();
+        });
+      }
+    });
   }
 
   _initializeIcons() {

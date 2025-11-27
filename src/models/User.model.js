@@ -85,22 +85,104 @@ module.exports.loginUser = async function loginUser(email, password) {
  * @returns {Promise<Object|null>} User settings object or null if not found
  */
 module.exports.getUserSettings = async function getUserSettings(userId) {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      userRole: true,
-      currency: true,
-      measurementSystem: true,
-      timezone: true,
-      createdAt: true,
-      updatedAt: true,
-    },
-  });
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        userRole: true,
+        currency: true,
+        measurementSystem: true,
+        timezone: true,
+        createdAt: true,
+        updatedAt: true,
+        userPreferences: {
+          select: {
+            emailNotifications: true,
+            flightAlerts: true,
+            tripReminders: true,
+            groupActivityNotifications: true,
+            marketingEmails: true,
+            profileVisibility: true,
+            activityStatusVisible: true,
+            allowDataAnalytics: true,
+          },
+        },
+      },
+    });
 
-  return user;
+    if (!user) {
+      return null;
+    }
+
+    // Merge userPreferences into the main user object for easier access
+    // If userPreferences is null (doesn't exist yet), use default values
+    const defaultPreferences = {
+      emailNotifications: true,
+      flightAlerts: true,
+      tripReminders: true,
+      groupActivityNotifications: true,
+      marketingEmails: false,
+      profileVisibility: false,
+      activityStatusVisible: true,
+      allowDataAnalytics: false,
+    };
+
+    const result = {
+      ...user,
+      ...(user.userPreferences || defaultPreferences),
+    };
+    delete result.userPreferences;
+
+    return result;
+  } catch (error) {
+    // If there's a Prisma error (e.g., table doesn't exist), try to get user without preferences
+    if (
+      error.code === "P2021" ||
+      error.code === "P2001" ||
+      error.message?.includes("does not exist")
+    ) {
+      console.warn(
+        "UserPreferences table may not exist yet, fetching user without preferences:",
+        error.message
+      );
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          userRole: true,
+          currency: true,
+          measurementSystem: true,
+          timezone: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+
+      if (!user) {
+        return null;
+      }
+
+      // Return user with default preferences
+      return {
+        ...user,
+        emailNotifications: true,
+        flightAlerts: true,
+        tripReminders: true,
+        groupActivityNotifications: true,
+        marketingEmails: false,
+        profileVisibility: false,
+        activityStatusVisible: true,
+        allowDataAnalytics: false,
+      };
+    }
+    // Re-throw other errors
+    throw error;
+  }
 };
 
 /**
@@ -382,3 +464,195 @@ module.exports.deleteUser = async function deleteUser(userId) {
 
   return { success: true };
 };
+
+/**
+ * Updates user notification preferences
+ * @param {string} userId - UUID of the user
+ * @param {Object} preferences - Object containing notification preference fields
+ * @returns {Promise<Object>} Updated user preferences object
+ * @throws {Error} If user not found
+ */
+module.exports.updateNotificationPreferences =
+  async function updateNotificationPreferences(userId, preferences) {
+    const {
+      emailNotifications,
+      flightAlerts,
+      tripReminders,
+      groupActivityNotifications,
+      marketingEmails,
+    } = preferences;
+
+    // Ensure user exists
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      const error = new Error("User not found");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    // Build update data object
+    const updateDataObj = {};
+
+    if (
+      emailNotifications !== undefined &&
+      typeof emailNotifications === "boolean"
+    ) {
+      updateDataObj.emailNotifications = emailNotifications;
+    }
+
+    if (flightAlerts !== undefined && typeof flightAlerts === "boolean") {
+      updateDataObj.flightAlerts = flightAlerts;
+    }
+
+    if (tripReminders !== undefined && typeof tripReminders === "boolean") {
+      updateDataObj.tripReminders = tripReminders;
+    }
+
+    if (
+      groupActivityNotifications !== undefined &&
+      typeof groupActivityNotifications === "boolean"
+    ) {
+      updateDataObj.groupActivityNotifications = groupActivityNotifications;
+    }
+
+    if (marketingEmails !== undefined && typeof marketingEmails === "boolean") {
+      updateDataObj.marketingEmails = marketingEmails;
+    }
+
+    // Ensure at least one field is being updated
+    if (Object.keys(updateDataObj).length === 0) {
+      const error = new Error(
+        "No valid notification preference fields to update"
+      );
+      error.statusCode = 400;
+      throw error;
+    }
+
+    // Upsert user preferences (create if doesn't exist, update if exists)
+    const updatedPreferences = await prisma.userPreferences.upsert({
+      where: { userId },
+      update: updateDataObj,
+      create: {
+        userId,
+        ...updateDataObj,
+        // Set defaults for fields not provided
+        emailNotifications:
+          updateDataObj.emailNotifications !== undefined
+            ? updateDataObj.emailNotifications
+            : true,
+        flightAlerts:
+          updateDataObj.flightAlerts !== undefined
+            ? updateDataObj.flightAlerts
+            : true,
+        tripReminders:
+          updateDataObj.tripReminders !== undefined
+            ? updateDataObj.tripReminders
+            : true,
+        groupActivityNotifications:
+          updateDataObj.groupActivityNotifications !== undefined
+            ? updateDataObj.groupActivityNotifications
+            : true,
+        marketingEmails:
+          updateDataObj.marketingEmails !== undefined
+            ? updateDataObj.marketingEmails
+            : false,
+      },
+      select: {
+        emailNotifications: true,
+        flightAlerts: true,
+        tripReminders: true,
+        groupActivityNotifications: true,
+        marketingEmails: true,
+      },
+    });
+
+    return updatedPreferences;
+  };
+
+/**
+ * Updates user privacy preferences
+ * @param {string} userId - UUID of the user
+ * @param {Object} preferences - Object containing privacy preference fields
+ * @returns {Promise<Object>} Updated user preferences object
+ * @throws {Error} If user not found
+ */
+module.exports.updatePrivacyPreferences =
+  async function updatePrivacyPreferences(userId, preferences) {
+    const { profileVisibility, activityStatusVisible, allowDataAnalytics } =
+      preferences;
+
+    // Ensure user exists
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      const error = new Error("User not found");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    // Build update data object
+    const updateDataObj = {};
+
+    if (
+      profileVisibility !== undefined &&
+      typeof profileVisibility === "boolean"
+    ) {
+      updateDataObj.profileVisibility = profileVisibility;
+    }
+
+    if (
+      activityStatusVisible !== undefined &&
+      typeof activityStatusVisible === "boolean"
+    ) {
+      updateDataObj.activityStatusVisible = activityStatusVisible;
+    }
+
+    if (
+      allowDataAnalytics !== undefined &&
+      typeof allowDataAnalytics === "boolean"
+    ) {
+      updateDataObj.allowDataAnalytics = allowDataAnalytics;
+    }
+
+    // Ensure at least one field is being updated
+    if (Object.keys(updateDataObj).length === 0) {
+      const error = new Error("No valid privacy preference fields to update");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    // Upsert user preferences (create if doesn't exist, update if exists)
+    const updatedPreferences = await prisma.userPreferences.upsert({
+      where: { userId },
+      update: updateDataObj,
+      create: {
+        userId,
+        ...updateDataObj,
+        // Set defaults for fields not provided
+        profileVisibility:
+          updateDataObj.profileVisibility !== undefined
+            ? updateDataObj.profileVisibility
+            : false,
+        activityStatusVisible:
+          updateDataObj.activityStatusVisible !== undefined
+            ? updateDataObj.activityStatusVisible
+            : true,
+        allowDataAnalytics:
+          updateDataObj.allowDataAnalytics !== undefined
+            ? updateDataObj.allowDataAnalytics
+            : false,
+      },
+      select: {
+        profileVisibility: true,
+        activityStatusVisible: true,
+        allowDataAnalytics: true,
+      },
+    });
+
+    return updatedPreferences;
+  };

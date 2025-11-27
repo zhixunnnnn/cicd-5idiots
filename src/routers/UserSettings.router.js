@@ -6,6 +6,8 @@ const {
   updateUserPreferences,
   updateUserPassword,
   deleteUser,
+  updateNotificationPreferences,
+  updatePrivacyPreferences,
 } = require("../models/User.model");
 
 const router = express.Router();
@@ -206,6 +208,121 @@ router.delete("/account", verifyToken, async (req, res, next) => {
   } catch (error) {
     if (error.statusCode === 404) {
       return res.status(404).json({ error: error.message });
+    }
+    next(error);
+  }
+});
+
+/**
+ * PUT /api/user/notifications
+ * Updates the authenticated user's notification preferences
+ * Requires authentication via JWT token
+ */
+router.put("/notifications", verifyToken, async (req, res, next) => {
+  try {
+    const userId = req.user.userId;
+    const {
+      emailNotifications,
+      flightAlerts,
+      tripReminders,
+      groupActivityNotifications,
+      marketingEmails,
+    } = req.body;
+
+    // Validate that at least one field is provided
+    if (
+      emailNotifications === undefined &&
+      flightAlerts === undefined &&
+      tripReminders === undefined &&
+      groupActivityNotifications === undefined &&
+      marketingEmails === undefined
+    ) {
+      return res.status(400).json({
+        error: "At least one notification preference field must be provided",
+      });
+    }
+
+    // Validate boolean fields
+    const booleanFields = {
+      emailNotifications,
+      flightAlerts,
+      tripReminders,
+      groupActivityNotifications,
+      marketingEmails,
+    };
+
+    for (const [field, value] of Object.entries(booleanFields)) {
+      if (value !== undefined && typeof value !== "boolean") {
+        return res.status(400).json({
+          error: `${field} must be a boolean value`,
+        });
+      }
+    }
+
+    const updatedPreferences = await updateNotificationPreferences(userId, {
+      emailNotifications,
+      flightAlerts,
+      tripReminders,
+      groupActivityNotifications,
+      marketingEmails,
+    });
+
+    res.status(200).json(updatedPreferences);
+  } catch (error) {
+    if (error.statusCode === 400 || error.statusCode === 404) {
+      return res.status(error.statusCode).json({ error: error.message });
+    }
+    next(error);
+  }
+});
+
+/**
+ * PUT /api/user/privacy
+ * Updates the authenticated user's privacy preferences
+ * Requires authentication via JWT token
+ */
+router.put("/privacy", verifyToken, async (req, res, next) => {
+  try {
+    const userId = req.user.userId;
+    const { profileVisibility, activityStatusVisible, allowDataAnalytics } =
+      req.body;
+
+    // Validate that at least one field is provided
+    if (
+      profileVisibility === undefined &&
+      activityStatusVisible === undefined &&
+      allowDataAnalytics === undefined
+    ) {
+      return res.status(400).json({
+        error: "At least one privacy preference field must be provided",
+      });
+    }
+
+    // Validate boolean fields
+    const booleanFields = {
+      profileVisibility,
+      activityStatusVisible,
+      allowDataAnalytics,
+    };
+
+    for (const [field, value] of Object.entries(booleanFields)) {
+      if (value !== undefined && typeof value !== "boolean") {
+        return res.status(400).json({
+          error: `${field} must be a boolean value`,
+        });
+      }
+    }
+
+    const updatedPreferences = await updatePrivacyPreferences(userId, {
+      profileVisibility,
+      activityStatusVisible,
+      allowDataAnalytics,
+    });
+
+    res.status(200).json(updatedPreferences);
+  } catch (error) {
+    if (error.statusCode === 400 || error.statusCode === 404) {
+      return res.status(error.statusCode).json({ error: error.message });
     }
     next(error);
   }
