@@ -11,7 +11,10 @@ model User {
   id                 String                @id @default(uuid()) @db.Uuid
   name               String
   email              String                @unique
-  passwordHash       String
+  passwordHash       String?               // Changed: now nullable for OAuth users
+  authProvider       AuthProvider          @default(email) // New: tracks authentication method
+  providerId         String?               @db.VarChar(255) // New: OAuth provider's user ID (nullable)
+  providerEmail      String?               @db.VarChar(255) // New: email from OAuth provider (nullable)
   userRole           UserRole              @default(user)
   createdAt          DateTime              @default(now())
   updatedAt          DateTime              @updatedAt
@@ -30,7 +33,11 @@ model User {
   aiLogs             AIRecommendationLog[]
   analyticsEvents    AnalyticsEvent[]
   availability       AvailabilitySlot[]
-  userPreferences       UserPreferences?
+  userPreferences    UserPreferences?
+
+  // New: Composite index for efficient OAuth lookups
+  @@index([authProvider, providerId], name: "idx_auth_provider")
+  @@index([providerEmail], name: "idx_provider_email")
 }
 model UserPreferences {
   userId String   @id @db.Uuid
@@ -355,6 +362,12 @@ enum UserRole {
   user
   admin
   premium
+}
+
+enum AuthProvider {
+  email
+  google
+  facebook
 }
 
 enum TripRole {
