@@ -1,5 +1,14 @@
-const { jwtVerify } = require("jose");
 const createError = require("http-errors");
+
+// Dynamic import for jose (ES Module) - cached for performance
+let joseCache = null;
+
+async function getJose() {
+  if (!joseCache) {
+    joseCache = await import("jose");
+  }
+  return joseCache;
+}
 
 /**
  * Middleware to verify JWT token and attach user info to request
@@ -17,11 +26,12 @@ async function verifyToken(req, res, next) {
     const token = authHeader.substring(7); // Remove "Bearer " prefix
 
     // Verify token
+    const jose = await getJose();
     const secret = new TextEncoder().encode(
       process.env.JWT_SECRET || "your-secret-key-change-in-production"
     );
 
-    const { payload } = await jwtVerify(token, secret);
+    const { payload } = await jose.jwtVerify(token, secret);
 
     // Attach user info to request object
     req.user = {
@@ -50,11 +60,12 @@ async function verifyTokenSilent(token) {
   try {
     if (!token) return null;
 
+    const jose = await getJose();
     const secret = new TextEncoder().encode(
       process.env.JWT_SECRET || "your-secret-key-change-in-production"
     );
 
-    const { payload } = await jwtVerify(token, secret);
+    const { payload } = await jose.jwtVerify(token, secret);
     return payload;
   } catch (error) {
     return null;
