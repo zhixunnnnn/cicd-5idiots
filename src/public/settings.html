@@ -1206,17 +1206,17 @@
         left: 0;
         right: 0;
         bottom: 0;
-        background: rgba(0, 0, 0, 0.5);
-        backdrop-filter: blur(4px);
-        -webkit-backdrop-filter: blur(4px);
+        background: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
         z-index: 100000;
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 1rem;
+        padding: 1.5rem;
         opacity: 0;
         visibility: hidden;
-        transition: all 0.3s var(--easing-premium);
+        transition: all var(--transition-base);
       }
 
       .delete-modal-overlay:not(.hidden) {
@@ -1227,33 +1227,57 @@
       .delete-modal {
         background: var(--sheet);
         border: 1px solid var(--border);
-        border-radius: 8px;
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3),
-          0 8px 24px rgba(0, 0, 0, 0.2);
-        max-width: 480px;
+        max-width: 520px;
         width: 100%;
-        transform: scale(0.95) translateY(20px);
-        transition: transform 0.3s var(--easing-premium);
+        transform: translateY(20px) scale(0.98);
+        transition: transform var(--transition-base);
         overflow: hidden;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08),
+          0 2px 8px rgba(0, 0, 0, 0.04);
+        position: relative;
+        will-change: transform;
       }
 
       .delete-modal-overlay:not(.hidden) .delete-modal {
-        transform: scale(1) translateY(0);
+        transform: translateY(0) scale(1);
+      }
+
+      .delete-modal::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: #dc2626;
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 0.6s var(--easing-premium);
+      }
+
+      .delete-modal-overlay:not(.hidden) .delete-modal::before {
+        transform: scaleX(1);
       }
 
       .delete-modal-header {
-        padding: 2rem 2rem 1.5rem;
+        padding: 2.5rem 2.5rem 1.75rem;
         border-bottom: 1px solid var(--border);
         display: flex;
         align-items: center;
         gap: 1rem;
+        position: relative;
       }
 
       .delete-modal-icon {
-        width: 2rem;
-        height: 2rem;
+        width: 1.75rem;
+        height: 1.75rem;
         color: #dc2626;
         flex-shrink: 0;
+        transition: transform 0.4s var(--easing-spring);
+      }
+
+      .delete-modal:hover .delete-modal-icon {
+        transform: scale(1.1) rotate(5deg);
       }
 
       .delete-modal-title {
@@ -1262,10 +1286,11 @@
         letter-spacing: -0.02em;
         color: var(--ink);
         margin: 0;
+        transition: color 0.3s var(--easing-premium);
       }
 
       .delete-modal-body {
-        padding: 2rem;
+        padding: 2.5rem;
       }
 
       .delete-modal-message {
@@ -1274,32 +1299,36 @@
         line-height: 1.6;
         margin-bottom: 1rem;
         font-weight: 500;
+        letter-spacing: -0.005em;
       }
 
       .delete-modal-warning {
         font-size: 0.875rem;
         color: var(--muted);
         line-height: 1.6;
-        margin-bottom: 1.5rem;
+        margin-bottom: 2rem;
+        letter-spacing: -0.005em;
       }
 
       .delete-modal-input-group {
-        margin-top: 1.5rem;
+        margin-top: 2rem;
       }
 
       .delete-modal-label {
         display: block;
-        font-size: 0.8125rem;
+        font-size: 0.6875rem;
         font-weight: 600;
         color: var(--ink);
         margin-bottom: 0.75rem;
         text-transform: uppercase;
-        letter-spacing: 0.05em;
+        letter-spacing: 0.15em;
+        transition: color 0.3s var(--easing-premium);
       }
 
       .delete-modal-label strong {
         color: #dc2626;
         font-weight: 700;
+        letter-spacing: 0.15em;
       }
 
       .delete-modal-input {
@@ -1309,24 +1338,31 @@
         border: 1px solid var(--border);
         background: var(--sheet);
         color: var(--ink);
-        border-radius: 4px;
         transition: all var(--transition-base);
         font-family: inherit;
+        will-change: transform, border-color, box-shadow;
       }
 
       .delete-modal-input:focus {
         outline: none;
         border-color: #dc2626;
         box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+        transform: translateY(-1px);
+      }
+
+      .delete-modal-input::placeholder {
+        color: var(--muted);
+        opacity: 0.6;
       }
 
       .delete-modal-input:disabled {
         opacity: 0.6;
         cursor: not-allowed;
+        background: var(--canvas);
       }
 
       .delete-modal-footer {
-        padding: 1.5rem 2rem 2rem;
+        padding: 1.75rem 2.5rem 2.5rem;
         display: flex;
         gap: 1rem;
         justify-content: flex-end;
