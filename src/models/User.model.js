@@ -93,6 +93,10 @@ module.exports.getUserSettings = async function getUserSettings(userId) {
         name: true,
         email: true,
         userRole: true,
+        authProvider: true,
+        providerId: true,
+        providerEmail: true,
+        profilePictureUrl: true,
         currency: true,
         measurementSystem: true,
         timezone: true,
@@ -198,6 +202,21 @@ module.exports.updateUserProfile = async function updateUserProfile(
 ) {
   const { name, email } = updateData;
 
+  // First, get the current user to check if they're an OAuth user
+  const currentUser = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      authProvider: true,
+      email: true,
+    },
+  });
+
+  if (!currentUser) {
+    const error = new Error("User not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
   // Build update data object, including fields that are explicitly provided and non-empty
   const updateDataObj = {};
 
@@ -217,6 +236,17 @@ module.exports.updateUserProfile = async function updateUserProfile(
     email.trim()
   ) {
     const trimmedEmail = email.trim();
+
+    // Prevent OAuth users from changing their email
+    const isOAuthUser =
+      currentUser.authProvider && currentUser.authProvider !== "email";
+    if (isOAuthUser && trimmedEmail !== currentUser.email) {
+      const error = new Error(
+        `Email cannot be changed for ${currentUser.authProvider} accounts. Your email is managed by your OAuth provider.`
+      );
+      error.statusCode = 400;
+      throw error;
+    }
 
     // Validate email format
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -656,3 +686,263 @@ module.exports.updatePrivacyPreferences =
 
     return updatedPreferences;
   };
+
+/**
+ * Finds a user by OAuth provider ID and provider name
+ * @param {string} providerId - OAuth provider's user ID
+ * @param {string} provider - OAuth provider name ('google' or 'facebook')
+ * @returns {Promise<Object|null>} User object without password hash, or null if not found
+ */
+module.exports.findUserByProvider = async function findUserByProvider(
+  providerId,
+  provider
+) {
+  const normalizedProvider = provider.toLowerCase().trim();
+
+  const user = await prisma.user.findFirst({
+    where: {
+      providerId: providerId,
+      authProvider: normalizedProvider,
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      userRole: true,
+      authProvider: true,
+      providerId: true,
+      providerEmail: true,
+      profilePictureUrl: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+
+  return user;
+};
+
+/**
+ * Converts IANA timezone to GMT format
+ * @param {string} ianaTimezone - IANA timezone (e.g., "Asia/Singapore")
+ * @returns {string} GMT format (e.g., "GMT+8")
+ */
+function convertTimezoneToGMT(ianaTimezone) {
+  if (!ianaTimezone) return "GMT+8"; // Default to Singapore
+
+  // If already in GMT format, return as is
+  if (ianaTimezone.match(/^GMT[+-]\d+$/)) {
+    return ianaTimezone;
+  }
+
+  // Map common IANA timezones to GMT format
+  const timezoneMap = {
+    "Asia/Singapore": "GMT+8",
+    "Asia/Hong_Kong": "GMT+8",
+    "Asia/Shanghai": "GMT+8",
+    "Asia/Taipei": "GMT+8",
+    "Asia/Kuala_Lumpur": "GMT+8",
+    "Asia/Manila": "GMT+8",
+    "America/New_York": "GMT-5",
+    "America/Chicago": "GMT-6",
+    "America/Denver": "GMT-7",
+    "America/Los_Angeles": "GMT-8",
+    "America/Phoenix": "GMT-7",
+    "Europe/London": "GMT+0",
+    "Europe/Paris": "GMT+1",
+    "Europe/Berlin": "GMT+1",
+    "Europe/Rome": "GMT+1",
+    "Europe/Madrid": "GMT+1",
+    "Asia/Tokyo": "GMT+9",
+    "Asia/Seoul": "GMT+9",
+    "Australia/Sydney": "GMT+10",
+    "Australia/Melbourne": "GMT+10",
+    "Australia/Brisbane": "GMT+10",
+    "Pacific/Auckland": "GMT+12",
+  };
+
+  return timezoneMap[ianaTimezone] || "GMT+8"; // Default to Singapore
+}
+
+/**
+ * Determines currency based on timezone
+ * @param {string} timezone - Timezone in GMT format (e.g., "GMT+8")
+ * @returns {string} Currency code (SGD for Singapore, USD otherwise)
+ */
+function getCurrencyFromTimezone(timezone) {
+  // Singapore is GMT+8
+  if (timezone === "GMT+8") {
+    return "SGD";
+  }
+  return "USD";
+}
+
+/**
+ * Creates a new user from OAuth provider information
+ * @param {Object} oauthUserInfo - OAuth user information object
+ * @param {string} oauthUserInfo.providerId - OAuth provider's user ID
+ * @param {string} oauthUserInfo.email - User's email address
+ * @param {string} oauthUserInfo.name - User's full name
+ * @param {string} [oauthUserInfo.picture] - Optional profile picture URL
+ * @param {string} provider - OAuth provider name ('google' or 'facebook')
+ * @param {Object} [req] - Express request object (optional, for accessing timezone cookie)
+ * @returns {Promise<Object>} Created user object without password hash
+ * @throws {Error} If email already exists or validation fails
+ */
+module.exports.createOAuthUser = async function createOAuthUser(
+  oauthUserInfo,
+  provider,
+  req = null
+) {
+  const normalizedProvider = provider.toLowerCase().trim();
+
+  // Detect timezone from cookie or use default
+  let timezone = "GMT+8"; // Default to Singapore
+  if (req && req.cookies && req.cookies.user_timezone) {
+    timezone = req.cookies.user_timezone;
+  } else {
+    // Try to detect from request headers (Accept-Language or other methods)
+    // For now, use default
+    timezone = "GMT+8";
+  }
+
+  // Ensure timezone is in GMT format (convert if needed)
+  timezone = convertTimezoneToGMT(timezone);
+
+  // Determine currency based on timezone
+  const currency = getCurrencyFromTimezone(timezone);
+
+  const user = await prisma.user.create({
+    data: {
+      name: oauthUserInfo.name,
+      email: oauthUserInfo.email,
+      authProvider: normalizedProvider,
+      providerId: oauthUserInfo.providerId,
+      providerEmail: oauthUserInfo.email,
+      profilePictureUrl: oauthUserInfo.picture || null,
+      passwordHash: null, // OAuth users don't have passwords
+      timezone: timezone,
+      currency: currency,
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      userRole: true,
+      authProvider: true,
+      providerId: true,
+      providerEmail: true,
+      profilePictureUrl: true,
+      timezone: true,
+      currency: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+
+  return user;
+};
+
+/**
+ * Links an OAuth provider to an existing user account
+ * @param {string} userId - UUID of the existing user
+ * @param {Object} oauthUserInfo - OAuth user information object
+ * @param {string} oauthUserInfo.providerId - OAuth provider's user ID
+ * @param {string} oauthUserInfo.email - User's email address
+ * @param {string} [oauthUserInfo.picture] - Optional profile picture URL
+ * @param {string} provider - OAuth provider name ('google' or 'facebook')
+ * @returns {Promise<Object>} Updated user object without password hash
+ * @throws {Error} If user not found or update fails
+ */
+module.exports.linkOAuthProvider = async function linkOAuthProvider(
+  userId,
+  oauthUserInfo,
+  provider
+) {
+  const normalizedProvider = provider.toLowerCase().trim();
+
+  // Verify user exists
+  const existingUser = await prisma.user.findUnique({
+    where: { id: userId },
+  });
+
+  if (!existingUser) {
+    const error = new Error("User not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // Update user with OAuth provider information
+  const user = await prisma.user.update({
+    where: { id: userId },
+    data: {
+      authProvider: normalizedProvider,
+      providerId: oauthUserInfo.providerId,
+      providerEmail: oauthUserInfo.email,
+      // Only update profile picture if provided and user doesn't have one
+      profilePictureUrl:
+        oauthUserInfo.picture && !existingUser.profilePictureUrl
+          ? oauthUserInfo.picture
+          : existingUser.profilePictureUrl,
+      // Keep existing passwordHash if user wants to keep email/password option
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      userRole: true,
+      authProvider: true,
+      providerId: true,
+      providerEmail: true,
+      profilePictureUrl: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+
+  return user;
+};
+
+/**
+ * Updates user's OAuth provider information
+ * Used when user already has an OAuth account but is signing in with a different provider
+ * @param {string} userId - UUID of the user
+ * @param {Object} oauthUserInfo - OAuth user information object
+ * @param {string} oauthUserInfo.providerId - OAuth provider's user ID
+ * @param {string} oauthUserInfo.email - User's email address
+ * @param {string} [oauthUserInfo.picture] - Optional profile picture URL
+ * @param {string} provider - OAuth provider name ('google' or 'facebook')
+ * @returns {Promise<Object>} Updated user object without password hash
+ * @throws {Error} If user not found or update fails
+ */
+module.exports.updateOAuthProvider = async function updateOAuthProvider(
+  userId,
+  oauthUserInfo,
+  provider
+) {
+  const normalizedProvider = provider.toLowerCase().trim();
+
+  const user = await prisma.user.update({
+    where: { id: userId },
+    data: {
+      authProvider: normalizedProvider,
+      providerId: oauthUserInfo.providerId,
+      providerEmail: oauthUserInfo.email,
+      // Only update profile picture if provided
+      profilePictureUrl: oauthUserInfo.picture || undefined,
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      userRole: true,
+      authProvider: true,
+      providerId: true,
+      providerEmail: true,
+      profilePictureUrl: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+
+  return user;
+};

@@ -13,17 +13,27 @@ async function getJose() {
 /**
  * Middleware to verify JWT token and attach user info to request
  * Used for API routes that require authentication
+ * Supports both Authorization header and cookie-based authentication (for OAuth users)
  */
 async function verifyToken(req, res, next) {
   try {
-    // Get token from Authorization header
-    const authHeader = req.headers.authorization;
+    // Extract token from Authorization header or cookies
+    let token = null;
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      throw createError(401, "No token provided");
+    // Check Authorization header first (for API clients)
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      token = authHeader.substring(7); // Remove "Bearer " prefix
     }
 
-    const token = authHeader.substring(7); // Remove "Bearer " prefix
+    // Fallback to cookies (for OAuth users with HTTP-only cookies)
+    if (!token && req.cookies && req.cookies.token) {
+      token = req.cookies.token;
+    }
+
+    if (!token) {
+      throw createError(401, "No token provided");
+    }
 
     // Verify token
     const jose = await getJose();
@@ -47,6 +57,9 @@ async function verifyToken(req, res, next) {
     }
     if (error.code === "ERR_JWT_INVALID") {
       return next(createError(401, "Invalid token"));
+    }
+    if (error.statusCode === 401) {
+      return next(error);
     }
     next(createError(401, "Authentication failed"));
   }

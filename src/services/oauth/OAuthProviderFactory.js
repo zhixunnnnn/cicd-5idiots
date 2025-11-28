@@ -1,5 +1,9 @@
 const GoogleOAuthProvider = require("./providers/GoogleOAuthProvider");
 const FacebookOAuthProvider = require("./providers/FacebookOAuthProvider");
+const {
+  OAuthProviderNotSupportedError,
+  OAuthConfigError,
+} = require("./OAuthErrors");
 
 /**
  * OAuth Provider Factory
@@ -27,9 +31,7 @@ class OAuthProviderFactory {
       case "facebook":
         return this._createFacebookProvider(config);
       default:
-        throw new Error(
-          `Unsupported OAuth provider: ${providerName}. Supported providers: google, facebook`
-        );
+        throw new OAuthProviderNotSupportedError(providerName);
     }
   }
 
@@ -41,16 +43,18 @@ class OAuthProviderFactory {
    */
   static _createGoogleProvider(config) {
     if (!config.google) {
-      throw new Error(
-        "Google OAuth configuration is missing. Expected config.google object."
+      throw new OAuthConfigError(
+        "Google OAuth configuration is missing. Expected config.google object.",
+        "google"
       );
     }
 
     const { clientId, clientSecret, scope } = config.google;
 
     if (!clientId || !clientSecret) {
-      throw new Error(
-        "Google OAuth requires clientId and clientSecret in config.google"
+      throw new OAuthConfigError(
+        "Google OAuth requires clientId and clientSecret in config.google",
+        "google"
       );
     }
 
@@ -69,16 +73,18 @@ class OAuthProviderFactory {
    */
   static _createFacebookProvider(config) {
     if (!config.facebook) {
-      throw new Error(
-        "Facebook OAuth configuration is missing. Expected config.facebook object."
+      throw new OAuthConfigError(
+        "Facebook OAuth configuration is missing. Expected config.facebook object.",
+        "facebook"
       );
     }
 
     const { appId, appSecret, scope } = config.facebook;
 
     if (!appId || !appSecret) {
-      throw new Error(
-        "Facebook OAuth requires appId and appSecret in config.facebook"
+      throw new OAuthConfigError(
+        "Facebook OAuth requires appId and appSecret in config.facebook",
+        "facebook"
       );
     }
 

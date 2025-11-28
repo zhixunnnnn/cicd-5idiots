@@ -78,31 +78,47 @@ class UserSettingsApiService {
 
   /**
    * Performs an authenticated HTTP request
+   * Supports both token-based (localStorage) and cookie-based (HTTP-only) authentication
    * @param {string} endpoint - API endpoint path
    * @param {Object} options - Fetch API options
    * @returns {Promise<Response>} Fetch response
    */
   async _authenticatedRequest(endpoint, options = {}) {
     const token = this._getAuthToken();
-    if (!token) {
-      throw new Error("Authentication required");
-    }
-
+    
     const headers = {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
       ...options.headers,
     };
+
+    // If token exists in storage, use it in Authorization header
+    // Otherwise, rely on HTTP-only cookie (for OAuth users)
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
 
     const response = await fetch(
       `${SETTINGS_CONSTANTS.API.BASE_URL}${endpoint}`,
       {
         ...options,
         headers,
+        credentials: "include", // Always include cookies for OAuth users
       }
     );
 
     if (!response.ok) {
+      // If unauthorized and we have a token, it might be expired
+      if (response.status === 401 && token) {
+        // Clear expired token
+        localStorage.removeItem("token");
+        sessionStorage.removeItem("token");
+        // Try redirecting to auth page
+        if (window.location.pathname !== "/auth") {
+          window.location.href = "/auth";
+          return;
+        }
+      }
+      
       const errorData = await response.json().catch(() => ({}));
       throw new Error(
         errorData.error || `HTTP error! status: ${response.status}`
@@ -457,25 +473,55 @@ class ScrollNavigationManager {
     this.isScrolling = false;
     this.activeLinkTimeout = null;
     this.lastActiveIndex = -1;
+    this.visibleSections = null;
+    this.visibleCategoryLinks = null;
   }
 
   initialize() {
     const mainContent = Utils.getElement(
       SETTINGS_CONSTANTS.SELECTORS.SETTINGS_MAIN
     );
-    const sections = Utils.getElements(
+    const allSections = Utils.getElements(
       SETTINGS_CONSTANTS.SELECTORS.CONTENT_SECTION
     );
 
-    if (!mainContent || sections.length === 0) return;
+    if (!mainContent || allSections.length === 0) return;
 
-    this._setupScrollObserver();
+    // Filter out hidden sections (e.g., security section for OAuth users)
+    const sections = Array.from(allSections).filter(section => {
+      const style = window.getComputedStyle(section);
+      return style.display !== 'none';
+    });
+
+    if (sections.length === 0) return;
+
+    // Cache visible sections and category links
+    this.visibleSections = sections;
+    this._cacheVisibleCategoryLinks();
+
+    this._setupScrollObserver(sections);
     this._setupStaggeredAnimation();
     this._setupScrollListener(mainContent, sections);
     this._setInitialActiveState(mainContent, sections);
   }
 
-  _setupScrollObserver() {
+  /**
+   * Caches visible category links for performance
+   * @private
+   */
+  _cacheVisibleCategoryLinks() {
+    const allCategoryLinks = Utils.getElements(
+      SETTINGS_CONSTANTS.SELECTORS.CATEGORY_LINK
+    );
+    this.visibleCategoryLinks = Array.from(allCategoryLinks).filter(link => {
+      const navItem = link.closest('.category-item');
+      if (!navItem) return true;
+      const style = window.getComputedStyle(navItem);
+      return style.display !== 'none';
+    });
+  }
+
+  _setupScrollObserver(sections) {
     const observerOptions = {
       threshold: SETTINGS_CONSTANTS.ANIMATION.SCROLL_THRESHOLD,
       rootMargin: SETTINGS_CONSTANTS.ANIMATION.SCROLL_MARGIN,
@@ -489,11 +535,10 @@ class ScrollNavigationManager {
       });
     }, observerOptions);
 
-    Utils.getElements(SETTINGS_CONSTANTS.SELECTORS.CONTENT_SECTION).forEach(
-      (section) => {
-        observer.observe(section);
-      }
-    );
+    // Only observe visible sections
+    sections.forEach((section) => {
+      observer.observe(section);
+    });
   }
 
   _setupStaggeredAnimation() {
@@ -518,6 +563,11 @@ class ScrollNavigationManager {
   _handleScroll(mainContent, sections) {
     if (this.isScrolling) return;
 
+    // Use cached visible sections for performance
+    const visibleSections = this.visibleSections || sections;
+
+    if (visibleSections.length === 0) return;
+
     const scrollTop = mainContent.scrollTop;
     const scrollHeight = mainContent.scrollHeight;
     const clientHeight = mainContent.clientHeight;
@@ -525,7 +575,7 @@ class ScrollNavigationManager {
     const scrollBottom = scrollTop + clientHeight;
 
     const currentActiveIndex = this._findActiveSectionIndex(
-      sections,
+      visibleSections,
       scrollTop,
       scrollMiddle,
       scrollBottom,
@@ -537,7 +587,7 @@ class ScrollNavigationManager {
       currentActiveIndex !== this.lastActiveIndex
     ) {
       this.lastActiveIndex = currentActiveIndex;
-      const activeSection = sections[currentActiveIndex];
+      const activeSection = visibleSections[currentActiveIndex];
       if (activeSection) {
         this._updateActiveLink(activeSection.id, currentActiveIndex);
       }
@@ -607,34 +657,46 @@ class ScrollNavigationManager {
       clearTimeout(this.activeLinkTimeout);
     }
 
-    this.activeLinkTimeout = setTimeout(() => {
-      const categoryLinks = Utils.getElements(
-        SETTINGS_CONSTANTS.SELECTORS.CATEGORY_LINK
-      );
-      const targetLinks = Utils.getElements(`[href="#${sectionId}"]`);
+    // Use cached visible category links for better performance
+    const visibleCategoryLinks = this.visibleCategoryLinks || 
+      Utils.getElements(SETTINGS_CONSTANTS.SELECTORS.CATEGORY_LINK);
 
-      categoryLinks.forEach((link, idx) => {
-        const isTarget =
-          Array.from(targetLinks).includes(link) || idx === index;
+    const targetLinks = Utils.getElements(`[href="#${sectionId}"]`);
+
+    // Update active state immediately for better responsiveness
+    // Use minimal debounce to batch rapid updates
+    this.activeLinkTimeout = setTimeout(() => {
+      visibleCategoryLinks.forEach((link) => {
+        const isTarget = Array.from(targetLinks).includes(link);
         link.classList.toggle(SETTINGS_CONSTANTS.CLASSES.ACTIVE, isTarget);
       });
-    }, SETTINGS_CONSTANTS.ANIMATION.DEBOUNCE_DELAY);
+    }, 10); // Reduced from 50ms to 10ms for faster response
   }
 
   _setInitialActiveState(mainContent, sections) {
+    // Use cached visible sections
+    const visibleSections = this.visibleSections || sections;
+
+    if (visibleSections.length === 0) return;
+
     setTimeout(() => {
       const scrollTop = mainContent.scrollTop || 0;
       const scrollMiddle = scrollTop + mainContent.clientHeight / 3;
+      const scrollBottom = scrollTop + mainContent.clientHeight;
+      const scrollHeight = mainContent.scrollHeight;
+
       const activeIndex = this._findActiveSectionIndex(
-        sections,
+        visibleSections,
         scrollTop,
-        scrollMiddle
+        scrollMiddle,
+        scrollBottom,
+        scrollHeight
       );
 
-      if (activeIndex >= 0 && sections[activeIndex]) {
-        this._updateActiveLink(sections[activeIndex].id, activeIndex);
+      if (activeIndex >= 0 && visibleSections[activeIndex]) {
+        this._updateActiveLink(visibleSections[activeIndex].id, activeIndex);
       }
-    }, 100);
+    }, 50); // Reduced from 100ms to 50ms for faster initial state
   }
 
   scrollToSection(sectionId) {
@@ -662,11 +724,11 @@ class ScrollNavigationManager {
 
   _updateActiveLinksForSection(sectionId) {
     const targetLinks = Utils.getElements(`[href="#${sectionId}"]`);
-    const categoryLinks = Utils.getElements(
-      SETTINGS_CONSTANTS.SELECTORS.CATEGORY_LINK
-    );
+    // Use cached visible category links
+    const visibleCategoryLinks = this.visibleCategoryLinks || 
+      Utils.getElements(SETTINGS_CONSTANTS.SELECTORS.CATEGORY_LINK);
 
-    categoryLinks.forEach((link) => {
+    visibleCategoryLinks.forEach((link) => {
       const isTarget = Array.from(targetLinks).includes(link);
       link.classList.toggle(SETTINGS_CONSTANTS.CLASSES.ACTIVE, isTarget);
     });
@@ -730,13 +792,39 @@ class UserDropdownManager {
         this._closeDropdown(userDropdown, backdrop)
       );
     }
+
+    // Handle dropdown item clicks
+    const dropdownItems = userDropdown.querySelectorAll(".dropdown-item");
+    dropdownItems.forEach((item) => {
+      item.addEventListener("click", (e) => {
+        const action = item.getAttribute("data-action");
+        this._closeDropdown(userDropdown, backdrop);
+
+        // Handle actions
+        if (action === "profile") {
+          // Navigate to profile page (if exists) or home
+          window.location.href = "/home";
+        } else if (action === "settings") {
+          // Already on settings page, do nothing or refresh
+          // Could navigate to settings if not already there
+        } else if (action === "logout") {
+          // Handle logout
+          if (window.AuthService && window.AuthService.logout) {
+            window.AuthService.logout();
+          } else {
+            // Fallback: clear storage and redirect
+            localStorage.clear();
+            sessionStorage.clear();
+            window.location.href = "/auth";
+          }
+        }
+      });
+    });
   }
 
   _handleChipClick(e, dropdown, backdrop) {
     e.stopPropagation();
-    const isVisible = !dropdown.classList.contains(
-      SETTINGS_CONSTANTS.CLASSES.INVISIBLE
-    );
+    const isVisible = dropdown.classList.contains("active");
 
     if (isVisible) {
       this._closeDropdown(dropdown, backdrop);
@@ -746,16 +834,21 @@ class UserDropdownManager {
   }
 
   _openDropdown(dropdown, backdrop) {
-    dropdown.classList.remove(
-      SETTINGS_CONSTANTS.CLASSES.INVISIBLE,
-      "opacity-0"
-    );
-    if (backdrop) backdrop.classList.remove("hidden");
+    dropdown.classList.remove("invisible", "opacity-0");
+    dropdown.classList.add("active");
+    if (backdrop) {
+      backdrop.classList.remove("hidden");
+      backdrop.classList.add("active");
+    }
   }
 
   _closeDropdown(dropdown, backdrop) {
-    dropdown.classList.add(SETTINGS_CONSTANTS.CLASSES.INVISIBLE, "opacity-0");
-    if (backdrop) backdrop.classList.add("hidden");
+    dropdown.classList.add("invisible", "opacity-0");
+    dropdown.classList.remove("active");
+    if (backdrop) {
+      backdrop.classList.add("hidden");
+      backdrop.classList.remove("active");
+    }
   }
 }
 
@@ -852,8 +945,45 @@ class SettingsFormManager {
   _populateForm(settings) {
     console.log("[DEBUG] Populating form with settings:", settings);
 
+    // Hide security section for OAuth users
+    this._handleOAuthUserSecuritySection(settings);
+
     this._setInputValue("userNameInput", settings.name || "");
     this._setInputValue("userEmailInput", settings.email || "");
+    
+    // Disable email input for OAuth users (they can't change their email)
+    const emailInput = Utils.getElement("#userEmailInput");
+    if (emailInput) {
+      const isOAuthUser = settings.authProvider && settings.authProvider !== "email";
+      if (isOAuthUser) {
+        emailInput.disabled = true;
+        emailInput.title = `Email is managed by ${settings.authProvider === "google" ? "Google" : settings.authProvider === "facebook" ? "Facebook" : settings.authProvider}. It cannot be changed.`;
+        emailInput.style.cursor = "not-allowed";
+        emailInput.style.opacity = "0.7";
+        
+        // Add helper text
+        const emailLabel = emailInput.closest(".settings-field")?.querySelector("label");
+        if (emailLabel && !emailInput.parentElement.querySelector(".oauth-email-note")) {
+          const note = document.createElement("p");
+          note.className = "oauth-email-note";
+          note.style.fontSize = "0.75rem";
+          note.style.color = "var(--muted)";
+          note.style.marginTop = "0.25rem";
+          note.textContent = `Email is managed by ${settings.authProvider === "google" ? "Google" : settings.authProvider === "facebook" ? "Facebook" : settings.authProvider} and cannot be changed.`;
+          emailInput.parentElement.appendChild(note);
+        }
+      } else {
+        emailInput.disabled = false;
+        emailInput.style.cursor = "text";
+        emailInput.style.opacity = "1";
+        
+        // Remove helper text if exists
+        const note = emailInput.parentElement.querySelector(".oauth-email-note");
+        if (note) {
+          note.remove();
+        }
+      }
+    }
 
     // Handle timezone format conversion - database may use IANA format, dropdown uses GMT format
     let timezoneValue = settings.timezone || "GMT+8";
@@ -899,6 +1029,67 @@ class SettingsFormManager {
     this._setCheckboxValue("profileVisibility", settings.profileVisibility === true);
     this._setCheckboxValue("activityStatusVisible", settings.activityStatusVisible !== false);
     this._setCheckboxValue("allowDataAnalytics", settings.allowDataAnalytics === true);
+
+          // Populate avatar preview if profilePictureUrl exists (for OAuth users)
+          if (settings.profilePictureUrl) {
+            const avatarPreview = Utils.getElement(SETTINGS_CONSTANTS.SELECTORS.AVATAR_PREVIEW);
+            if (avatarPreview) {
+              this._updatePreview(avatarPreview, settings.profilePictureUrl);
+            }
+          }
+        }
+
+  /**
+   * Hides security section and navigation link for OAuth users
+   * @param {Object} settings - User settings object
+   * @private
+   */
+  _handleOAuthUserSecuritySection(settings) {
+    const isOAuthUser = settings.authProvider && settings.authProvider !== "email";
+    
+    // Hide security section
+    const securitySection = document.getElementById("security-section");
+    if (securitySection) {
+      if (isOAuthUser) {
+        securitySection.style.display = "none";
+      } else {
+        securitySection.style.display = "";
+      }
+    }
+    
+    // Hide security navigation link
+    const securityNavLink = document.querySelector('a[href="#security-section"]');
+    if (securityNavLink) {
+      const securityNavItem = securityNavLink.closest(".category-item");
+      if (securityNavItem) {
+        if (isOAuthUser) {
+          securityNavItem.style.display = "none";
+        } else {
+          securityNavItem.style.display = "";
+        }
+      }
+    }
+    
+    // Re-initialize scroll navigation manager to account for hidden sections
+    // Use setTimeout to ensure DOM updates are complete
+    setTimeout(() => {
+      if (window.settingsApp && window.settingsApp.scrollNavManager) {
+        window.settingsApp.scrollNavManager.initialize();
+      }
+    }, 50); // Reduced delay for faster re-initialization
+  }
+
+  /**
+   * Updates avatar preview with image URL
+   * @param {HTMLElement} preview - Avatar preview element
+   * @param {string} imageUrl - Image URL
+   * @private
+   */
+  _updatePreview(preview, imageUrl) {
+    preview.style.backgroundImage = `url(${imageUrl})`;
+    preview.style.backgroundSize = "cover";
+    preview.style.backgroundPosition = "center";
+    preview.textContent = "";
   }
 
   /**
@@ -932,6 +1123,17 @@ class SettingsFormManager {
       if (!emailRegex.test(email)) {
         this.messageManager?.show(
           APP_CONSTANTS.MESSAGES.EMAIL_INVALID,
+          "error"
+        );
+        return;
+      }
+
+      // Prevent OAuth users from changing their email
+      const isOAuthUser = this.originalSettings?.authProvider && 
+                          this.originalSettings.authProvider !== "email";
+      if (isOAuthUser && email !== (this.originalSettings?.email || "")) {
+        this.messageManager?.show(
+          `Email cannot be changed for ${this.originalSettings.authProvider === "google" ? "Google" : this.originalSettings.authProvider === "facebook" ? "Facebook" : this.originalSettings.authProvider} accounts. Your email is managed by your OAuth provider.`,
           "error"
         );
         return;
@@ -1503,14 +1705,70 @@ class SettingsFormManager {
   _updateHeaderUserInfo(userData) {
     const userNameEl = Utils.getElement("#userName");
     const userTimezoneEl = Utils.getElement("#userTimezone");
-    if (userNameEl && userData.name) userNameEl.textContent = userData.name;
-    if (userTimezoneEl && userData.timezone) {
-      // Extract timezone abbreviation from full timezone string
-      const timezoneMatch = userData.timezone.match(/GMT([+-]\d+)/);
-      userTimezoneEl.textContent = timezoneMatch
-        ? timezoneMatch[0]
-        : userData.timezone;
+    const userAvatarEl = Utils.getElement("#userAvatar");
+    
+    if (userNameEl && userData.name) {
+      userNameEl.textContent = userData.name;
     }
+    
+    if (userTimezoneEl && userData.timezone) {
+      // Convert IANA timezone format (e.g., "Asia/Singapore") to GMT format
+      let timezoneDisplay = userData.timezone;
+      
+      if (timezoneDisplay.includes("/") || timezoneDisplay.includes("_")) {
+        // Map common IANA timezones to GMT format
+        const timezoneMap = {
+          "Asia/Singapore": "GMT+8",
+          "America/New_York": "GMT-5",
+          "America/Los_Angeles": "GMT-8",
+          "Europe/London": "GMT+0",
+          "Europe/Paris": "GMT+1",
+          "Asia/Tokyo": "GMT+9",
+          "Australia/Sydney": "GMT+10",
+        };
+        timezoneDisplay = timezoneMap[timezoneDisplay] || "GMT+8";
+      } else {
+        // Extract GMT format if already in that format
+        const timezoneMatch = timezoneDisplay.match(/GMT([+-]\d+)/);
+        if (timezoneMatch) {
+          timezoneDisplay = timezoneMatch[0];
+        }
+      }
+      
+      userTimezoneEl.textContent = timezoneDisplay;
+    }
+
+    // Update avatar if profilePictureUrl exists (for OAuth users)
+    if (userAvatarEl) {
+      // Ensure avatar is square (not circular)
+      userAvatarEl.style.borderRadius = "0";
+      
+      if (userData.profilePictureUrl) {
+        // Use profile picture if available
+        userAvatarEl.innerHTML = `<img src="${userData.profilePictureUrl}" alt="${userData.name || 'User'}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 0;" onerror="this.style.display='none'; this.parentElement.textContent='${this._getInitials(userData.name)}';" />`;
+      } else if (userData.name) {
+        // Fallback to initials
+        userAvatarEl.textContent = this._getInitials(userData.name);
+      }
+    }
+  }
+
+  /**
+   * Gets user initials from name
+   * @param {string} name - User's full name
+   * @returns {string} Initials (e.g., "John Doe" -> "JD")
+   * @private
+   */
+  _getInitials(name) {
+    if (!name) return "";
+    const nameParts = name.trim().split(' ');
+    let initials = '';
+    if (nameParts.length >= 2) {
+      initials = nameParts[0][0] + nameParts[nameParts.length - 1][0];
+    } else if (nameParts.length === 1) {
+      initials = nameParts[0].substring(0, 2);
+    }
+    return initials.toUpperCase();
   }
 
   _getInputValue(id) {
@@ -1708,6 +1966,8 @@ class SettingsController {
     this.avatarManager.initialize();
     this._initializeIcons();
     this._exposeGlobalFunctions();
+    // Store reference to app instance for re-initialization after OAuth section hiding
+    window.settingsApp = this;
     await this.formManager.loadUserSettings();
     this._setupPreferenceListeners();
   }

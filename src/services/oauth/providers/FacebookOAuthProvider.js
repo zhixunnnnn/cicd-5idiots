@@ -2,6 +2,10 @@ const https = require("https");
 const { URL } = require("url");
 const OAuthProvider = require("../OAuthProvider.interface");
 const OAuthUserInfo = require("../OAuthUserInfo");
+const {
+  OAuthCodeExchangeError,
+  OAuthUserInfoError,
+} = require("../OAuthErrors");
 
 /**
  * Facebook OAuth 2.0 Provider Implementation
@@ -85,10 +89,12 @@ class FacebookOAuthProvider extends OAuthProvider {
       const response = await this._makeRequest(url.toString(), "GET");
 
       if (response.error) {
-        throw new Error(
+        throw new OAuthCodeExchangeError(
           `Facebook token exchange failed: ${
             response.error.message || JSON.stringify(response.error)
-          }`
+          }`,
+          "facebook",
+          error
         );
       }
 
@@ -98,8 +104,14 @@ class FacebookOAuthProvider extends OAuthProvider {
         token_type: response.token_type || "Bearer",
       };
     } catch (error) {
-      throw new Error(
-        `Failed to exchange Facebook authorization code: ${error.message}`
+      // If it's already an OAuth error, re-throw it
+      if (error instanceof OAuthCodeExchangeError) {
+        throw error;
+      }
+      throw new OAuthCodeExchangeError(
+        `Failed to exchange Facebook authorization code: ${error.message}`,
+        "facebook",
+        error
       );
     }
   }
@@ -122,10 +134,12 @@ class FacebookOAuthProvider extends OAuthProvider {
       const response = await this._makeRequest(url.toString(), "GET");
 
       if (response.error) {
-        throw new Error(
+        throw new OAuthUserInfoError(
           `Facebook user info request failed: ${
             response.error.message || JSON.stringify(response.error)
-          }`
+          }`,
+          "facebook",
+          error
         );
       }
 
@@ -147,7 +161,15 @@ class FacebookOAuthProvider extends OAuthProvider {
         picture: pictureUrl,
       });
     } catch (error) {
-      throw new Error(`Failed to get Facebook user info: ${error.message}`);
+      // If it's already an OAuth error, re-throw it
+      if (error instanceof OAuthUserInfoError) {
+        throw error;
+      }
+      throw new OAuthUserInfoError(
+        `Failed to get Facebook user info: ${error.message}`,
+        "facebook",
+        error
+      );
     }
   }
 

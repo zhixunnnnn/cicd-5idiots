@@ -2,6 +2,10 @@ const https = require("https");
 const { URL } = require("url");
 const OAuthProvider = require("../OAuthProvider.interface");
 const OAuthUserInfo = require("../OAuthUserInfo");
+const {
+  OAuthCodeExchangeError,
+  OAuthUserInfoError,
+} = require("../OAuthErrors");
 
 /**
  * Google OAuth 2.0 Provider Implementation
@@ -89,10 +93,12 @@ class GoogleOAuthProvider extends OAuthProvider {
       );
 
       if (response.error) {
-        throw new Error(
+        throw new OAuthCodeExchangeError(
           `Google token exchange failed: ${
             response.error_description || response.error
-          }`
+          }`,
+          "google",
+          error
         );
       }
 
@@ -103,8 +109,14 @@ class GoogleOAuthProvider extends OAuthProvider {
         token_type: response.token_type || "Bearer",
       };
     } catch (error) {
-      throw new Error(
-        `Failed to exchange Google authorization code: ${error.message}`
+      // If it's already an OAuth error, re-throw it
+      if (error instanceof OAuthCodeExchangeError) {
+        throw error;
+      }
+      throw new OAuthCodeExchangeError(
+        `Failed to exchange Google authorization code: ${error.message}`,
+        "google",
+        error
       );
     }
   }
@@ -126,10 +138,12 @@ class GoogleOAuthProvider extends OAuthProvider {
       );
 
       if (response.error) {
-        throw new Error(
+        throw new OAuthUserInfoError(
           `Google user info request failed: ${
             response.error_description || response.error
-          }`
+          }`,
+          "google",
+          error
         );
       }
 
@@ -144,7 +158,15 @@ class GoogleOAuthProvider extends OAuthProvider {
         picture: response.picture || null,
       });
     } catch (error) {
-      throw new Error(`Failed to get Google user info: ${error.message}`);
+      // If it's already an OAuth error, re-throw it
+      if (error instanceof OAuthUserInfoError) {
+        throw error;
+      }
+      throw new OAuthUserInfoError(
+        `Failed to get Google user info: ${error.message}`,
+        "google",
+        error
+      );
     }
   }
 

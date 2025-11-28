@@ -541,6 +541,144 @@
       }
 
       /* ==========================================================================
+         Account Linking Modal
+         ========================================================================== */
+
+      .account-linking-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        opacity: 0;
+        transition: opacity var(--transition-base);
+      }
+
+      .account-linking-modal.active {
+        display: flex;
+        opacity: 1;
+      }
+
+      .account-linking-modal-content {
+        background: var(--sheet);
+        border: 1px solid var(--border);
+        border-top: 3px solid var(--navy);
+        max-width: 480px;
+        width: 100%;
+        padding: 2rem;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+        transform: translateY(20px);
+        transition: transform var(--transition-base);
+      }
+
+      .account-linking-modal.active .account-linking-modal-content {
+        transform: translateY(0);
+      }
+
+      .account-linking-modal-header {
+        margin-bottom: 1.5rem;
+      }
+
+      .account-linking-modal-title {
+        font-size: clamp(1rem, 2vw, 1.125rem);
+        font-weight: 600;
+        color: var(--ink);
+        margin-bottom: 0.5rem;
+      }
+
+      .account-linking-modal-description {
+        font-size: clamp(0.8125rem, 1.4vw, 0.875rem);
+        color: var(--muted);
+        line-height: 1.6;
+      }
+
+      .account-linking-modal-email {
+        font-weight: 600;
+        color: var(--navy);
+      }
+
+      .account-linking-modal-actions {
+        display: flex;
+        gap: 0.75rem;
+        margin-top: 1.5rem;
+      }
+
+      .account-linking-modal-btn {
+        flex: 1;
+        padding: 0.875rem 1.5rem;
+        font-size: clamp(0.625rem, 1.2vw, 0.75rem);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.15em;
+        border: 1px solid;
+        transition: all var(--transition-fast);
+        cursor: pointer;
+      }
+
+      .account-linking-modal-btn-primary {
+        background: var(--navy);
+        color: var(--sheet);
+        border-color: var(--navy);
+      }
+
+      .account-linking-modal-btn-primary:hover {
+        background: transparent;
+        color: var(--navy);
+        transform: translateY(-1px);
+      }
+
+      .account-linking-modal-btn-secondary {
+        background: transparent;
+        color: var(--ink);
+        border-color: var(--border);
+      }
+
+      .account-linking-modal-btn-secondary:hover {
+        border-color: var(--navy);
+        background: var(--canvas);
+        transform: translateY(-1px);
+      }
+
+      .account-linking-modal-btn:active {
+        transform: translateY(0);
+      }
+
+      .account-linking-modal-loading {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        margin-top: 1rem;
+        font-size: 0.8125rem;
+        color: var(--muted);
+      }
+
+      .account-linking-modal-loading.active {
+        display: flex;
+      }
+
+      .account-linking-modal-spinner {
+        width: 16px;
+        height: 16px;
+        border: 2px solid var(--border);
+        border-top-color: var(--navy);
+        border-radius: 50%;
+        animation: spin 0.6s linear infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* ==========================================================================
          Message Alerts
          ========================================================================== */
 
@@ -1198,6 +1336,8 @@
               >
                 <div class="grid grid-cols-2 gap-3">
                   <button
+                    id="googleLoginBtn"
+                    type="button"
                     class="w-full px-6 py-3.5 bg-transparent text-ink border border-border text-xs font-semibold uppercase tracking-[0.15em] transition-all duration-300 hover:border-navy hover:bg-canvas hover:-translate-y-0.5 active:translate-y-0 min-h-[44px]"
                   >
                     <span class="flex items-center justify-center gap-2">
@@ -1224,6 +1364,8 @@
                     </span>
                   </button>
                   <button
+                    id="facebookLoginBtn"
+                    type="button"
                     class="w-full px-6 py-3.5 bg-transparent text-ink border border-border text-xs font-semibold uppercase tracking-[0.15em] transition-all duration-300 hover:border-navy hover:bg-canvas hover:-translate-y-0.5 active:translate-y-0 min-h-[44px]"
                   >
                     <span class="flex items-center justify-center gap-2">
@@ -1411,6 +1553,8 @@
               >
                 <div class="grid grid-cols-2 gap-3">
                   <button
+                    id="googleRegisterBtn"
+                    type="button"
                     class="w-full px-6 py-3.5 bg-transparent text-ink border border-border text-xs font-semibold uppercase tracking-[0.15em] transition-all duration-300 hover:border-navy hover:bg-canvas hover:-translate-y-0.5 active:translate-y-0 min-h-[44px]"
                   >
                     <span class="flex items-center justify-center gap-2">
@@ -1437,6 +1581,8 @@
                     </span>
                   </button>
                   <button
+                    id="facebookRegisterBtn"
+                    type="button"
                     class="w-full px-6 py-3.5 bg-transparent text-ink border border-border text-xs font-semibold uppercase tracking-[0.15em] transition-all duration-300 hover:border-navy hover:bg-canvas hover:-translate-y-0.5 active:translate-y-0 min-h-[44px]"
                   >
                     <span class="flex items-center justify-center gap-2">
@@ -1832,6 +1978,40 @@
       </div>
     </div>
 
+    <!-- Account Linking Modal -->
+    <div id="accountLinkingModal" class="account-linking-modal">
+      <div class="account-linking-modal-content">
+        <div class="account-linking-modal-header">
+          <h3 class="account-linking-modal-title">Link Your Account</h3>
+          <p class="account-linking-modal-description">
+            An account with the email
+            <span id="linkingEmail" class="account-linking-modal-email"></span>
+            already exists. Would you like to link your
+            <span id="linkingProvider" class="account-linking-modal-email"></span>
+            account to your existing account?
+          </p>
+        </div>
+        <div class="account-linking-modal-actions">
+          <button
+            id="linkAccountBtn"
+            class="account-linking-modal-btn account-linking-modal-btn-primary"
+          >
+            Link Account
+          </button>
+          <button
+            id="cancelLinkBtn"
+            class="account-linking-modal-btn account-linking-modal-btn-secondary"
+          >
+            Cancel
+          </button>
+        </div>
+        <div id="linkingLoading" class="account-linking-modal-loading">
+          <div class="account-linking-modal-spinner"></div>
+          <span>Linking account...</span>
+        </div>
+      </div>
+    </div>
+
     <!--
       Authentication Page Script
       Handles form switching, validation, API interactions, and UI state management
@@ -2055,6 +2235,24 @@
             const storage = rememberMe ? localStorage : sessionStorage;
             storage.setItem("token", data.token);
             storage.setItem("user", JSON.stringify(data.user));
+
+            // Check if there's a pending account link
+            const pendingLink = sessionStorage.getItem("pendingAccountLink");
+            if (pendingLink) {
+              // Clear the pending link flag
+              sessionStorage.removeItem("pendingAccountLink");
+              
+              // Show message about linking
+              loginSuccess.querySelector("span").textContent =
+                "Login successful! Please click the " +
+                (pendingLink === "google" ? "Google" : "Facebook") +
+                " button to link your account.";
+              loginSuccess.classList.remove("hidden");
+              
+              // Don't redirect - let user click OAuth button
+              loginFormElement.reset();
+              return;
+            }
 
             // Show success message
             loginSuccess.querySelector("span").textContent =
@@ -2405,11 +2603,267 @@
         }, 50);
       }
 
+      // ==========================================================================
+      // OAuth Button Handlers
+      // ==========================================================================
+
+      const googleLoginBtn = document.getElementById("googleLoginBtn");
+      const facebookLoginBtn = document.getElementById("facebookLoginBtn");
+      const googleRegisterBtn = document.getElementById("googleRegisterBtn");
+      const facebookRegisterBtn = document.getElementById("facebookRegisterBtn");
+
+      /**
+       * Gets user's timezone in GMT format
+       * @returns {string} Timezone in GMT format (e.g., "GMT+8")
+       */
+      function getUserTimezone() {
+        try {
+          // Calculate GMT offset from browser's timezone
+          const now = new Date();
+          // getTimezoneOffset returns offset in minutes, negative means ahead of UTC
+          // So GMT+8 (Singapore) would be -480 minutes
+          const offsetMinutes = now.getTimezoneOffset();
+          // Convert to hours (note: offset is reversed, so we negate it)
+          const offsetHours = -offsetMinutes / 60;
+          const sign = offsetHours >= 0 ? '+' : '-';
+          const hours = Math.abs(offsetHours);
+          
+          return `GMT${sign}${Math.floor(hours)}`;
+        } catch (error) {
+          console.error("Error detecting timezone:", error);
+          return "GMT+8"; // Default to Singapore
+        }
+      }
+
+      /**
+       * Handles OAuth button clicks
+       * Checks if there's a pending account link and includes it in the URL
+       * Stores user timezone in cookie for OAuth callback
+       */
+      function handleOAuthClick(provider) {
+        // Store timezone in cookie for OAuth callback
+        const timezone = getUserTimezone();
+        document.cookie = `user_timezone=${timezone}; path=/; max-age=600; SameSite=Lax`; // 10 minutes
+        
+        const pendingLink = sessionStorage.getItem("pendingAccountLink");
+        if (pendingLink === provider) {
+          // Include link parameter to indicate this is for account linking
+          window.location.href = `/auth/${provider}?link=true`;
+        } else {
+          window.location.href = `/auth/${provider}`;
+        }
+      }
+
+      if (googleLoginBtn) {
+        googleLoginBtn.addEventListener("click", () => {
+          handleOAuthClick("google");
+        });
+      }
+
+      if (facebookLoginBtn) {
+        facebookLoginBtn.addEventListener("click", () => {
+          handleOAuthClick("facebook");
+        });
+      }
+
+      if (googleRegisterBtn) {
+        googleRegisterBtn.addEventListener("click", () => {
+          handleOAuthClick("google");
+        });
+      }
+
+      if (facebookRegisterBtn) {
+        facebookRegisterBtn.addEventListener("click", () => {
+          handleOAuthClick("facebook");
+        });
+      }
+
+      // ==========================================================================
+      // Account Linking Modal
+      // ==========================================================================
+
+      const accountLinkingModal = document.getElementById("accountLinkingModal");
+      const linkingEmail = document.getElementById("linkingEmail");
+      const linkingProvider = document.getElementById("linkingProvider");
+      const linkAccountBtn = document.getElementById("linkAccountBtn");
+      const cancelLinkBtn = document.getElementById("cancelLinkBtn");
+      const linkingLoading = document.getElementById("linkingLoading");
+
+      let pendingLinkingData = null;
+
+      /**
+       * Shows the account linking modal
+       */
+      function showAccountLinkingModal(email, provider) {
+        if (!accountLinkingModal || !linkingEmail || !linkingProvider) return;
+
+        const providerName =
+          provider === "google" ? "Google" : provider === "facebook" ? "Facebook" : provider;
+
+        linkingEmail.textContent = email;
+        linkingProvider.textContent = providerName;
+
+        // Store linking data for later use
+        pendingLinkingData = { email, provider };
+
+        // Show modal
+        accountLinkingModal.classList.add("active");
+
+        // Clear URL parameters to clean up the URL
+        const url = new URL(window.location);
+        url.searchParams.delete("error");
+        url.searchParams.delete("linkingRequired");
+        url.searchParams.delete("provider");
+        url.searchParams.delete("email");
+        window.history.replaceState({}, "", url);
+      }
+
+      /**
+       * Hides the account linking modal
+       */
+      function hideAccountLinkingModal() {
+        if (accountLinkingModal) {
+          accountLinkingModal.classList.remove("active");
+          pendingLinkingData = null;
+        }
+        if (linkingLoading) {
+          linkingLoading.classList.remove("active");
+        }
+      }
+
+      /**
+       * Handles account linking when user confirms
+       * User needs to log in first, then re-initiate OAuth to link
+       */
+      async function handleAccountLinking() {
+        if (!pendingLinkingData) return;
+
+        const { provider } = pendingLinkingData;
+
+        // Check if user is logged in
+        const token =
+          localStorage.getItem("token") || sessionStorage.getItem("token");
+
+        if (!token) {
+          // User needs to log in first
+          hideAccountLinkingModal();
+          
+          // Show message in login form
+          const loginError = document.getElementById("loginError");
+          if (loginError) {
+            loginError.querySelector("span").textContent =
+              "Please log in with your email and password first, then click the " +
+              (provider === "google" ? "Google" : "Facebook") +
+              " button again to link your account.";
+            loginError.classList.remove("hidden");
+          }
+          
+          // Switch to login form
+          if (typeof switchToLogin === "function") {
+            switchToLogin();
+          }
+          
+          // Store linking intent for after login
+          sessionStorage.setItem("pendingAccountLink", provider);
+          
+          return;
+        }
+
+        // User is logged in - re-initiate OAuth for linking
+        // The backend will detect they're logged in and link the account
+        hideAccountLinkingModal();
+        
+        // Store linking intent
+        sessionStorage.setItem("pendingAccountLink", provider);
+        
+        // Redirect to OAuth provider
+        window.location.href = `/auth/${provider}?link=true`;
+      }
+
+      // Event listeners for account linking modal
+      if (linkAccountBtn) {
+        linkAccountBtn.addEventListener("click", handleAccountLinking);
+      }
+
+      if (cancelLinkBtn) {
+        cancelLinkBtn.addEventListener("click", hideAccountLinkingModal);
+      }
+
+      // Close modal when clicking outside
+      if (accountLinkingModal) {
+        accountLinkingModal.addEventListener("click", (e) => {
+          if (e.target === accountLinkingModal) {
+            hideAccountLinkingModal();
+          }
+        });
+      }
+
+      // ==========================================================================
+      // URL Parameter Handling
+      // ==========================================================================
+
+      /**
+       * Checks URL parameters for errors and account linking requirements
+       */
+      function checkURLParameters() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const error = urlParams.get("error");
+        const linkingRequired = urlParams.get("linkingRequired");
+        const provider = urlParams.get("provider");
+        const email = urlParams.get("email");
+
+        // Handle account linking requirement
+        if (linkingRequired === "true" && provider && email) {
+          showAccountLinkingModal(email, provider);
+          return;
+        }
+
+        // Handle error messages
+        if (error) {
+          const decodedError = decodeURIComponent(error);
+          
+          // Show error in appropriate form
+          const loginError = document.getElementById("loginError");
+          const registerError = document.getElementById("registerError");
+
+          // Determine which form to show error in
+          // If it's an account linking error, show in login form
+          if (decodedError.includes("link") || decodedError.includes("already exists")) {
+            if (loginError) {
+              loginError.querySelector("span").textContent = decodedError;
+              loginError.classList.remove("hidden");
+            }
+            // Switch to login form
+            if (typeof switchToLogin === "function") {
+              switchToLogin();
+            }
+          } else {
+            // Show in active form
+            const activeForm = document.querySelector(".form-wrapper.active");
+            if (activeForm === loginForm && loginError) {
+              loginError.querySelector("span").textContent = decodedError;
+              loginError.classList.remove("hidden");
+            } else if (activeForm === registerForm && registerError) {
+              registerError.querySelector("span").textContent = decodedError;
+              registerError.classList.remove("hidden");
+            }
+          }
+
+          // Clean up URL
+          const url = new URL(window.location);
+          url.searchParams.delete("error");
+          window.history.replaceState({}, "", url);
+        }
+      }
+
       document.addEventListener("DOMContentLoaded", () => {
         // ============================================================================
         // AUTH REDIRECT - Server-side handles authentication redirects
         // ============================================================================
         // Note: Server-side middleware handles checking if user is already authenticated
+
+        // Check URL parameters first (for OAuth callbacks and errors)
+        checkURLParameters();
 
         // Set initial container height
         updateContainerHeight();
