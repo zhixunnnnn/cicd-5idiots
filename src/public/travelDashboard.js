@@ -1,5 +1,61 @@
 const apiUrl = '.';
 
+// Chart instances (created on DOMContentLoaded)
+let stepsChart = null;
+let categoryChart = null;
+
+// keep a copy of the last full category data so checkboxes can filter the chart
+let categoryDataFull = [];
+
+function initCharts() {
+  // create empty charts if canvas exists
+  const stepsCtx = document.getElementById('stepsChart')?.getContext('2d');
+  if (stepsCtx && !stepsChart && window.Chart) {
+    stepsChart = new Chart(stepsCtx, {
+      type: 'line',
+      data: { labels: [], datasets: [{ label: 'Steps', data: [], borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.12)', fill: true }] },
+      options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { color: '#cbd5e1' } }, y: { ticks: { color: '#cbd5e1' } } } },
+    });
+  }
+
+  const catCtx = document.getElementById('categoryChart')?.getContext('2d');
+  if (catCtx && !categoryChart && window.Chart) {
+    categoryChart = new Chart(catCtx, {
+      type: 'doughnut',
+      data: { labels: [], datasets: [{ label: 'Spending', data: [], backgroundColor: [] }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#cbd5e1' } } } },
+    });
+  }
+}
+
+function updateCharts(data) {
+  // Steps chart (line)
+  if (stepsChart && Array.isArray(data.steps)) {
+    const labels = data.steps.map((s) => s.day);
+    const values = data.steps.map((s) => Number(s.steps) || 0);
+    stepsChart.data.labels = labels;
+    stepsChart.data.datasets[0].data = values;
+    stepsChart.update();
+  }
+
+  // Category chart (doughnut) - show actual spending per category
+  if (categoryChart && Array.isArray(data.categoryCosts)) {
+    const labels = data.categoryCosts.map((c) => c.category);
+    const values = data.categoryCosts.map((c) => Number(c.actual) || 0);
+    // store a full copy for filtering
+    categoryDataFull = data.categoryCosts.map((c, i) => ({
+      category: c.category,
+      value: Number(c.actual) || 0,
+      color: `hsl(${(i * 47) % 360} 80% 60% / 0.9)`,
+    }));
+    const palette = categoryDataFull.map((c) => c.color);
+    categoryChart.data.labels = labels;
+    categoryChart.data.datasets[0].data = values;
+    categoryChart.data.datasets[0].backgroundColor = palette;
+    categoryChart.update();
+  }
+}
+
 function getTripNameFromQuery() {
   const params = new URLSearchParams(window.location.search);
   return params.get('tripName') || '';
@@ -39,7 +95,7 @@ function renderCategoryTable(categories) {
   if (!categories || !categories.length) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="3" class="text-center text-secondary">No data</td>
+        <td colspan="4" class="text-center text-secondary">No data</td>
       </tr>`;
     return;
   }
@@ -48,12 +104,27 @@ function renderCategoryTable(categories) {
   categories.forEach((category) => {
     const row = document.createElement('tr');
     row.innerHTML = `
+      <td><input type="checkbox" class="cat-checkbox" data-category="${category.category}" checked></td>
       <td class="text-capitalize">${category.category}</td>
       <td>${formatCurrency(category.actual)}</td>
       <td>${formatCurrency(category.allocated)}</td>
     `;
     tbody.appendChild(row);
+    // wire checkbox to update chart filter
+    const checkbox = row.querySelector('.cat-checkbox');
+    if (checkbox) {
+      checkbox.addEventListener('change', () => {
+        updateCategoryChartSelection();
+        // when any checkbox toggled, ensure selectAll checkbox updates
+        const all = Array.from(document.querySelectorAll('.cat-checkbox'));
+        const selectAll = document.getElementById('categorySelectAll');
+        if (selectAll) selectAll.checked = all.every((c) => c.checked);
+      });
+    }
   });
+  // ensure selectAll reflects current state (all checked by default)
+  const selectAll = document.getElementById('categorySelectAll');
+  if (selectAll) selectAll.checked = true;
 }
 
 function renderList(listId, items, emptyText, formatter) {
@@ -92,6 +163,17 @@ function renderBadges(containerId, values) {
   });
 }
 
+// Filter categoryChart to only show checked categories
+function updateCategoryChartSelection() {
+  if (!categoryChart || !categoryDataFull || !categoryDataFull.length) return;
+  const checked = Array.from(document.querySelectorAll('.cat-checkbox')).filter((cb) => cb.checked).map((cb) => cb.getAttribute('data-category'));
+  const filtered = categoryDataFull.filter((c) => checked.includes(c.category));
+  categoryChart.data.labels = filtered.map((c) => c.category);
+  categoryChart.data.datasets[0].data = filtered.map((c) => c.value);
+  categoryChart.data.datasets[0].backgroundColor = filtered.map((c) => c.color);
+  categoryChart.update();
+}
+
 function renderWeather(weather) {
   const currentEl = document.getElementById('weatherCurrent');
   const outlookEl = document.getElementById('weatherOutlook');
@@ -115,18 +197,6 @@ function renderWeather(weather) {
       )
       .join('');
   }
-}
-
-function renderTripScore(score) {
-  if (!score) {
-    setText('tripScoreValue', '—');
-    setText('tripScoreTier', 'No score.');
-    renderBadges('tripScoreDrivers', []);
-    return;
-  }
-  setText('tripScoreValue', score.value != null ? score.value : '—');
-  setText('tripScoreTier', score.tier ? `${score.tier} tier` : '—');
-  renderBadges('tripScoreDrivers', score.drivers || []);
 }
 
 function handleDashboardResponse(data) {
@@ -182,14 +252,20 @@ function handleDashboardResponse(data) {
     (stat) => `<span>${stat}</span>`
   );
 
-  renderTripScore(data.tripScore);
-
   renderList(
     'attractionsList',
     data.attractions,
     'No recommendations yet.',
     (attraction) => `<strong>${attraction.name}</strong><br /><small>${attraction.reason}</small>`
   );
+
+  // update charts with the received data
+  try {
+    updateCharts(data);
+  } catch (err) {
+    // non-fatal: chart updates should not block the dashboard
+    console.warn('Chart update failed', err);
+  }
 }
 
 function loadDashboard(tripName) {
@@ -217,6 +293,17 @@ function loadDashboard(tripName) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+
+  initCharts();
+  // wire up select-all checkbox for category filters
+  const selectAll = document.getElementById('categorySelectAll');
+  if (selectAll) {
+    selectAll.addEventListener('change', (e) => {
+      const all = Array.from(document.querySelectorAll('.cat-checkbox'));
+      all.forEach((cb) => { cb.checked = e.target.checked; });
+      updateCategoryChartSelection();
+    });
+  }
   const tripForm = document.getElementById('tripForm');
   const tripNameInput = document.getElementById('tripNameInput');
   const initialTripName = getTripNameFromQuery();

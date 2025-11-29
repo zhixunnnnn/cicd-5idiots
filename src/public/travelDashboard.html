@@ -292,6 +292,7 @@
                 <table class="table table-sm table-dark table-striped align-middle mb-0">
                   <thead>
                     <tr>
+                      <th style="width:40px"><input type="checkbox" id="categorySelectAll" checked /></th>
                       <th>Category</th>
                       <th>Actual</th>
                       <th>Allocated</th>
@@ -299,10 +300,13 @@
                   </thead>
                   <tbody id="categoryTableBody">
                     <tr>
-                      <td colspan="3" class="text-center text-secondary">No data</td>
+                      <td colspan="4" class="text-center text-secondary">No data</td>
                     </tr>
                   </tbody>
                 </table>
+              </div>
+              <div class="mt-3">
+                <canvas id="categoryChart" height="120"></canvas>
               </div>
             </div>
           </div>
@@ -311,6 +315,9 @@
           <div class="card glass-card h-100">
             <div class="card-body">
               <h5 class="card-title">Daily Steps</h5>
+              <div class="mb-3">
+                <canvas id="stepsChart" height="120"></canvas>
+              </div>
               <ul class="list-group list-group-flush" id="stepsList">
                 <li class="list-group-item text-secondary">No steps tracked.</li>
               </ul>
@@ -380,21 +387,6 @@
         <div class="col-lg-6">
           <div class="card glass-card h-100">
             <div class="card-body">
-              <h5 class="card-title">Trip Score</h5>
-              <div class="d-flex align-items-center gap-3">
-                <span class="display-4 fw-bold" id="tripScoreValue">—</span>
-                <div>
-                  <p class="mb-1 fs-5" id="tripScoreTier">No score.</p>
-                  <p class="small text-secondary mb-1">Drivers</p>
-                  <div class="d-flex flex-wrap gap-2" id="tripScoreDrivers"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="col-lg-6">
-          <div class="card glass-card h-100">
-            <div class="card-body">
               <h5 class="card-title">Top Attractions</h5>
               <ul class="list-group list-group-flush" id="attractionsList">
                 <li class="list-group-item text-secondary">No recommendations yet.</li>
@@ -410,6 +402,7 @@
       integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
       crossorigin="anonymous"
     ></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="./travelDashboard.js"></script>
   </body>
 </html>

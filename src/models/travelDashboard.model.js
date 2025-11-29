@@ -70,10 +70,6 @@ function sumExpenses(expenses = []) {
   return expenses.reduce((total, expense) => total + Number(expense.amount || 0), 0);
 }
 
-function hoursFromMinutes(minutes) {
-  return Math.round((minutes / 60) * 10) / 10;
-}
-
 module.exports.getTravelDashboard = async function getTravelDashboard(tripName) {
   const trip = await prisma.trip.findFirst({
     where: { tripName },
@@ -111,8 +107,8 @@ module.exports.getTravelDashboard = async function getTravelDashboard(tripName) 
   const stepsEvents = trip.analyticsEvents.filter((event) => event.eventType === 'daily_steps');
   const stepSeries = stepsEvents
     .map((event) => ({
-      day: event.eventData.label || event.eventData.day || event.eventData.date,
-      steps: event.eventData.steps || 0,
+      day: event.eventData?.label || event.eventData?.day || event.eventData?.date || 'Unknown',
+      steps: event.eventData?.steps || 0,
     }))
     .filter((entry) => entry.steps);
 
@@ -125,13 +121,7 @@ module.exports.getTravelDashboard = async function getTravelDashboard(tripName) 
     (event) => event.eventType === 'weather_snapshot'
   );
 
-  const tripScoreEvent = trip.analyticsEvents.find((event) => event.eventType === 'trip_score');
-
   const totalCost = sumExpenses(trip.expenses);
-  const travelMinutes = trip.transports.reduce(
-    (total, transport) => total + Number(transport.durationMinutes || 0),
-    0
-  );
 
   const categoryCosts = trip.budgetCategories.map((category) => ({
     category: category.categoryName,
@@ -162,7 +152,6 @@ module.exports.getTravelDashboard = async function getTravelDashboard(tripName) 
     },
     totals: {
       totalCost,
-      hoursTraveling: hoursFromMinutes(travelMinutes),
       distanceKm,
     },
     steps: stepSeries,
@@ -176,7 +165,6 @@ module.exports.getTravelDashboard = async function getTravelDashboard(tripName) 
       detail: notification.message,
     })),
     insights,
-    tripScore: tripScoreEvent?.eventData || null,
     funStats: buildFunStats({ distanceKm, stepsSeries: stepSeries, transports: trip.transports }),
   };
 };
