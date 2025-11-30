@@ -1052,13 +1052,13 @@ function renderFlightCards() {
               <div class="flex-1" style="flex: 1 1 0%; min-width: 0; max-width: calc(50% - 3rem);">
                 <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-1" style="color: #6d7177; margin-bottom: 0.25rem;">Departure</p>
                 ${
-                  flight.actualDeparture && flight.departureDelay && flight.departureDelay > 0
+                  flight.departureDelay && flight.departureDelay > 0
                     ? `
                     <p class="font-mono text-sm text-muted mb-1" style="font-size: 0.875rem; text-decoration: line-through; opacity: 0.6;">
                       ${formatTimeForDisplay(flight.scheduledDeparture)}
                     </p>
                     <p class="font-mono text-base font-semibold" style="font-size: 1rem; font-weight: 600; color: ${departureDelayColor};">
-                      ${formatTimeForDisplay(flight.actualDeparture)}
+                      ${formatTimeForDisplay(flight.actualDeparture || flight.estimatedDeparture || flight.scheduledDeparture)}
                     </p>
                     <p class="text-xs mt-0.5" style="margin-top: 0.125rem; font-size: 0.75rem; color: ${departureDelayColor};">${departureDelayText}</p>
                     `
@@ -1077,13 +1077,13 @@ function renderFlightCards() {
               <div class="flex-1 text-right" style="flex: 1 1 0%; min-width: 0; max-width: calc(50% - 3rem);">
                 <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-1" style="color: #6d7177; margin-bottom: 0.25rem;">Arrival</p>
                 ${
-                  (flight.estimatedArrival || flight.actualArrival) && flight.arrivalDelay && flight.arrivalDelay > 0
+                  flight.arrivalDelay && flight.arrivalDelay > 0
                     ? `
                     <p class="font-mono text-sm text-muted mb-1" style="font-size: 0.875rem; text-decoration: line-through; opacity: 0.6;">
                       ${formatTimeForDisplay(flight.scheduledArrival)}
                     </p>
                     <p class="font-mono text-base font-semibold" style="font-size: 1rem; font-weight: 600; color: ${arrivalDelayColor};">
-                      ${formatTimeForDisplay(flight.estimatedArrival || flight.actualArrival)}
+                      ${formatTimeForDisplay(flight.actualArrival || flight.estimatedArrival || flight.scheduledArrival)}
                     </p>
                     <p class="text-xs mt-0.5" style="margin-top: 0.125rem; font-size: 0.75rem; color: ${arrivalDelayColor};">${arrivalDelayText}</p>
                     `
@@ -1137,12 +1137,18 @@ function renderFlightCards() {
             `
                 : ""
             }
+            ${
+              flight.statusDetail
+                ? `
             <div>
               <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-1.5" style="color: #6d7177; margin-bottom: 0.375rem;">Status</p>
               <p class="text-base font-semibold" style="font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; color: ${departureDelayColor};">${escapeHtml(
-      flight.statusDetail
-    )}</p>
+                  flight.statusDetail
+                )}</p>
             </div>
+            `
+                : ""
+            }
             ${
               flight.landingDetail
                 ? `
@@ -1400,11 +1406,11 @@ function openFlightDetailsModal(flightId) {
                 flight.scheduledDeparture || flight.departureTime
               )}</p>
               ${
-                flight.departureDelay > 0
+                flight.departureDelay && flight.departureDelay > 0
                   ? `
-              <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-1 mt-3" style="margin-top: 0.75rem; color: #6d7177; margin-bottom: 0.25rem;">Actual</p>
-              <p class="font-mono text-base font-semibold" style="font-size: 1rem; font-weight: 600; color: ${departureDelayColor};">${escapeHtml(
-                      flight.actualDeparture || flight.departureTime
+              <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-1 mt-3" style="margin-top: 0.75rem; color: #6d7177; margin-bottom: 0.25rem;">${flight.actualDeparture ? 'Actual' : 'Estimated'}</p>
+              <p class="font-mono text-base font-semibold" style="font-size: 1rem; font-weight: 600; color: ${departureDelayColor};">${formatTimeForDisplay(
+                      flight.actualDeparture || flight.estimatedDeparture || flight.scheduledDeparture
                     )}</p>
               <p class="text-xs mt-0.5" style="margin-top: 0.125rem; font-size: 0.75rem; color: ${departureDelayColor};">${getDelayText(
                       flight.departureDelay
@@ -1424,11 +1430,11 @@ function openFlightDetailsModal(flightId) {
                 flight.scheduledArrival || flight.arrivalTime
               )}</p>
               ${
-                flight.arrivalDelay > 0
+                flight.arrivalDelay && flight.arrivalDelay > 0
                   ? `
-              <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-1 mt-3" style="margin-top: 0.75rem; color: #6d7177; margin-bottom: 0.25rem;">Estimated</p>
-              <p class="font-mono text-base font-semibold" style="font-size: 1rem; font-weight: 600; color: ${arrivalDelayColor};">${escapeHtml(
-                      flight.estimatedArrival || flight.arrivalTime
+              <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-1 mt-3" style="margin-top: 0.75rem; color: #6d7177; margin-bottom: 0.25rem;">${flight.actualArrival ? 'Actual' : 'Estimated'}</p>
+              <p class="font-mono text-base font-semibold" style="font-size: 1rem; font-weight: 600; color: ${arrivalDelayColor};">${formatTimeForDisplay(
+                      flight.actualArrival || flight.estimatedArrival || flight.scheduledArrival
                     )}</p>
               <p class="text-xs mt-0.5" style="margin-top: 0.125rem; font-size: 0.75rem; color: ${arrivalDelayColor};">${getDelayText(
                       flight.arrivalDelay
@@ -1448,12 +1454,18 @@ function openFlightDetailsModal(flightId) {
               flight.gate
             )}</p>
           </div>
+          ${
+            flight.statusDetail
+              ? `
           <div>
             <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Status</p>
             <p class="text-xl font-semibold" style="color: ${departureDelayColor};">${escapeHtml(
-    flight.statusDetail
-  )}</p>
+                flight.statusDetail
+              )}</p>
           </div>
+          `
+              : ""
+          }
           ${
             flight.landingDetail
               ? `
@@ -1973,6 +1985,24 @@ async function searchFlights() {
   const date = dateInput.value || selectedDate;
   const errorDiv = document.getElementById("flightSearchError");
   const loadingDiv = document.getElementById("flightSearchLoading");
+  
+  // Validate date is within free plan limit (1 day ahead)
+  if (date) {
+    const selectedDateObj = new Date(date);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(23, 59, 59, 999);
+    
+    selectedDateObj.setHours(0, 0, 0, 0);
+    
+    if (selectedDateObj > tomorrow) {
+      errorDiv.textContent = "Free plan limitation: Flight searches are limited to dates up to 1 day ahead. Please select today or tomorrow.";
+      errorDiv.classList.remove("hidden");
+      return;
+    }
+  }
   const resultsDiv = document.getElementById("flightSearchResults");
 
   // Hide error, show loading
@@ -2247,6 +2277,14 @@ function initializeCustomDatePicker() {
   const nextMonthBtn = document.getElementById("datePickerNextMonth");
   const todayBtn = document.getElementById("flightDateToday");
   const tomorrowBtn = document.getElementById("flightDateTomorrow");
+  const datePickerButtons = document.getElementById("datePickerButtons");
+
+  // Force apply button container padding via JavaScript to ensure it's applied
+  if (datePickerButtons) {
+    datePickerButtons.style.setProperty('padding', '1rem', 'important');
+    datePickerButtons.style.setProperty('box-sizing', 'border-box', 'important');
+    datePickerButtons.style.setProperty('margin', '0', 'important');
+  }
 
   if (!dateInput || !datePicker || !datePickerDays || !datePickerMonthYear) {
     console.error("Date picker elements not found:", {
@@ -2263,6 +2301,139 @@ function initializeCustomDatePicker() {
   }
 
   console.log("Date picker initialized successfully");
+  
+  // Fully responsive positioning function - handles all edge cases
+  function positionDatePicker() {
+    if (!dateInput || !datePicker) return;
+    
+    const gap = 8; // 8px gap between input and picker
+    const viewportPadding = 16; // Minimum padding from viewport edges
+    
+    // Get all relevant bounding boxes
+    const inputRect = dateInput.getBoundingClientRect();
+    const pickerRect = datePicker.getBoundingClientRect();
+    
+    // Get picker dimensions (use actual or calculated)
+    const pickerWidth = pickerRect.width || 340;
+    const pickerHeight = parseFloat(datePicker.style.height) || pickerRect.height || 350;
+    
+    // Get viewport dimensions
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    
+    // Find modal content container for reference
+    const modalContent = dateInput.closest('[class*="max-w-2xl"]') || dateInput.closest('.relative');
+    const modalRect = modalContent ? modalContent.getBoundingClientRect() : null;
+    
+    // Calculate preferred position (below input, left-aligned)
+    let preferredTop = inputRect.bottom + gap;
+    let preferredLeft = inputRect.left;
+    
+    // HORIZONTAL POSITIONING - Smart alignment
+    let left = preferredLeft;
+    
+    // Check if it overflows right edge of viewport
+    if (left + pickerWidth > viewportWidth - viewportPadding) {
+      // Try right-aligning to input
+      const rightAligned = inputRect.right - pickerWidth;
+      if (rightAligned >= viewportPadding) {
+        left = rightAligned;
+      } else {
+        // Center it if it doesn't fit
+        left = Math.max(viewportPadding, (viewportWidth - pickerWidth) / 2);
+      }
+    }
+    
+    // Ensure it doesn't overflow left edge
+    if (left < viewportPadding) {
+      left = viewportPadding;
+    }
+    
+    // Ensure it doesn't overflow right edge (final check)
+    if (left + pickerWidth > viewportWidth - viewportPadding) {
+      left = viewportWidth - pickerWidth - viewportPadding;
+    }
+    
+    // VERTICAL POSITIONING - Smart placement
+    let top = preferredTop;
+    
+    // Check if it fits below input
+    const fitsBelow = (top + pickerHeight <= viewportHeight - viewportPadding);
+    
+    if (!fitsBelow) {
+      // Try above input
+      const aboveTop = inputRect.top - pickerHeight - gap;
+      const fitsAbove = (aboveTop >= viewportPadding);
+      
+      if (fitsAbove) {
+        top = aboveTop;
+      } else {
+        // Doesn't fit above or below - find best position
+        const spaceBelow = viewportHeight - inputRect.bottom - viewportPadding;
+        const spaceAbove = inputRect.top - viewportPadding;
+        
+        if (spaceBelow > spaceAbove) {
+          // More space below - position at bottom of viewport
+          top = viewportHeight - pickerHeight - viewportPadding;
+        } else {
+          // More space above - position at top of viewport
+          top = viewportPadding;
+        }
+      }
+    }
+    
+    // Final bounds checking
+    if (top < viewportPadding) {
+      top = viewportPadding;
+    }
+    if (top + pickerHeight > viewportHeight - viewportPadding) {
+      top = viewportHeight - pickerHeight - viewportPadding;
+    }
+    
+    // Convert to fixed positioning (relative to viewport)
+    // We use fixed positioning to ensure it's always visible regardless of scroll
+    datePicker.style.setProperty('position', 'fixed', 'important');
+    datePicker.style.setProperty('top', `${top}px`, 'important');
+    datePicker.style.setProperty('left', `${left}px`, 'important');
+    datePicker.style.setProperty('right', 'auto', 'important');
+    datePicker.style.setProperty('bottom', 'auto', 'important');
+    datePicker.style.setProperty('margin', '0', 'important');
+    datePicker.style.setProperty('transform', 'none', 'important');
+  }
+  
+  // Reposition on window resize with debounce
+  let resizeTimeout;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimeout);
+    resizeTimeout = setTimeout(() => {
+      if (!datePicker.classList.contains('hidden')) {
+        positionDatePicker();
+      }
+    }, 150);
+  });
+  
+  // Reposition on scroll (if picker is open) - use viewport-relative positioning
+  window.addEventListener('scroll', () => {
+    if (!datePicker.classList.contains('hidden')) {
+      // With fixed positioning, we don't need to reposition on scroll
+      // But we'll do it anyway to ensure it stays aligned if input moves
+      requestAnimationFrame(() => {
+        positionDatePicker();
+      });
+    }
+  }, { passive: true });
+  
+  // Reposition when modal content scrolls (if applicable)
+  const modalContent = dateInput.closest('[class*="max-w-2xl"]');
+  if (modalContent) {
+    modalContent.addEventListener('scroll', () => {
+      if (!datePicker.classList.contains('hidden')) {
+        requestAnimationFrame(() => {
+          positionDatePicker();
+        });
+      }
+    }, { passive: true });
+  }
 
   function formatDateForDisplay(date) {
     if (!date) return "Select date";
@@ -2309,14 +2480,37 @@ function initializeCustomDatePicker() {
     datePickerMonthYear.textContent = `${monthNames[currentDatePickerMonth]} ${currentDatePickerYear}`;
 
     datePickerDays.innerHTML = "";
-    // Ensure the container has proper grid display
+    // Ensure grid layout is applied
     datePickerDays.style.display = "grid";
     datePickerDays.style.gridTemplateColumns = "repeat(7, 1fr)";
     datePickerDays.style.gap = "0.25rem";
+    datePickerDays.style.width = "100%";
     console.log(`Rendering ${daysInMonth} days for ${monthNames[currentDatePickerMonth]} ${currentDatePickerYear}`);
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(23, 59, 59, 999);
+    
+    // Disable navigation buttons if they would go beyond free plan limits
+    const currentMonthStart = new Date(currentDatePickerYear, currentDatePickerMonth, 1);
+    const prevMonthStart = new Date(currentDatePickerYear, currentDatePickerMonth - 1, 1);
+    const nextMonthStart = new Date(currentDatePickerYear, currentDatePickerMonth + 1, 1);
+    
+    // Disable prev button if previous month is before today
+    if (prevMonthBtn) {
+      prevMonthBtn.disabled = prevMonthStart < today;
+      prevMonthBtn.style.opacity = prevMonthStart < today ? "0.3" : "1";
+      prevMonthBtn.style.cursor = prevMonthStart < today ? "not-allowed" : "pointer";
+    }
+    
+    // Disable next button if next month is beyond tomorrow
+    if (nextMonthBtn) {
+      nextMonthBtn.disabled = nextMonthStart > tomorrow;
+      nextMonthBtn.style.opacity = nextMonthStart > tomorrow ? "0.3" : "1";
+      nextMonthBtn.style.cursor = nextMonthStart > tomorrow ? "not-allowed" : "pointer";
+    }
 
     for (let i = 0; i < startingDayOfWeek; i++) {
       const emptyDay = document.createElement("div");
@@ -2330,67 +2524,124 @@ function initializeCustomDatePicker() {
       // REMOVE class to avoid CSS conflicts completely
       dayElement.setAttribute("data-day", day);
 
-      // Set text content directly
-      dayElement.textContent = day;
-
       const currentDate = new Date(currentDatePickerYear, currentDatePickerMonth, day);
-      currentDate.setHours(0, 0, 0, 0);
+      currentDate.setHours(12, 0, 0, 0); // Use noon to avoid timezone issues
 
-      const isToday = currentDate.getTime() === today.getTime();
-      const isSelected = selectedDate && currentDate.getTime() === new Date(selectedDate).setHours(0, 0, 0, 0);
+      const todayAtNoon = new Date(today);
+      todayAtNoon.setHours(12, 0, 0, 0);
+      const isToday = currentDate.getTime() === todayAtNoon.getTime();
+      
+      // Check if date is beyond free plan limit (1 day ahead = tomorrow)
+      const tomorrow = new Date(today);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(23, 59, 59, 999);
+      const isBeyondLimit = currentDate > tomorrow;
+      
+      let isSelected = false;
+      if (selectedDate) {
+        const selectedDateObj = new Date(selectedDate);
+        selectedDateObj.setHours(12, 0, 0, 0);
+        isSelected = currentDate.getTime() === selectedDateObj.getTime();
+      }
 
-      // Apply ALL styles inline with !important - no CSS classes
-      dayElement.style.cssText = `
-        color: ${isSelected ? '#fefdf9' : '#060606'} !important;
-        font-size: 14px !important;
-        font-weight: ${isSelected ? '600' : '500'} !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        cursor: pointer !important;
-        padding: 0.5rem !important;
-        border-radius: 4px !important;
-        position: relative !important;
-        user-select: none !important;
-        background-color: ${isSelected ? '#1e3a5f' : 'transparent'} !important;
-        visibility: visible !important;
-        opacity: 1 !important;
-        min-height: 40px !important;
-        width: 40px !important;
-        height: 40px !important;
-        border: ${isToday ? '2px solid #1e3a5f' : '1px solid transparent'} !important;
-        transition: all 0.2s ease !important;
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-        line-height: 1 !important;
-      `;
+      // Set text content directly - ensure it's visible
+      dayElement.textContent = String(day);
+      dayElement.innerHTML = String(day); // Also set innerHTML as backup
+      dayElement.setAttribute('aria-label', isBeyondLimit ? `Date unavailable (free plan limit)` : `Select day ${day}`);
+      
+      // Disable dates beyond tomorrow
+      if (isBeyondLimit) {
+        dayElement.disabled = true;
+        dayElement.style.opacity = "0.3";
+        dayElement.style.cursor = "not-allowed";
+        dayElement.style.pointerEvents = "none";
+      }
+      
+      // Force text to be visible with inline style
+      dayElement.style.setProperty('color', isSelected ? '#fefdf9' : '#060606', 'important');
+      dayElement.style.setProperty('font-size', '0.875rem', 'important');
 
-      // Add hover effect via event listeners since we can't use CSS
-      dayElement.addEventListener("mouseenter", () => {
-        if (!isSelected) {
-          dayElement.style.backgroundColor = "#f5f3ef !important";
-          dayElement.style.transform = "scale(1.05) !important";
-        }
-      });
+      // Use CSS classes with inline style overrides for dynamic values
+      dayElement.className = "date-picker-day";
+      if (isToday) {
+        dayElement.classList.add("today");
+      }
+      if (isSelected) {
+        dayElement.classList.add("selected");
+      }
 
-      dayElement.addEventListener("mouseleave", () => {
-        if (!isSelected) {
-          dayElement.style.backgroundColor = "transparent !important";
-          dayElement.style.transform = "scale(1) !important";
-        }
-      });
+      // Set dynamic inline styles (without !important - CSS classes handle the rest)
+      dayElement.style.color = isSelected ? '#fefdf9' : '#060606';
+      dayElement.style.fontWeight = isSelected ? '600' : '500';
+      dayElement.style.backgroundColor = isSelected ? '#1e3a5f' : 'transparent';
+      dayElement.style.border = isToday ? '2px solid #1e3a5f' : '1px solid transparent';
+      dayElement.style.fontSize = '0.875rem';
+      dayElement.style.lineHeight = '1';
+      dayElement.style.textAlign = 'center';
+      if (isToday && isSelected) {
+        dayElement.style.borderColor = '#fefdf9';
+      }
+      
+      // Force text to be visible
+      dayElement.style.visibility = 'visible';
+      dayElement.style.opacity = '1';
+      dayElement.style.display = 'flex';
 
       dayElement.addEventListener("click", (e) => {
         e.preventDefault();
-        selectedDate = formatDateForInput(currentDate);
+        e.stopPropagation();
+        
+        // Prevent selection of dates beyond free plan limit
+        if (isBeyondLimit) {
+          const errorDiv = document.getElementById("flightSearchError");
+          if (errorDiv) {
+            errorDiv.textContent = "Free plan limitation: Flight searches are limited to dates up to 1 day ahead. Please select today or tomorrow.";
+            errorDiv.classList.remove("hidden");
+          }
+          return;
+        }
+        
+        // Use the exact date values to avoid timezone issues
+        const year = currentDatePickerYear;
+        const month = String(currentDatePickerMonth + 1).padStart(2, '0');
+        const dayStr = String(day).padStart(2, '0');
+        selectedDate = `${year}-${month}-${dayStr}`;
         dateInput.value = selectedDate;
         dateInput.placeholder = formatDateForDisplay(selectedDate);
-        datePicker.classList.add("hidden");
-        renderCalendar();
+        
+        // Clear any error messages
+        const errorDiv = document.getElementById("flightSearchError");
+        if (errorDiv) {
+          errorDiv.classList.add("hidden");
+        }
+        
+        renderCalendar(); // Re-render to show selection
+        // Close picker after brief delay to show selection
+        setTimeout(() => {
+          datePicker.classList.add("hidden");
+        }, 200);
       });
 
       datePickerDays.appendChild(dayElement);
+      
+      // Debug: verify text is set
+      if (day === 1) {
+        console.log('First day element:', {
+          textContent: dayElement.textContent,
+          innerHTML: dayElement.innerHTML,
+          computedStyle: window.getComputedStyle(dayElement).color,
+          display: window.getComputedStyle(dayElement).display,
+          visibility: window.getComputedStyle(dayElement).visibility,
+          opacity: window.getComputedStyle(dayElement).opacity
+        });
+      }
     }
     console.log(`Added ${datePickerDays.children.length} day buttons to datePickerDays`);
+    console.log('Date picker days container:', {
+      children: datePickerDays.children.length,
+      display: window.getComputedStyle(datePickerDays).display,
+      gridTemplateColumns: window.getComputedStyle(datePickerDays).gridTemplateColumns
+    });
 
     const remainingDays = 42 - (startingDayOfWeek + daysInMonth);
     for (let i = 0; i < remainingDays; i++) {
@@ -2399,6 +2650,68 @@ function initializeCustomDatePicker() {
       datePickerDays.appendChild(emptyDay);
     }
 
+    // Calculate number of rows needed
+    const totalCells = startingDayOfWeek + daysInMonth + remainingDays;
+    const numberOfRows = Math.ceil(totalCells / 7);
+    
+    // Calculate responsive height based on rows - more accurate measurements
+    const headerHeight = 100; // Month header (64px) + day labels (36px)
+    const buttonSectionHeight = 68; // Today/Tomorrow buttons section (1rem padding = 16px top + 16px bottom = 32px, button ~36px)
+    const rowHeight = 40.25; // Height per row (40px button + 0.25rem gap = ~4px)
+    const contentPadding = 32; // Top and bottom padding of content (p-4 = 16px * 2)
+    const calculatedHeight = headerHeight + (numberOfRows * rowHeight) + buttonSectionHeight + contentPadding;
+    
+    // Always set transition for smooth height animation
+    const currentHeight = datePicker.style.height ? parseFloat(datePicker.style.height) : null;
+    
+    console.log('Date picker height calculation:', {
+      currentHeight,
+      calculatedHeight,
+      numberOfRows,
+      headerHeight,
+      buttonSectionHeight,
+      rowHeight,
+      contentPadding
+    });
+    
+    if (currentHeight === null) {
+      // First render - set initial height without animation
+      datePicker.style.setProperty('height', `${calculatedHeight}px`, 'important');
+      // Set transition for future changes after a brief delay
+      setTimeout(() => {
+        datePicker.style.setProperty('transition', 'height 0.3s cubic-bezier(0.16, 1, 0.3, 1)', 'important');
+      }, 50);
+    } else if (Math.abs(currentHeight - calculatedHeight) > 1) {
+      // Height is changing - ensure transition is set and animate
+      datePicker.style.setProperty('transition', 'height 0.3s cubic-bezier(0.16, 1, 0.3, 1)', 'important');
+      // Force reflow to ensure transition is applied
+      void datePicker.offsetHeight;
+      // Set new height - browser will animate
+      requestAnimationFrame(() => {
+        datePicker.style.setProperty('height', `${calculatedHeight}px`, 'important');
+      });
+    } else {
+      // Height is the same, just ensure it's set
+      datePicker.style.setProperty('height', `${calculatedHeight}px`, 'important');
+    }
+    
+    // Ensure content is visible after render (unless we're in a month transition)
+    const content = datePicker.querySelector('.date-picker-content');
+    if (content && content.style.opacity !== '0') {
+      content.style.opacity = '1';
+      content.style.transform = 'translateX(0)';
+    }
+    
+    // Reposition after height change to ensure it stays on screen
+    // Use double RAF to ensure height is fully applied
+    if (typeof positionDatePicker === 'function' && !datePicker.classList.contains('hidden')) {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          positionDatePicker();
+        });
+      });
+    }
+    
     if (window.lucide?.createIcons) {
       window.lucide.createIcons();
     }
@@ -2406,48 +2719,128 @@ function initializeCustomDatePicker() {
 
   dateInput.addEventListener("click", (e) => {
     e.stopPropagation();
+    const isHidden = datePicker.classList.contains("hidden");
     datePicker.classList.toggle("hidden");
-  });
-
-  prevMonthBtn.addEventListener("click", () => {
-    currentDatePickerMonth--;
-    if (currentDatePickerMonth < 0) {
-      currentDatePickerMonth = 11;
-      currentDatePickerYear--;
+    
+    if (!isHidden) {
+      // Use double RAF to ensure DOM is fully updated before positioning
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          positionDatePicker();
+        });
+      });
     }
-    renderCalendar();
   });
 
-  nextMonthBtn.addEventListener("click", () => {
-    currentDatePickerMonth++;
-    if (currentDatePickerMonth > 11) {
-      currentDatePickerMonth = 0;
-      currentDatePickerYear++;
+  prevMonthBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    // Fade out animation
+    const content = datePicker.querySelector('.date-picker-content');
+    if (content) {
+      content.style.transition = 'opacity 0.15s cubic-bezier(0.16, 1, 0.3, 1), transform 0.15s cubic-bezier(0.16, 1, 0.3, 1)';
+      content.style.opacity = '0';
+      content.style.transform = 'translateX(10px)';
     }
-    renderCalendar();
+    
+    setTimeout(() => {
+      currentDatePickerMonth--;
+      if (currentDatePickerMonth < 0) {
+        currentDatePickerMonth = 11;
+        currentDatePickerYear--;
+      }
+      renderCalendar();
+      
+      // Fade in animation
+      if (content) {
+        requestAnimationFrame(() => {
+          content.style.transition = 'opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)';
+          content.style.opacity = '1';
+          content.style.transform = 'translateX(0)';
+        });
+      }
+    }, 150);
   });
 
-  todayBtn.addEventListener("click", () => {
+  nextMonthBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    // Check if going forward would go beyond tomorrow (free plan limit)
+    const testDate = new Date(currentDatePickerYear, currentDatePickerMonth + 1, 1);
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(23, 59, 59, 999);
+    if (testDate > tomorrow) {
+      // Can't go forward beyond tomorrow
+      return;
+    }
+    
+    // Fade out animation
+    const content = datePicker.querySelector('.date-picker-content');
+    if (content) {
+      content.style.transition = 'opacity 0.15s cubic-bezier(0.16, 1, 0.3, 1), transform 0.15s cubic-bezier(0.16, 1, 0.3, 1)';
+      content.style.opacity = '0';
+      content.style.transform = 'translateX(-10px)';
+    }
+    
+    setTimeout(() => {
+      currentDatePickerMonth++;
+      if (currentDatePickerMonth > 11) {
+        currentDatePickerMonth = 0;
+        currentDatePickerYear++;
+      }
+      renderCalendar();
+      
+      // Fade in animation
+      if (content) {
+        requestAnimationFrame(() => {
+          content.style.transition = 'opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)';
+          content.style.opacity = '1';
+          content.style.transform = 'translateX(0)';
+        });
+      }
+    }, 150);
+  });
+
+  todayBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
     const today = new Date();
-    selectedDate = formatDateForInput(today);
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    selectedDate = `${year}-${month}-${day}`;
     dateInput.value = selectedDate;
     dateInput.placeholder = formatDateForDisplay(selectedDate);
     currentDatePickerMonth = today.getMonth();
     currentDatePickerYear = today.getFullYear();
-    datePicker.classList.add("hidden");
     renderCalendar();
+    // Close after brief delay to show selection
+    setTimeout(() => {
+      datePicker.classList.add("hidden");
+    }, 300);
   });
 
-  tomorrowBtn.addEventListener("click", () => {
+  tomorrowBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    selectedDate = formatDateForInput(tomorrow);
+    const year = tomorrow.getFullYear();
+    const month = String(tomorrow.getMonth() + 1).padStart(2, '0');
+    const day = String(tomorrow.getDate()).padStart(2, '0');
+    selectedDate = `${year}-${month}-${day}`;
     dateInput.value = selectedDate;
     dateInput.placeholder = formatDateForDisplay(selectedDate);
     currentDatePickerMonth = tomorrow.getMonth();
     currentDatePickerYear = tomorrow.getFullYear();
-    datePicker.classList.add("hidden");
     renderCalendar();
+    // Close after brief delay to show selection
+    setTimeout(() => {
+      datePicker.classList.add("hidden");
+    }, 300);
   });
 
   document.addEventListener("click", (e) => {

@@ -163,33 +163,181 @@
          COMPONENTS - DATE PICKER
          ======================================================================== */
       #flightDatePicker {
-        min-width: 320px;
-        max-width: 340px;
+        position: fixed !important;
+        z-index: 10000 !important;
+        background-color: var(--sheet) !important;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05) !important;
+        border: 2px solid var(--border) !important;
+        border-radius: 0 !important;
+        transition: height 0.3s cubic-bezier(0.16, 1, 0.3, 1), top 0.2s cubic-bezier(0.16, 1, 0.3, 1), left 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        overflow: visible !important;
+        margin: 0 !important;
+        width: 340px !important;
+        max-width: calc(100vw - 2rem) !important;
+        min-width: 280px !important;
+      }
+      
+      @media (max-width: 640px) {
+        #flightDatePicker {
+          width: calc(100vw - 2rem) !important;
+          min-width: calc(100vw - 2rem) !important;
+          max-width: calc(100vw - 2rem) !important;
+        }
+      }
+      
+      @media (max-width: 480px) {
+        #flightDatePicker {
+          width: calc(100vw - 1rem) !important;
+          min-width: calc(100vw - 1rem) !important;
+          max-width: calc(100vw - 1rem) !important;
+        }
+      }
+      
+      @media (min-width: 641px) and (max-width: 768px) {
+        #flightDatePicker {
+          width: 320px !important;
+          min-width: 300px !important;
+          max-width: calc(100vw - 2rem) !important;
+        }
+      }
+      
+      #datePickerButtons {
+        padding: 1rem !important;
+        padding-top: 1rem !important;
+        padding-right: 1rem !important;
+        padding-bottom: 1rem !important;
+        padding-left: 1rem !important;
+        box-sizing: border-box !important;
+        margin: 0 !important;
+      }
+      
+      #datePickerButtons > .flex {
+        gap: 0.5rem !important;
+        width: 100% !important;
+      }
+      
+      #datePickerButtons button {
+        padding: 0.5rem 0.75rem !important;
+        margin: 0 !important;
+      }
+
+      #flightDatePicker .date-picker-content {
+        transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        overflow: visible !important;
+      }
+
+      #flightDatePicker .date-picker-content.fade-out {
+        opacity: 0;
+        transform: translateX(-10px);
+      }
+
+      #flightDatePicker .date-picker-content.fade-in {
+        opacity: 1;
+        transform: translateX(0);
+      }
+
+      #flightDatePicker .grid {
+        display: grid !important;
+        grid-template-columns: repeat(7, 1fr) !important;
+      }
+
+      #datePickerDays {
+        display: grid !important;
+        grid-template-columns: repeat(7, 1fr) !important;
+        gap: 0.25rem !important;
+        width: 100% !important;
+        min-height: 0 !important;
+      }
+
+      #datePickerDays button {
+        width: 100% !important;
+        aspect-ratio: 1 !important;
+        min-width: 0 !important;
+        flex-shrink: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        min-height: 40px !important;
+        height: auto !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
+        background: transparent !important;
+        font-family: inherit !important;
+        font-size: 0.875rem !important;
+        line-height: 1 !important;
+      }
+
+      #datePickerDays .date-picker-day.other-month {
+        aspect-ratio: 1 !important;
+        min-width: 0 !important;
+        width: 100% !important;
+      }
+
+      #datePickerDays button,
+      #datePickerDays .date-picker-day {
+        color: #060606 !important;
+        font-size: 0.875rem !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        text-align: center !important;
+        line-height: 1 !important;
+      }
+
+      #datePickerDays button::before,
+      #datePickerDays .date-picker-day::before {
+        display: none !important;
+      }
+
+      #datePickerDays button::after,
+      #datePickerDays .date-picker-day::after {
+        display: none !important;
       }
 
       .date-picker-day {
-        aspect-ratio: 1;
-        min-height: 40px;
+        aspect-ratio: 1 !important;
+        min-height: 40px !important;
+        width: 100% !important;
+        height: auto !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
-        cursor: pointer;
-        padding: 0.5rem;
+        cursor: pointer !important;
+        padding: 0 !important;
+        margin: 0 !important;
         font-size: 0.875rem !important;
         font-weight: 500 !important;
         color: #060606 !important;
-        border-radius: 4px;
-        position: relative;
-        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-        user-select: none;
-        background-color: transparent;
+        border-radius: 4px !important;
+        border: 1px solid transparent !important;
+        position: relative !important;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        user-select: none !important;
+        background-color: transparent !important;
         visibility: visible !important;
         opacity: 1 !important;
+        box-sizing: border-box !important;
+        line-height: 1 !important;
+        text-align: center !important;
+        overflow: visible !important;
+        flex-shrink: 0 !important;
       }
 
-      .date-picker-day:not(.other-month):hover {
-        background-color: #f5f3ef;
+      .date-picker-day button {
+        all: unset;
+        width: 100%;
+        height: 100%;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        font-size: 0.875rem !important;
+        color: inherit !important;
+      }
+
+      .date-picker-day:not(.other-month):not(.selected):hover {
+        background-color: #f5f3ef !important;
         transform: scale(1.05);
+        transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
       }
 
       .date-picker-day.selected {
@@ -199,17 +347,23 @@
       }
 
       .date-picker-day.selected:hover {
-        background-color: #1e3a5f !important;
-        opacity: 0.9;
+        background-color: #2d4f7c !important;
+        transform: scale(1.02);
+        transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .date-picker-day.today:not(.selected):hover {
+        background-color: #f0f4f8 !important;
+        border-color: #2d4f7c !important;
       }
 
       .date-picker-day.today {
-        border: 2px solid #1e3a5f;
-        font-weight: 600;
+        border: 2px solid #1e3a5f !important;
+        font-weight: 600 !important;
       }
 
       .date-picker-day.today.selected {
-        border-color: #fefdf9;
+        border-color: #fefdf9 !important;
       }
 
       .date-picker-day.other-month {
@@ -1562,11 +1716,11 @@
     <!-- Flight Search Modal (Step 1: Search by flight number and date) -->
     <div
       id="flightSearchModal"
-      class="fixed inset-0 z-[9998] flex items-center justify-center bg-ink/95 opacity-0 transition-opacity duration-300"
+      class="fixed inset-0 z-[9999] flex items-center justify-center bg-ink/95 opacity-0 transition-opacity duration-300"
       style="pointer-events: none"
     >
       <div
-        class="relative mx-4 w-full max-w-2xl overflow-hidden border-2 border-border bg-sheet shadow-2xl"
+        class="relative mx-4 w-full max-w-2xl overflow-visible border-2 border-border bg-sheet shadow-2xl"
       >
         <div class="border-b border-border bg-sheet px-8 py-6">
           <div class="flex items-center justify-between">
@@ -1596,7 +1750,7 @@
               Flight Date
             </label>
             <div class="flex gap-2">
-              <div class="flex-1 relative">
+              <div class="flex-1 relative" id="flightDateInputContainer">
                 <input
                   type="text"
                   id="flightSearchDate"
@@ -1606,9 +1760,9 @@
                 />
                 <div
                   id="flightDatePicker"
-                  class="absolute top-full left-0 mt-1 z-50 hidden border border-border bg-sheet shadow-lg"
+                  class="hidden border border-border bg-sheet shadow-lg"
                 >
-                  <div class="p-4">
+                  <div class="date-picker-content p-4">
                     <div class="flex items-center justify-between mb-4">
                       <button
                         type="button"
@@ -1629,49 +1783,61 @@
                         <i data-lucide="chevron-right" class="w-4 h-4"></i>
                       </button>
                     </div>
-                    <div class="grid grid-cols-7 gap-1 mb-2">
-                      <div class="text-center text-xs font-semibold text-muted py-1">
+                    <div class="grid grid-cols-7 gap-1 mb-2" style="display: grid; grid-template-columns: repeat(7, 1fr);">
+                      <div class="text-center text-xs font-semibold text-muted py-1" style="display: flex; align-items: center; justify-content: center;">
                         S
                       </div>
-                      <div class="text-center text-xs font-semibold text-muted py-1">
+                      <div class="text-center text-xs font-semibold text-muted py-1" style="display: flex; align-items: center; justify-content: center;">
                         M
                       </div>
-                      <div class="text-center text-xs font-semibold text-muted py-1">
+                      <div class="text-center text-xs font-semibold text-muted py-1" style="display: flex; align-items: center; justify-content: center;">
                         T
                       </div>
-                      <div class="text-center text-xs font-semibold text-muted py-1">
+                      <div class="text-center text-xs font-semibold text-muted py-1" style="display: flex; align-items: center; justify-content: center;">
                         W
                       </div>
-                      <div class="text-center text-xs font-semibold text-muted py-1">
+                      <div class="text-center text-xs font-semibold text-muted py-1" style="display: flex; align-items: center; justify-content: center;">
                         T
                       </div>
-                      <div class="text-center text-xs font-semibold text-muted py-1">
+                      <div class="text-center text-xs font-semibold text-muted py-1" style="display: flex; align-items: center; justify-content: center;">
                         F
                       </div>
-                      <div class="text-center text-xs font-semibold text-muted py-1">
+                      <div class="text-center text-xs font-semibold text-muted py-1" style="display: flex; align-items: center; justify-content: center;">
                         S
                       </div>
                     </div>
                     <div id="datePickerDays" class="grid grid-cols-7 gap-1"></div>
                   </div>
-                  <div class="border-t border-border p-2 flex gap-2">
-                    <button
-                      type="button"
-                      id="flightDateToday"
-                      class="flex-1 border border-border bg-sheet px-3 py-2 text-sm font-semibold text-ink transition hover:bg-navy hover:text-sheet"
-                    >
-                      Today
-                    </button>
-                    <button
-                      type="button"
-                      id="flightDateTomorrow"
-                      class="flex-1 border border-border bg-sheet px-3 py-2 text-sm font-semibold text-ink transition hover:bg-navy hover:text-sheet"
-                    >
-                      Tomorrow
-                    </button>
+                  <div class="border-t border-border" id="datePickerButtons" style="padding: 1rem !important; box-sizing: border-box !important;">
+                    <div class="flex gap-2" style="gap: 0.5rem !important;">
+                      <button
+                        type="button"
+                        id="flightDateToday"
+                        class="flex-1 border border-border bg-sheet px-3 py-2 text-sm font-semibold text-ink transition hover:bg-navy hover:text-sheet"
+                        style="transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important; padding: 0.5rem 0.75rem !important;"
+                      >
+                        Today
+                      </button>
+                      <button
+                        type="button"
+                        id="flightDateTomorrow"
+                        class="flex-1 border border-border bg-sheet px-3 py-2 text-sm font-semibold text-ink transition hover:bg-navy hover:text-sheet"
+                        style="transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important; padding: 0.5rem 0.75rem !important;"
+                      >
+                        Tomorrow
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+          <div class="rounded-sm border border-amber-200 bg-amber-50 px-4 py-3">
+            <div class="flex items-start gap-2">
+              <i data-lucide="info" class="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0"></i>
+              <p class="text-xs text-amber-800">
+                <span class="font-semibold">Free Plan Limitation:</span> Flight searches are limited to dates up to 1 day ahead. For searches beyond tomorrow, please upgrade to a premium plan.
+              </p>
             </div>
           </div>
           <div id="flightSearchError" class="hidden text-sm text-red-600"></div>
@@ -1694,7 +1860,7 @@
     <!-- Flight Booking Details Modal (Step 2: Enter booking details) -->
     <div
       id="flightBookingModal"
-      class="fixed inset-0 z-[9998] flex items-center justify-center bg-ink/95 opacity-0 transition-opacity duration-300"
+      class="fixed inset-0 z-[9999] flex items-center justify-center bg-ink/95 opacity-0 transition-opacity duration-300"
       style="pointer-events: none"
     >
       <div
