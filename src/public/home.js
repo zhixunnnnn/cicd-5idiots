@@ -532,14 +532,50 @@ const AuthService = {
 // ============================================================================
 
 /**
- * Initializes user profile with real user data from storage
+ * Initializes user profile with real user data from storage or API
  */
-function initializeUserProfile() {
-  // Use AuthService to get current user
-  const user = AuthService.getCurrentUser();
+async function initializeUserProfile() {
+  // Try to get user from storage first
+  let user = AuthService.getCurrentUser();
+  
+  // If no user in storage, fetch from API
+  if (!user) {
+    try {
+      const token = AuthService.getToken();
+      
+      // Build headers - include token if available, otherwise rely on cookies
+      const headers = {
+        "Content-Type": "application/json",
+      };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+      
+      const response = await fetch("/api/user/settings", {
+        headers,
+        credentials: "include", // Always include cookies for OAuth users
+      });
+      
+      if (response.ok) {
+        user = await response.json();
+        // Store user in sessionStorage for future use
+        sessionStorage.setItem("user", JSON.stringify(user));
+      } else if (response.status === 401) {
+        // Unauthorized - redirect to auth
+        console.warn("Unauthorized, redirecting to auth page");
+        window.location.href = "/auth";
+        return;
+      }
+    } catch (error) {
+      console.error("Error fetching user data:", error);
+      // Don't throw - use mock data as fallback
+    }
+  }
+  
   currentUser = user || mockUserData;
 
   const userName = document.getElementById("userName");
+  const heroUserName = document.getElementById("heroUserName");
   const userTimezone = document.getElementById("userTimezone");
   const userAvatar = document.getElementById("userAvatar");
 
@@ -547,10 +583,31 @@ function initializeUserProfile() {
     userName.textContent = currentUser.name;
   }
 
+  if (heroUserName && currentUser.name) {
+    heroUserName.textContent = currentUser.name;
+  }
+
   if (userTimezone) {
     // Get user's timezone from settings or use browser timezone
-    if (currentUser.timezone) {
-      userTimezone.textContent = currentUser.timezone;
+    let timezoneDisplay = currentUser.timezone || "";
+    
+    // Convert IANA timezone format (e.g., "Asia/Singapore") to GMT format
+    if (timezoneDisplay.includes("/") || timezoneDisplay.includes("_")) {
+      // Map common IANA timezones to GMT format
+      const timezoneMap = {
+        "Asia/Singapore": "GMT+8",
+        "America/New_York": "GMT-5",
+        "America/Los_Angeles": "GMT-8",
+        "Europe/London": "GMT+0",
+        "Europe/Paris": "GMT+1",
+        "Asia/Tokyo": "GMT+9",
+        "Australia/Sydney": "GMT+10",
+      };
+      timezoneDisplay = timezoneMap[timezoneDisplay] || "GMT+8";
+    }
+    
+    if (timezoneDisplay) {
+      userTimezone.textContent = timezoneDisplay;
     } else {
       // Use browser's timezone as fallback
       const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -561,17 +618,35 @@ function initializeUserProfile() {
     }
   }
 
-  if (userAvatar && currentUser.name) {
-    // Create initials from user name
-    const nameParts = currentUser.name.trim().split(' ');
-    let initials = '';
-    if (nameParts.length >= 2) {
-      initials = nameParts[0][0] + nameParts[nameParts.length - 1][0];
-    } else if (nameParts.length === 1) {
-      initials = nameParts[0].substring(0, 2);
+  if (userAvatar) {
+    // Ensure avatar is square (not circular)
+    userAvatar.style.borderRadius = "0";
+    
+    // Use profile picture if available (for OAuth users)
+    if (currentUser.profilePictureUrl) {
+      userAvatar.innerHTML = `<img src="${currentUser.profilePictureUrl}" alt="${currentUser.name}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 0;" onerror="this.style.display='none'; this.parentElement.textContent='${getInitials(currentUser.name)}';" />`;
+    } else if (currentUser.name) {
+      // Create initials from user name
+      userAvatar.textContent = getInitials(currentUser.name);
     }
-    userAvatar.textContent = initials.toUpperCase();
   }
+}
+
+/**
+ * Gets user initials from name
+ * @param {string} name - User's full name
+ * @returns {string} Initials (e.g., "John Doe" -> "JD")
+ */
+function getInitials(name) {
+  if (!name) return "";
+  const nameParts = name.trim().split(' ');
+  let initials = '';
+  if (nameParts.length >= 2) {
+    initials = nameParts[0][0] + nameParts[nameParts.length - 1][0];
+  } else if (nameParts.length === 1) {
+    initials = nameParts[0].substring(0, 2);
+  }
+  return initials.toUpperCase();
 }
 
 /**
@@ -1634,9 +1709,9 @@ function initializeFeatureCards() {
 // INITIALIZATION
 // ============================================================================
 
-document.addEventListener("DOMContentLoaded", () => {
-  // Initialize user profile
-  initializeUserProfile();
+document.addEventListener("DOMContentLoaded", async () => {
+  // Initialize user profile (now async)
+  await initializeUserProfile();
 
   // Load data
   loadTrips();

@@ -18,7 +18,7 @@ const path = require("path");
 
 const app = express();
 app.use(express.json());
-app.use(cookieParser()); // Parse cookies from requests
+app.use(cookieParser(process.env.COOKIE_SECRET));
 
 // Handle favicon requests gracefully
 app.get("/favicon.ico", (req, res) => {
