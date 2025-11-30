@@ -3,7 +3,7 @@ const apiUrl = 'http://localhost:3000';
 // Read tripId from URL
 const urlParams = new URLSearchParams(window.location.search);
 const tripId = urlParams.get("tripId");
-
+let token = localStorage.getItem("token");
 window.onload = () => {
   if (!tripId) {
     console.error("Invalid or missing tripId in URL");
@@ -49,23 +49,37 @@ function renderPackingList(items) {
   const tableBody = document.getElementById("itemsTableBody");
   tableBody.innerHTML = "";
 
-  if (!items || items.length === 0) {
+    if (!items || items.length === 0) {
     tableBody.innerHTML = '<tr><td colspan="2">No items in packing list.</td></tr>';
     return;
   }
 
-  items.forEach((item) => {
+  items.forEach(item => {
     const row = document.createElement("tr");
 
     row.innerHTML = `
       <td>${item.id}</td>
-      <td>${item.customName || (item.template ? item.template.name : "Unnamed Item")}</td>
+      <td>${item.customName || (item.template ? item.template.name : "")}</td>
+      <td><button onclick="deleteItem('${item.id}')">Delete</button></td>
     `;
 
     tableBody.appendChild(row);
   });
 }
 
+function deleteItem(itemId) {
+  if (!confirm("Are you sure you want to delete this item?")) return;
+
+  fetch(`${apiUrl}/packingList/${itemId}`, {
+    method: "DELETE",
+    headers: { "Authorization": `Bearer ${token}` }
+  })
+    .then(res => {
+      if (!res.ok) throw new Error("Failed to delete item");
+      fetchPackingList(tripId); // Refresh table after deletion
+    })
+    .catch(err => console.error("Error deleting item:", err));
+}
 
     document.getElementById("addItemButton").onclick = () => {
       const urlParams = new URLSearchParams(window.location.search);

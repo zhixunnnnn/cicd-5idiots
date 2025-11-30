@@ -34,3 +34,22 @@ module.exports.addPackingItem = async function addPackingItem(
     }
   });
 };
+
+module.exports.deletePackingItem = async function deletePackingItem(
+  itemId,
+  userId) {
+  const item = await prisma.packingSelection.findUnique({
+    where: { id: itemId },
+  });
+
+  if (!item) throw new Error("Packing item not found");
+
+  if (item.userId !== userId) throw new Error("Unauthorized");
+
+  // Delete the item
+  await prisma.packingSelection.delete({
+    where: { id: itemId },
+  });
+
+  return; // success
+};
