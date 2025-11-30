@@ -1,5 +1,4 @@
-const apiUrl = 'http://localhost:3000';
-let selectedTripId = null;
+const apiUrl = "http://localhost:3000";
 
 window.onload = populateTripList;
 
@@ -8,18 +7,24 @@ function populateTripList() {
     .then((response) => response.json())
     .then((trips) => {
       const tableBody = document.getElementById("itemsTableBody");
-      tableBody.innerHTML = ""; // Clear old rows
+      tableBody.innerHTML = "";
 
       trips.forEach((trip) => {
         const row = document.createElement("tr");
 
         row.innerHTML = `
-          <td>${trip.id}</td>
           <td>${trip.tripName}</td>
+          <td>
+            <button onclick="goToPackingList('${trip.id}')">View</button>
+          </td>
         `;
 
         tableBody.appendChild(row);
       });
     })
-    .catch((error) => console.error('Error fetching trips:', error));
+    .catch((error) => console.error("Error fetching trips:", error));
+}
+
+function goToPackingList(id) {
+  window.location.href = `packingList.html?tripId=${id}`;
 }

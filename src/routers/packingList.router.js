@@ -3,8 +3,9 @@ const { getAllPackingList, addPackingItem } = require('../models/packingList.mod
 const router = express.Router();
 
 // GET packing list for a trip
-router.get('/', (req, res, next) => {
-  const tripId = req.query.id ? String(req.query.id) : undefined;
+router.get('/:id', (req, res, next) => {
+  const tripId = req.params.id || null;
+  console.log("Fetching packing list for tripId:", tripId);
   getAllPackingList(tripId)
     .then((items) => res.status(200).json(items))
     .catch(next);
