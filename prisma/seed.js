@@ -537,7 +537,31 @@ async function main() {
     ],
   });
 
+  // -------------------------
+  // FINLAND FUN TRIP
+  // -------------------------
+  const finlandTrip = await prisma.trip.create({
+    data: {
+      tripName: "Finland Fun",
+      createdBy: "fb9a5183-5a32-4b6a-abb6-05a130a4441f",
+      startDate: new Date("2025-12-15"),
+      endDate: new Date("2025-12-22"),
+      budgetTotal: 3000,
+      currency: "SGD",
+    },
+  });
+
+  // Finland destinations
+  await prisma.tripDestination.createMany({
+    data: [
+      { tripId: finlandTrip.id, country: "Finland", city: "Helsinki", orderIndex: 1 },
+      { tripId: finlandTrip.id, country: "Finland", city: "Rovaniemi", orderIndex: 2 },
+    ],
+  });
+
   console.log("🌱 Seed completed successfully!");
+  console.log(`  - Japan Spring Trip: ${trip.id}`);
+  console.log(`  - Finland Fun: ${finlandTrip.id}`);
 }
 
 main()

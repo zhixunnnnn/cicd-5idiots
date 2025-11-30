@@ -1,0 +1,2 @@
+﻿-- Empty migration (already applied to production)
+-- This file was recreated as placeholder
