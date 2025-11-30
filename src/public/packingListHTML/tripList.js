@@ -3,7 +3,22 @@ const apiUrl = "http://localhost:3000";
 window.onload = populateTripList;
 
 function populateTripList() {
-  fetch(`${apiUrl}/trip`)
+
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    console.error("No auth token found");
+    alert("You are not logged in");
+    window.location.href = "/auth";
+    return;
+  }
+
+  fetch(`${apiUrl}/trip`, {
+    method: "GET",
+    headers: {
+      "Authorization": `Bearer ${token}` // 👈 attach token here
+    }
+  })
     .then((response) => response.json())
     .then((trips) => {
       const tableBody = document.getElementById("itemsTableBody");

@@ -2,17 +2,27 @@ const apiUrl = "http://localhost:3000";
 const urlParams = new URLSearchParams(window.location.search);
 const tripId = urlParams.get("tripId");
 
+const token = localStorage.getItem("token"); // <-- GET TOKEN
+
 window.onload = () => {
   if (!tripId) return alert("No trip selected");
+
+  if (!token) return alert("You must log in first");
+
   fetchCatalog();
 };
 
 // Fetch catalog items
 function fetchCatalog() {
-  fetch(`${apiUrl}/packingCatalog`) // You should create this route in backend
+  fetch(`${apiUrl}/packingItemTemplate`, {
+    headers: {
+      "Authorization": `Bearer ${token}` // <-- SEND TOKEN
+    }
+  })
     .then(res => res.json())
     .then(items => {
       const catalogList = document.getElementById("catalogList");
+
       if (!items || items.length === 0) {
         document.getElementById("noCatalogMsg").style.display = "block";
         return;
@@ -21,9 +31,11 @@ function fetchCatalog() {
       items.forEach(item => {
         const li = document.createElement("li");
         li.textContent = item.name;
+
         const addBtn = document.createElement("button");
         addBtn.textContent = "Add to Trip";
         addBtn.onclick = () => addItemToTrip(item.id, null);
+
         li.appendChild(addBtn);
         catalogList.appendChild(li);
       });
@@ -38,10 +50,12 @@ function fetchCatalog() {
 function addItemToTrip(templateId = null, customName = null) {
   fetch(`${apiUrl}/packingList`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { 
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${token}` // <-- SEND TOKEN
+    },
     body: JSON.stringify({
-      tripId,
-      userId: "currentUserId", // replace with logged in user id
+      tripId: tripId,
       templateId,
       customName
     })

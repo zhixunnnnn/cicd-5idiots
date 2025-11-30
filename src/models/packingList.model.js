@@ -11,8 +11,13 @@ module.exports.getAllPackingList = async function getAllPackingList(tripId) {
   });
 };
 
-module.exports.addPackingItem = async function addPackingItem(tripId, userId, templateId = null, customName = null) {
-  if (!tripId || !userId) throw new Error('tripId and userId are required');
+module.exports.addPackingItem = async function addPackingItem(
+  tripId,
+  userId,
+  templateId,
+  customName
+) {
+  if (!tripId || !userId) throw new Error("tripId and userId are required");
 
   return prisma.packingSelection.create({
     data: {
@@ -24,8 +29,8 @@ module.exports.addPackingItem = async function addPackingItem(tripId, userId, te
     },
     include: {
       trip: true,
-      template: true,
-      user: true
+      user: true,
+      template: true
     }
   });
 };

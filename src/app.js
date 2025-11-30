@@ -6,6 +6,7 @@ const somethingRouter = require("./routers/Something.router");
 const personRouter = require("./routers/Person.router");
 const travelDashboardRouter = require("./routers/travelDashboard.router");
 const packingListRouter = require("./routers/packingList.router");
+const packingItemTemplateRouter = require("./routers/packingItemTemplate.router");
 const tripRouter = require("./routers/trip.router");
 const authRouter = require("./routers/Auth.router");
 const userSettingsRouter = require("./routers/UserSettings.router");
@@ -37,7 +38,9 @@ app.use("/persons", personRouter);
 app.use("/travel_dashboard", travelDashboardRouter);
 app.use("/packingList", packingListRouter);
 app.use("/trip", tripRouter);
+app.use("/packingItemTemplate", packingItemTemplateRouter);
 app.use("/api/user", userSettingsRouter);
+
 
 // Route for /auth to serve auth.html
 // Uses redirectIfAuth middleware to redirect already-authenticated users to /home
