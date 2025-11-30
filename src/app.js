@@ -61,6 +61,16 @@ app.get("/settings", requireAuth, (req, res) => {
   res.sendFile(path.join(__dirname, "public", "settings.html"));
 });
 
+// Route for /profile to serve profile.html - Protected route (own profile)
+app.get("/profile", requireAuth, (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "profile.html"));
+});
+
+// Route for /profile/:userId to serve profile.html - Public/Protected (depending on privacy)
+app.get("/profile/:userId", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "profile.html"));
+});
+
 // Serve static files (CSS, JS, images, etc.)
 // IMPORTANT: This comes AFTER specific routes to prevent serving index.html at /
 app.use(express.static(path.join(__dirname, "public")));
