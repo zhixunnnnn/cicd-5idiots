@@ -2,6 +2,10 @@ const express = require("express");
 const createError = require("http-errors");
 const cookieParser = require("cookie-parser");
 
+const travelDashboardRouter = require('./routers/travelDashboard.router');
+const packingListRouter = require('./routers/packingList.router');
+const tripRouter = require('./routers/trip.router');
+const weatherRouter = require('./routers/weather.router');
 const somethingRouter = require("./routers/Something.router");
 const personRouter = require("./routers/Person.router");
 const travelDashboardRouter = require("./routers/travelDashboard.router");
@@ -20,6 +24,13 @@ const app = express();
 app.use(express.json());
 app.use(cookieParser(process.env.COOKIE_SECRET));
 
+app.use(express.static(path.join(__dirname, 'public')));
+app.use('/travel_dashboard', travelDashboardRouter);
+app.use('/packingList', packingListRouter);
+app.use('/trip', tripRouter);
+app.use('/weather', weatherRouter);
+
+// Handle favicon requests gracefully (before static middleware)
 // Handle favicon requests gracefully
 app.get("/favicon.ico", (req, res) => {
   res.status(204).end();
