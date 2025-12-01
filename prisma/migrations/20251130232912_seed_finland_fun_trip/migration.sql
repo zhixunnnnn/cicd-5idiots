@@ -135,14 +135,11 @@ BEGIN
     (v_budget4_id, v_trip_id, 'Hotel Helsinki (3 nights)', 450, '2025-12-15T00:00:00.000Z'::timestamp),
     (v_budget4_id, v_trip_id, 'Hotel Rovaniemi (3 nights)', 380, '2025-12-18T00:00:00.000Z'::timestamp);
 
-  -- Insert Weather Data for destinations
+  -- Insert Weather Data for all destinations in a single snapshot
   INSERT INTO "AnalyticsEvent" ("eventType", "eventData", "tripId", "userId", "createdAt")
   VALUES
-    ('weather', 
-     '{"city":"Helsinki","country":"Finland","temperature":2,"feelsLike":-1,"condition":"Overcast","humidity":85,"windSpeed":15,"icon":"☁️","forecast":[{"date":"2025-12-15","tempMax":3,"tempMin":0,"condition":"Cloudy"},{"date":"2025-12-16","tempMax":2,"tempMin":-1,"condition":"Light Snow"},{"date":"2025-12-17","tempMax":1,"tempMin":-2,"condition":"Partly Cloudy"}]}'::jsonb,
-     v_trip_id, v_user_id, NOW()),
-    ('weather', 
-     '{"city":"Rovaniemi","country":"Finland","temperature":-8,"feelsLike":-15,"condition":"Clear Sky","humidity":90,"windSpeed":8,"icon":"❄️","forecast":[{"date":"2025-12-18","tempMax":-5,"tempMin":-12,"condition":"Clear"},{"date":"2025-12-19","tempMax":-7,"tempMin":-14,"condition":"Mostly Clear"},{"date":"2025-12-20","tempMax":-6,"tempMin":-13,"condition":"Clear - Good for Northern Lights"}]}'::jsonb,
+    ('weather_snapshot', 
+     '{"Helsinki":{"city":"Helsinki","country":"Finland","temperature":2,"feelsLike":-1,"condition":"Overcast","humidity":85,"windSpeed":15,"icon":"☁️","forecast":[{"date":"2025-12-15","tempMax":3,"tempMin":0,"condition":"Cloudy"},{"date":"2025-12-16","tempMax":2,"tempMin":-1,"condition":"Light Snow"},{"date":"2025-12-17","tempMax":1,"tempMin":-2,"condition":"Partly Cloudy"}]},"Rovaniemi":{"city":"Rovaniemi","country":"Finland","temperature":-8,"feelsLike":-15,"condition":"Clear Sky","humidity":90,"windSpeed":8,"icon":"❄️","forecast":[{"date":"2025-12-18","tempMax":-5,"tempMin":-12,"condition":"Clear"},{"date":"2025-12-19","tempMax":-7,"tempMin":-14,"condition":"Mostly Clear"},{"date":"2025-12-20","tempMax":-6,"tempMin":-13,"condition":"Clear - Good for Northern Lights"}]}}'::jsonb,
      v_trip_id, v_user_id, NOW());
 
   RAISE NOTICE 'Finland Fun trip fully populated with ID: %', v_trip_id;

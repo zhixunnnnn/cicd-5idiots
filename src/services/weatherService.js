@@ -1,10 +1,10 @@
-// Weather Service - uses Open-Meteo API (free, no key needed)
-// Can switch to OpenWeatherMap if you want more features
+// Weather service using Open-Meteo API (free, no auth required)
+// Switch to OpenWeatherMap for more features if needed
 
 const https = require('https');
 const { URL } = require('url');
 
-// Helper to make HTTPS requests
+// HTTPS request helper
 function fetchUrl(urlString) {
   return new Promise((resolve, reject) => {
     try {
@@ -41,7 +41,7 @@ function fetchUrl(urlString) {
   });
 }
 
-// Geocode city name to coordinates
+// Convert city name to coordinates
 async function geocodeCity(city) {
   try {
     const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`;
@@ -66,10 +66,53 @@ async function geocodeCity(city) {
   }
 }
 
-// Fetch weather by coordinates
-async function getWeatherByCoordinates(latitude, longitude, days = 7) {
+// Get weather by coordinates, optionally for a specific date range
+async function getWeatherByCoordinates(latitude, longitude, startDate = null, endDate = null) {
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=${days}`;
+    let url;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    // Use provided dates if available
+    if (startDate && endDate) {
+      // Handle Date objects or strings
+      const start = startDate instanceof Date ? startDate : new Date(startDate);
+      const end = endDate instanceof Date ? endDate : new Date(endDate);
+      
+      // Check for invalid dates
+      if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+        console.error('Invalid dates provided to weather API:', { startDate, endDate });
+        return null;
+      }
+      
+      // Format to YYYY-MM-DD
+      const startStr = start.toISOString().split('T')[0];
+      const endStr = end.toISOString().split('T')[0];
+      
+      // Pick forecast or historical API based on date
+      if (start >= today) {
+        // Future dates - use forecast API
+        // Calculate days from today
+        const daysFromToday = Math.ceil((start - today) / (1000 * 60 * 60 * 24));
+        const tripDuration = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
+        
+        // Open-Meteo forecast supports up to 16 days ahead
+        if (daysFromToday + tripDuration <= 16) {
+          // Can get full trip forecast
+          const forecastDays = daysFromToday + tripDuration;
+          url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=${forecastDays}`;
+        } else {
+          // Trip extends beyond 16-day limit, get maximum available
+          url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=16`;
+        }
+      } else {
+        // Historical API for past dates
+        url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&start_date=${startStr}&end_date=${endStr}`;
+      }
+    } else {
+      // Default to current weather + 7-day forecast
+      url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7`;
+    }
     
     const response = await fetchUrl(url);
     if (!response.ok) {
@@ -77,47 +120,115 @@ async function getWeatherByCoordinates(latitude, longitude, days = 7) {
     }
 
     const data = await response.json();
-    return normalizeWeatherData(data);
+    return normalizeWeatherData(data, startDate, endDate);
   } catch (error) {
     console.error('Error fetching weather:', error.message);
     return null;
   }
 }
 
-// Get weather by city name
-async function getWeatherByCity(city, country = '') {
+// Get weather for a city, optionally for specific dates
+async function getWeatherByCity(city, country = '', startDate = null, endDate = null) {
   const coords = await geocodeCity(city);
   if (!coords) return null;
   
-  const weather = await getWeatherByCoordinates(coords.latitude, coords.longitude);
+  const weather = await getWeatherByCoordinates(coords.latitude, coords.longitude, startDate, endDate);
   if (weather) {
-    weather.location = coords.name;
+    weather.city = coords.name;
+    weather.country = country || 'Unknown';
   }
   return weather;
 }
 
-// Format weather data to match our trip dashboard structure
-function normalizeWeatherData(apiData) {
-  if (!apiData.current) return null;
-
-  const current = apiData.current;
+// Format API response for dashboard
+function normalizeWeatherData(apiData, startDate = null, endDate = null) {
   const daily = apiData.daily || {};
+  
+  // Build current weather
+  let current;
+  if (apiData.current) {
+    // Got current data from API
+    current = {
+      condition: getWeatherDescription(apiData.current.weather_code) || 'Unknown',
+      temperatureC: Math.round(apiData.current.temperature_2m),
+      feelsLikeC: Math.round(apiData.current.temperature_2m), // Feels-like not available in free tier
+      humidityPercent: apiData.current.relative_humidity_2m || 0,
+    };
+  } else if (daily.time && daily.time.length > 0) {
+    // Use first forecast day as current
+    let firstIndex = 0;
+    
+    // If we have a start date, find the matching index
+    if (startDate) {
+      const startStr = startDate instanceof Date 
+        ? startDate.toISOString().split('T')[0]
+        : startDate;
+      firstIndex = daily.time.findIndex(d => d === startStr);
+      if (firstIndex === -1) firstIndex = 0;
+    }
+    
+    current = {
+      condition: getWeatherDescription(daily.weather_code?.[firstIndex]) || 'Unknown',
+      temperatureC: Math.round((daily.temperature_2m_max?.[firstIndex] + daily.temperature_2m_min?.[firstIndex]) / 2 || 0),
+      feelsLikeC: Math.round((daily.temperature_2m_max?.[firstIndex] + daily.temperature_2m_min?.[firstIndex]) / 2 || 0),
+      humidityPercent: 0, // Daily data doesn't include humidity
+    };
+  } else {
+    return null;
+  }
 
-  return {
-    current: {
-      condition: current.weather_description || 'Unknown',
-      temperatureC: Math.round(current.temperature_2m),
-      feelsLikeC: Math.round(current.temperature_2m), // Open-Meteo doesn't provide feels-like in free tier
-      humidityPercent: current.relative_humidity_2m || 0,
-    },
-    outlook: (daily.time || []).slice(0, 7).map((date, index) => ({
+  // Filter forecast to match requested date range
+  let forecastDays = daily.time || [];
+  let weatherCodes = daily.weather_code || [];
+  let tempMaxes = daily.temperature_2m_max || [];
+  let tempMins = daily.temperature_2m_min || [];
+  let isPartialForecast = false;
+  let forecastLimitDate = null;
+  
+  if (startDate && endDate && forecastDays.length > 0) {
+    const startStr = startDate instanceof Date 
+      ? startDate.toISOString().split('T')[0]
+      : startDate;
+    const endStr = endDate instanceof Date 
+      ? endDate.toISOString().split('T')[0]
+      : endDate;
+    
+    const startIdx = forecastDays.findIndex(d => d >= startStr);
+    const endIdx = forecastDays.findIndex(d => d > endStr);
+    
+    if (startIdx !== -1) {
+      const sliceEnd = endIdx !== -1 ? endIdx : forecastDays.length;
+      
+      // Check if we're getting partial data
+      if (endIdx === -1 && forecastDays[forecastDays.length - 1] < endStr) {
+        isPartialForecast = true;
+        forecastLimitDate = forecastDays[forecastDays.length - 1];
+      }
+      
+      forecastDays = forecastDays.slice(startIdx, sliceEnd);
+      weatherCodes = weatherCodes.slice(startIdx, sliceEnd);
+      tempMaxes = tempMaxes.slice(startIdx, sliceEnd);
+      tempMins = tempMins.slice(startIdx, sliceEnd);
+    }
+  }
+
+  const result = {
+    current,
+    outlook: forecastDays.map((date, index) => ({
       day: formatDate(new Date(date)),
-      icon: getWeatherIcon(daily.weather_code?.[index]),
-      summary: getWeatherDescription(daily.weather_code?.[index]),
-      min: Math.round(daily.temperature_2m_min?.[index] || 0),
-      max: Math.round(daily.temperature_2m_max?.[index] || 0),
+      icon: getWeatherIcon(weatherCodes[index]),
+      summary: getWeatherDescription(weatherCodes[index]),
+      min: Math.round(tempMins[index] || 0),
+      max: Math.round(tempMaxes[index] || 0),
     })),
   };
+  
+  // Add warning if forecast is incomplete
+  if (isPartialForecast && forecastLimitDate) {
+    result.forecastWarning = `Weather forecast limited to ${forecastLimitDate} (16-day API limit)`;
+  }
+  
+  return result;
 }
 
 // Convert WMO codes to emoji icons
@@ -189,7 +300,7 @@ function getWeatherDescription(code) {
   return descMap[code] || 'Unknown conditions';
 }
 
-// Format date as "Mon 15", "Tue 16", etc
+// Format date as "Mon 15", "Tue 16" etc
 function formatDate(date) {
   const fmt = new Intl.DateTimeFormat('en-US', { weekday: 'short', day: 'numeric' });
   return fmt.format(date);

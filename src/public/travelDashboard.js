@@ -174,9 +174,21 @@ function updateCategoryChartSelection() {
   categoryChart.update();
 }
 
-function renderWeather(weather) {
+function renderWeather(weather, weatherMessage = null) {
   const currentEl = document.getElementById('weatherCurrent');
   const outlookEl = document.getElementById('weatherOutlook');
+
+  // Show message if weather is unavailable or partial
+  if (weatherMessage) {
+    const messageHtml = `<div style="color: #fbbf24; margin-bottom: 0.75rem; padding: 0.5rem; background: rgba(251, 191, 36, 0.1); border-radius: 0.375rem; font-size: 0.875rem;">⚠️ ${weatherMessage}</div>`;
+    if (currentEl) {
+      currentEl.innerHTML = messageHtml;
+    }
+    if (!weather || !weather.current) {
+      if (outlookEl) outlookEl.textContent = '';
+      return;
+    }
+  }
 
   if (!weather || !weather.current) {
     if (currentEl) currentEl.textContent = 'No data.';
@@ -186,7 +198,11 @@ function renderWeather(weather) {
 
   if (currentEl) {
     const current = weather.current;
-    currentEl.textContent = `${current.condition} · ${current.temperatureC}°C (Feels like ${current.feelsLikeC}°C) · Humidity ${current.humidityPercent}%`;
+    let html = `${current.condition} · ${current.temperatureC}°C (Feels like ${current.feelsLikeC}°C) · Humidity ${current.humidityPercent}%`;
+    if (weatherMessage) {
+      html = `<div style="color: #fbbf24; margin-bottom: 0.5rem; font-size: 0.875rem;">⚠️ ${weatherMessage}</div>` + html;
+    }
+    currentEl.innerHTML = html;
   }
 
   if (outlookEl) {
@@ -219,7 +235,7 @@ function handleDashboardResponse(data) {
     (entry) => `<strong>${entry.day}:</strong> ${entry.steps.toLocaleString()} steps`
   );
 
-  renderWeather(data.weather);
+  renderWeather(data.weather, data.weatherMessage);
 
   if (data.personality) {
     setText('personalitySummary', `${data.personality.archetype} · ${data.personality.summary}`);

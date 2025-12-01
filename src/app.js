@@ -1,8 +1,6 @@
 const express = require("express");
 const createError = require("http-errors");
 
-const somethingRouter = require('./routers/Something.router');
-const personRouter = require('./routers/Person.router');
 const travelDashboardRouter = require('./routers/travelDashboard.router');
 const packingListRouter = require('./routers/packingList.router');
 const tripRouter = require('./routers/trip.router');
@@ -14,8 +12,6 @@ const app = express();
 app.use(express.json());
 
 app.use(express.static(path.join(__dirname, 'public')));
-app.use('/somethings', somethingRouter);
-app.use('/persons', personRouter);
 app.use('/travel_dashboard', travelDashboardRouter);
 app.use('/packingList', packingListRouter);
 app.use('/trip', tripRouter);

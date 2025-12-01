@@ -22,29 +22,14 @@ async function generateWeatherController(req, res, next) {
     }
 
     // Fetch weather for each destination city
+    const weatherByCity = {};
     const weatherResults = [];
+    
     for (const destination of trip.destinations) {
       try {
         const weather = await getWeatherByCity(destination.city);
         if (weather) {
-          // Delete old weather event for this destination
-          await prisma.analyticsEvent.deleteMany({
-            where: {
-              tripId: trip.id,
-              eventType: 'weather_snapshot',
-            },
-          });
-
-          // Create new weather event
-          const analyticsEvent = await prisma.analyticsEvent.create({
-            data: {
-              tripId: trip.id,
-              userId: trip.createdBy,
-              eventType: 'weather_snapshot',
-              eventData: weather,
-            },
-          });
-
+          weatherByCity[destination.city] = weather;
           weatherResults.push({
             city: destination.city,
             success: true,
@@ -66,10 +51,29 @@ async function generateWeatherController(req, res, next) {
       }
     }
 
+    // Delete old weather snapshot for this trip
+    await prisma.analyticsEvent.deleteMany({
+      where: {
+        tripId: trip.id,
+        eventType: 'weather_snapshot',
+      },
+    });
+
+    // Create new weather snapshot with all destinations
+    await prisma.analyticsEvent.create({
+      data: {
+        tripId: trip.id,
+        userId: trip.createdBy,
+        eventType: 'weather_snapshot',
+        eventData: weatherByCity,
+      },
+    });
+
     res.json({
       tripName,
       generated: new Date(),
       results: weatherResults,
+      weatherData: weatherByCity,
     });
   } catch (error) {
     next(error);
@@ -90,6 +94,7 @@ async function getWeatherController(req, res, next) {
           orderBy: { createdAt: 'desc' },
           take: 1,
         },
+        destinations: true,
       },
     });
 
@@ -107,8 +112,34 @@ async function getWeatherController(req, res, next) {
 
     res.json({
       tripName,
+      destinations: trip.destinations.map(d => d.city),
       generatedAt: weatherEvent.createdAt,
       weather: weatherEvent.eventData,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// Get weather for a specific city (live API call, not stored)
+// GET /weather/city/:cityName
+async function getWeatherByCityController(req, res, next) {
+  try {
+    const { cityName } = req.params;
+
+    const weather = await getWeatherByCity(cityName);
+
+    if (!weather) {
+      return res.status(404).json({ 
+        error: 'Weather data not available',
+        message: `Could not fetch weather for ${cityName}`
+      });
+    }
+
+    res.json({
+      city: cityName,
+      fetchedAt: new Date(),
+      weather,
     });
   } catch (error) {
     next(error);
@@ -118,4 +149,5 @@ async function getWeatherController(req, res, next) {
 module.exports = {
   generateWeatherController,
   getWeatherController,
+  getWeatherByCityController,
 };
