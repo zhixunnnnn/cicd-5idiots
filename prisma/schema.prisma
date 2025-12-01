@@ -8,15 +8,24 @@ datasource db {
 }
 
 model User {
-  id                 String               @id @default(uuid()) @db.Uuid
+  id                 String                @id @default(uuid()) @db.Uuid
   name               String
-  email              String               @unique
-  passwordHash       String
-  userRole           UserRole             @default(user)
-  createdAt          DateTime             @default(now())
-  updatedAt          DateTime             @updatedAt
+  email              String                @unique
+  passwordHash       String?               // Changed: now nullable for OAuth users
+  authProvider       AuthProvider          @default(email) // New: tracks authentication method
+  providerId         String?               @db.VarChar(255) // New: OAuth provider's user ID (nullable)
+  providerEmail      String?               @db.VarChar(255) // New: email from OAuth provider (nullable)
+  userRole           UserRole              @default(user)
+  profilePictureUrl  String?
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
   personalityProfile PersonalityProfile?
-  tripsCreated       Trip[]               @relation("CreatedTrips")
+  timezone           String                @default("Asia/Singapore") @db.VarChar(50)
+  currency           String                @default("USD") @db.VarChar(10)
+  measurementSystem  String                @default("metric") @db.VarChar(10)
+  tripsCreated       Trip[]                @relation("CreatedTrips")
+  lastActiveAt DateTime?
+  isOnline     Boolean   @default(false)
   tripMemberships    TripMember[]
   packingSelections  PackingSelection[]
   reminders          Reminder[]
@@ -27,6 +36,61 @@ model User {
   aiLogs             AIRecommendationLog[]
   analyticsEvents    AnalyticsEvent[]
   availability       AvailabilitySlot[]
+  userPreferences    UserPreferences?
+  profileTripVisibility       ProfileTripVisibility[]
+  profilePhotoVisibility  ProfilePhotoVisibility[]
+  flights            Flight[]
+  
+
+  // New: Composite index for efficient OAuth lookups
+  @@index([authProvider, providerId], name: "idx_auth_provider")
+  @@index([providerEmail], name: "idx_provider_email")
+}
+model UserPreferences {
+  userId String   @id @db.Uuid
+  user                      User   @relation(fields: [userId], references: [id])
+
+  emailNotifications        Boolean @default(true)
+  flightAlerts              Boolean @default(true)
+  tripReminders             Boolean @default(true)
+  groupActivityNotifications Boolean @default(true)
+  marketingEmails           Boolean @default(false)
+
+  profileVisibility         Boolean  @default(false)
+  activityStatusVisible     Boolean @default(true)
+  allowDataAnalytics        Boolean @default(false)
+
+  updatedAt                 DateTime @updatedAt
+}
+
+model ProfileTripVisibility {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  tripId    String   @db.Uuid
+  isVisible Boolean  @default(false) // User controls which trips show on profile
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, tripId])
+  @@index([userId])
+}
+
+model ProfilePhotoVisibility {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  photoId   String   @db.Uuid // DiaryPhoto ID
+  isVisible Boolean  @default(false) // User controls which photos show on profile
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photo DiaryPhoto @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, photoId])
+  @@index([userId])
 }
 
 model PersonalityProfile {
@@ -45,15 +109,15 @@ model PersonalityProfile {
 }
 
 model Trip {
-  id                String              @id @default(uuid()) @db.Uuid
+  id                String                @id @default(uuid()) @db.Uuid
   tripName          String
   startDate         DateTime
   endDate           DateTime
-  budgetTotal       Float               @default(0)
-  currency          String              @default("SGD")
-  createdAt         DateTime            @default(now())
-  createdBy         String              @db.Uuid
-  creator           User                @relation("CreatedTrips", fields: [createdBy], references: [id])
+  budgetTotal       Float                 @default(0)
+  currency          String                @default("SGD")
+  createdAt         DateTime              @default(now())
+  createdBy         String                @db.Uuid
+  creator           User                  @relation("CreatedTrips", fields: [createdBy], references: [id])
   packingSelections PackingSelection[]
   availabilitySlots AvailabilitySlot[]
   budgetCategories  BudgetCategory[]
@@ -69,6 +133,7 @@ model Trip {
   votes             Vote[]
   aiLogs            AIRecommendationLog[]
   analyticsEvents   AnalyticsEvent[]
+  profileTripVisibility ProfileTripVisibility[]
 }
 
 model TripDestination {
@@ -187,17 +252,66 @@ model PackingSelection {
 }
 
 model Flight {
-  airline            String
-  flightNumber       String
-  originAirport      String
-  destinationAirport String
-  departureTime      DateTime
-  arrivalTime        DateTime
-  status             FlightStatus @default(scheduled)
-  apiLastSynced      DateTime?
   id                 String       @id @default(uuid()) @db.Uuid
-  tripId             String       @db.Uuid
-  trip               Trip         @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  tripId             String?      @db.Uuid  // Make optional for standalone flights
+  trip               Trip?        @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  
+  // Basic Flight Info (from AeroAPI)
+  airline            String
+  airlineCode        String
+  flightNumber       String
+  originCity         String
+  originAirport      String
+  originAirportFull  String?
+  destinationCity    String
+  destinationAirport String
+  destinationAirportFull String?
+  
+  // Times (from AeroAPI)
+  scheduledDeparture DateTime
+  actualDeparture    DateTime?
+  scheduledArrival   DateTime
+  estimatedArrival   DateTime?
+  actualArrival      DateTime?
+  
+  // Status (from AeroAPI)
+  status             FlightStatus @default(scheduled)
+  departureDelay     Int?         // minutes (calculated)
+  arrivalDelay       Int?         // minutes (calculated)
+  progress           Int?         // 0-100 percentage (from API)
+  
+  // User Booking Details (from user input - NOT from API)
+  bookingNumber      String?
+  confirmationCode   String?
+  ticketNumber       String?
+  seatNumber         String?
+  seatClass          String?
+  seatAmenities      String?      // JSON array or comma-separated
+  
+  // Gate & Terminal Info (may come from API, but user can override)
+  gate               String?
+  gateArrival        String?
+  terminal           String?
+  terminalArrival    String?
+  baggageClaim       String?
+
+  // Aircraft Info (from AeroAPI)
+  aircraftType       String?
+  aircraftRegistration String?
+  
+  // API Metadata
+  apiLastSynced      DateTime?
+  apiFlightId        String?      // AeroAPI flight ID (fa_flight_id)
+  
+  // Relations
+  userId             String       @db.Uuid
+  user               User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  
+  @@index([userId])
+  @@index([tripId])
 }
 
 model Hotel {
@@ -255,6 +369,8 @@ model DiaryPhoto {
   id         String    @id @default(uuid()) @db.Uuid
   entryId    String    @db.Uuid
   diary      TripDiary @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  profilePhotoVisibility ProfilePhotoVisibility[]
 }
 
 model Vote {
@@ -337,6 +453,12 @@ enum UserRole {
   premium
 }
 
+enum AuthProvider {
+  email
+  google
+  facebook
+}
+
 enum TripRole {
   owner
   editor
@@ -360,10 +482,11 @@ enum TripPace {
 
 enum FlightStatus {
   scheduled
-  delayed
-  departed
-  arrived
+  boarding
+  in_flight
+  landed
   cancelled
+  delayed
 }
 
 enum CategoryName {

@@ -1,2 +1,2 @@
-﻿-- Empty migration (already applied to production)
--- This file was recreated as placeholder
+-- AlterTable
+ALTER TABLE "User" ADD COLUMN     "profilePictureUrl" TEXT;

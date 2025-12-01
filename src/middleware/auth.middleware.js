@@ -1,26 +1,47 @@
-const { jwtVerify } = require("jose");
 const createError = require("http-errors");
+
+// Dynamic import for jose (ES Module) - cached for performance
+let joseCache = null;
+
+async function getJose() {
+  if (!joseCache) {
+    joseCache = await import("jose");
+  }
+  return joseCache;
+}
 
 /**
  * Middleware to verify JWT token and attach user info to request
+ * Used for API routes that require authentication
+ * Supports both Authorization header and cookie-based authentication (for OAuth users)
  */
 async function verifyToken(req, res, next) {
   try {
-    // Get token from Authorization header
-    const authHeader = req.headers.authorization;
+    // Extract token from Authorization header or cookies
+    let token = null;
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    // Check Authorization header first (for API clients)
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      token = authHeader.substring(7); // Remove "Bearer " prefix
+    }
+
+    // Fallback to cookies (for OAuth users with HTTP-only cookies)
+    if (!token && req.cookies && req.cookies.token) {
+      token = req.cookies.token;
+    }
+
+    if (!token) {
       throw createError(401, "No token provided");
     }
 
-    const token = authHeader.substring(7); // Remove "Bearer " prefix
-
     // Verify token
+    const jose = await getJose();
     const secret = new TextEncoder().encode(
       process.env.JWT_SECRET || "your-secret-key-change-in-production"
     );
 
-    const { payload } = await jwtVerify(token, secret);
+    const { payload } = await jose.jwtVerify(token, secret);
 
     // Attach user info to request object
     req.user = {
@@ -37,8 +58,176 @@ async function verifyToken(req, res, next) {
     if (error.code === "ERR_JWT_INVALID") {
       return next(createError(401, "Invalid token"));
     }
+    if (error.statusCode === 401) {
+      return next(error);
+    }
     next(createError(401, "Authentication failed"));
   }
 }
 
-module.exports = { verifyToken };
+/**
+ * Helper function to verify token without throwing errors
+ * Returns the payload if valid, null otherwise
+ */
+async function verifyTokenSilent(token) {
+  try {
+    if (!token) return null;
+
+    const jose = await getJose();
+    const secret = new TextEncoder().encode(
+      process.env.JWT_SECRET || "your-secret-key-change-in-production"
+    );
+
+    const { payload } = await jose.jwtVerify(token, secret);
+    return payload;
+  } catch (error) {
+    return null;
+  }
+}
+
+/**
+ * Middleware to check if user is authenticated for page routes
+ * Redirects to /auth if not authenticated
+ *
+ * Follows Single Responsibility Principle (SRP):
+ * - Only responsible for checking authentication and redirecting
+ */
+async function requireAuth(req, res, next) {
+  try {
+    // Extract token from cookies or Authorization header
+    let token = null;
+
+    // Check cookies first (primary method for browser requests)
+    if (req.cookies && req.cookies.token) {
+      token = req.cookies.token;
+    }
+
+    // Check Authorization header as fallback (for API requests)
+    if (!token) {
+      const authHeader = req.headers.authorization;
+      if (authHeader && authHeader.startsWith("Bearer ")) {
+        token = authHeader.substring(7);
+      }
+    }
+
+    // Verify token
+    const payload = await verifyTokenSilent(token);
+
+    if (!payload) {
+      // Not authenticated - redirect to auth page
+      return res.redirect("/auth");
+    }
+
+    // Attach user info to request for downstream use
+    req.user = {
+      userId: payload.userId,
+      email: payload.email,
+      userRole: payload.userRole,
+    };
+
+    next();
+  } catch (error) {
+    // On any error, redirect to auth page
+    return res.redirect("/auth");
+  }
+}
+
+/**
+ * Middleware to check if user is already authenticated for auth pages
+ * Redirects to /home if already authenticated
+ *
+ * Follows Single Responsibility Principle (SRP):
+ * - Only responsible for checking authentication and redirecting authenticated users
+ */
+async function redirectIfAuth(req, res, next) {
+  try {
+    // Extract token from cookies or Authorization header
+    let token = null;
+
+    // Check cookies first (primary method for browser requests)
+    if (req.cookies && req.cookies.token) {
+      token = req.cookies.token;
+    }
+
+    // Check Authorization header as fallback (for API requests)
+    if (!token) {
+      const authHeader = req.headers.authorization;
+      if (authHeader && authHeader.startsWith("Bearer ")) {
+        token = authHeader.substring(7);
+      }
+    }
+
+    // Verify token
+    const payload = await verifyTokenSilent(token);
+
+    if (payload) {
+      // Already authenticated - redirect to home
+      return res.redirect("/home");
+    }
+
+    // Not authenticated - continue to auth page
+    next();
+  } catch (error) {
+    // On error, continue to auth page
+    next();
+  }
+}
+
+/**
+ * Middleware to handle root route redirection based on auth status
+ * Redirects authenticated users to /home, others stay on landing page
+ *
+ * Follows Single Responsibility Principle (SRP):
+ * - Only responsible for root route redirection logic
+ */
+async function handleRootRedirect(req, res, next) {
+  try {
+    // Extract token from cookies or Authorization header
+    let token = null;
+
+    // Debug: Log all cookies
+    console.log("🔍 Root redirect - All cookies:", req.cookies);
+
+    // Check cookies first (primary method for browser requests)
+    if (req.cookies && req.cookies.token) {
+      token = req.cookies.token;
+      console.log("✅ Token found in cookies");
+    } else {
+      console.log("❌ No token in cookies");
+    }
+
+    // Check Authorization header as fallback (for API requests)
+    if (!token) {
+      const authHeader = req.headers.authorization;
+      if (authHeader && authHeader.startsWith("Bearer ")) {
+        token = authHeader.substring(7);
+        console.log("✅ Token found in Authorization header");
+      }
+    }
+
+    // Verify token
+    const payload = await verifyTokenSilent(token);
+
+    if (payload) {
+      // Authenticated - redirect to home
+      console.log("✅ Token valid - Redirecting to /home");
+      return res.redirect("/home");
+    } else {
+      console.log("❌ Token invalid or missing - Showing landing page");
+    }
+
+    // Not authenticated - continue to landing page
+    next();
+  } catch (error) {
+    // On error, continue to landing page
+    console.log("❌ Error in handleRootRedirect:", error.message);
+    next();
+  }
+}
+
+module.exports = {
+  verifyToken,
+  requireAuth,
+  redirectIfAuth,
+  handleRootRedirect,
+};
