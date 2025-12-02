@@ -8,7 +8,7 @@ const travelDashboardRouter = require('./routers/travelDashboard.router');
 const packingListRouter = require('./routers/packingList.router');
 const tripRouter = require('./routers/trip.router');
 const authRouter = require("./routers/Auth.router");
-const path = require("path");
+
 
 // --- added: pg + dotenv + pool for Neon ---
 const { Pool } = require('pg');
