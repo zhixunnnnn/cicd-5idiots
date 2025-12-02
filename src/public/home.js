@@ -416,7 +416,10 @@ function formatTime(date) {
 function formatTimeForDisplay(time) {
   if (!time) return "";
   // If it's already a formatted string (from mock data), return as is
-  if (typeof time === "string" && (time.includes("AM") || time.includes("PM"))) {
+  if (
+    typeof time === "string" &&
+    (time.includes("AM") || time.includes("PM"))
+  ) {
     return time;
   }
   // Otherwise, format as Date
@@ -524,7 +527,10 @@ const AuthService = {
 
       // Check response status
       if (!response.ok) {
-        console.warn("Logout endpoint returned non-OK status:", response.status);
+        console.warn(
+          "Logout endpoint returned non-OK status:",
+          response.status
+        );
       }
 
       // Redirect to auth page
@@ -542,7 +548,8 @@ const AuthService = {
    * @returns {Object|null} User object or null if not found
    */
   getCurrentUser() {
-    const storedUser = localStorage.getItem("user") || sessionStorage.getItem("user");
+    const storedUser =
+      localStorage.getItem("user") || sessionStorage.getItem("user");
     if (storedUser) {
       try {
         return JSON.parse(storedUser);
@@ -573,12 +580,12 @@ const AuthService = {
 async function initializeUserProfile() {
   // Try to get user from storage first
   let user = AuthService.getCurrentUser();
-  
+
   // If no user in storage, fetch from API
   if (!user) {
     try {
       const token = AuthService.getToken();
-      
+
       // Build headers - include token if available, otherwise rely on cookies
       const headers = {
         "Content-Type": "application/json",
@@ -586,12 +593,12 @@ async function initializeUserProfile() {
       if (token) {
         headers.Authorization = `Bearer ${token}`;
       }
-      
+
       const response = await fetch("/api/user/settings", {
         headers,
         credentials: "include", // Always include cookies for OAuth users
       });
-      
+
       if (response.ok) {
         user = await response.json();
         // Store user in sessionStorage for future use
@@ -607,7 +614,7 @@ async function initializeUserProfile() {
       // Don't throw - use mock data as fallback
     }
   }
-  
+
   currentUser = user || mockUserData;
 
   const userName = document.getElementById("userName");
@@ -626,7 +633,7 @@ async function initializeUserProfile() {
   if (userTimezone) {
     // Get user's timezone from settings or use browser timezone
     let timezoneDisplay = currentUser.timezone || "";
-    
+
     // Convert IANA timezone format (e.g., "Asia/Singapore") to GMT format
     if (timezoneDisplay.includes("/") || timezoneDisplay.includes("_")) {
       // Map common IANA timezones to GMT format
@@ -641,7 +648,7 @@ async function initializeUserProfile() {
       };
       timezoneDisplay = timezoneMap[timezoneDisplay] || "GMT+8";
     }
-    
+
     if (timezoneDisplay) {
       userTimezone.textContent = timezoneDisplay;
     } else {
@@ -649,7 +656,7 @@ async function initializeUserProfile() {
       const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       const offset = new Date().getTimezoneOffset();
       const hours = Math.floor(Math.abs(offset) / 60);
-      const sign = offset > 0 ? '-' : '+';
+      const sign = offset > 0 ? "-" : "+";
       userTimezone.textContent = `GMT${sign}${hours}`;
     }
   }
@@ -657,10 +664,16 @@ async function initializeUserProfile() {
   if (userAvatar) {
     // Ensure avatar is square (not circular)
     userAvatar.style.borderRadius = "0";
-    
+
     // Use profile picture if available (for OAuth users)
     if (currentUser.profilePictureUrl) {
-      userAvatar.innerHTML = `<img src="${currentUser.profilePictureUrl}" alt="${currentUser.name}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 0;" onerror="this.style.display='none'; this.parentElement.textContent='${getInitials(currentUser.name)}';" />`;
+      userAvatar.innerHTML = `<img src="${
+        currentUser.profilePictureUrl
+      }" alt="${
+        currentUser.name
+      }" style="width: 100%; height: 100%; object-fit: cover; border-radius: 0;" onerror="this.style.display='none'; this.parentElement.textContent='${getInitials(
+        currentUser.name
+      )}';" />`;
     } else if (currentUser.name) {
       // Create initials from user name
       userAvatar.textContent = getInitials(currentUser.name);
@@ -675,8 +688,8 @@ async function initializeUserProfile() {
  */
 function getInitials(name) {
   if (!name) return "";
-  const nameParts = name.trim().split(' ');
-  let initials = '';
+  const nameParts = name.trim().split(" ");
+  let initials = "";
   if (nameParts.length >= 2) {
     initials = nameParts[0][0] + nameParts[nameParts.length - 1][0];
   } else if (nameParts.length === 1) {
@@ -686,22 +699,36 @@ function getInitials(name) {
 }
 
 /**
- * Loads trips from API or uses mock data
+ * Loads trips from API for the authenticated user
+ * Follows Single Responsibility Principle: Only responsible for fetching and storing user's trips
  */
 async function loadTrips() {
   try {
     let tripsData = [];
 
     try {
-      const response = await fetch(`${apiUrl}/trip`);
+      const response = await fetch(`${apiUrl}/trip`, {
+        method: "GET",
+        credentials: "include", // Include cookies for authentication
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
       if (response.ok) {
         tripsData = await response.json();
+      } else if (response.status === 401) {
+        // User not authenticated - redirect to auth
+        console.warn("User not authenticated, redirecting to auth page");
+        window.location.href = "/auth";
+        return;
       } else {
-        tripsData = mockTrips;
+        console.warn("Failed to load trips, using empty array");
+        tripsData = [];
       }
     } catch (error) {
-      console.log("Using mock trip data");
-      tripsData = mockTrips;
+      console.error("Error loading trips:", error);
+      tripsData = [];
     }
 
     trips = tripsData;
@@ -709,9 +736,9 @@ async function loadTrips() {
     updateTripStats(tripsData);
   } catch (error) {
     console.error("Error loading trips:", error);
-    trips = mockTrips;
-    renderTrips(mockTrips);
-    updateTripStats(mockTrips);
+    trips = [];
+    renderTrips([]);
+    updateTripStats([]);
   }
 }
 
@@ -736,7 +763,7 @@ async function loadFlights() {
           flightNumber: flights[0].flightNumber,
           scheduledDeparture: flights[0].scheduledDeparture,
           actualDeparture: flights[0].actualDeparture,
-          departureDelay: flights[0].departureDelay
+          departureDelay: flights[0].departureDelay,
         });
       }
       renderFlightCards();
@@ -766,25 +793,33 @@ async function refreshFlightStatuses() {
     return;
   }
 
-  console.log(`[Flight Refresh] Refreshing status for ${flights.length} flights...`);
+  console.log(
+    `[Flight Refresh] Refreshing status for ${flights.length} flights...`
+  );
 
   // Refresh each flight that needs updating
   const refreshPromises = flights.map(async (flight) => {
     // Only refresh flights that have an API flight ID and need updates
     if (!flight.apiFlightId) {
-      console.log(`[Flight Refresh] Skipping ${flight.airlineCode}${flight.flightNumber} - no API ID`);
+      console.log(
+        `[Flight Refresh] Skipping ${flight.airlineCode}${flight.flightNumber} - no API ID`
+      );
       return flight;
     }
 
     // Check if flight needs update (similar logic to FlightStatusService)
     const shouldUpdate = shouldFlightBeUpdated(flight);
     if (!shouldUpdate) {
-      console.log(`[Flight Refresh] Skipping ${flight.airlineCode}${flight.flightNumber} - no update needed (status: ${flight.status})`);
+      console.log(
+        `[Flight Refresh] Skipping ${flight.airlineCode}${flight.flightNumber} - no update needed (status: ${flight.status})`
+      );
       return flight;
     }
 
     try {
-      console.log(`[Flight Refresh] Updating ${flight.airlineCode}${flight.flightNumber}...`);
+      console.log(
+        `[Flight Refresh] Updating ${flight.airlineCode}${flight.flightNumber}...`
+      );
       const response = await fetch(`/api/flights/${flight.id}/status`, {
         method: "PUT",
         headers: {
@@ -796,14 +831,21 @@ async function refreshFlightStatuses() {
 
       if (response.ok) {
         const data = await response.json();
-        console.log(`[Flight Refresh] Updated ${flight.airlineCode}${flight.flightNumber} - new status: ${data.flight.status}`);
+        console.log(
+          `[Flight Refresh] Updated ${flight.airlineCode}${flight.flightNumber} - new status: ${data.flight.status}`
+        );
         return data.flight;
       } else {
-        console.warn(`[Flight Refresh] Failed to update ${flight.airlineCode}${flight.flightNumber}`);
+        console.warn(
+          `[Flight Refresh] Failed to update ${flight.airlineCode}${flight.flightNumber}`
+        );
         return flight;
       }
     } catch (error) {
-      console.error(`[Flight Refresh] Error updating ${flight.airlineCode}${flight.flightNumber}:`, error);
+      console.error(
+        `[Flight Refresh] Error updating ${flight.airlineCode}${flight.flightNumber}:`,
+        error
+      );
       return flight;
     }
   });
@@ -837,7 +879,8 @@ function shouldFlightBeUpdated(flight) {
   if (flight.scheduledArrival) {
     const scheduledArrival = new Date(flight.scheduledArrival);
     const now = new Date();
-    const hoursSinceScheduledArrival = (now - scheduledArrival) / (1000 * 60 * 60);
+    const hoursSinceScheduledArrival =
+      (now - scheduledArrival) / (1000 * 60 * 60);
 
     if (hoursSinceScheduledArrival > 24) {
       return false;
@@ -864,35 +907,61 @@ function shouldFlightBeUpdated(flight) {
 }
 
 /**
- * Updates trip statistics display
+ * Updates trip statistics display with user's actual data
+ * Follows Single Responsibility Principle: Only responsible for calculating and displaying stats
+ * @param {Array} tripsData - Array of trip objects for the current user
  */
 function updateTripStats(tripsData) {
+  if (!tripsData || !Array.isArray(tripsData)) {
+    tripsData = [];
+  }
+
+  // Calculate statistics from user's trips only
   const totalTrips = tripsData.length;
-  const activeTrips = tripsData.filter(
-    (trip) => new Date(trip.endDate) >= new Date()
-  ).length;
+
+  // Active trips: trips that haven't ended yet
+  const now = new Date();
+  const activeTrips = tripsData.filter((trip) => {
+    const endDate = new Date(trip.endDate);
+    return endDate >= now;
+  }).length;
+
+  // Total budget: sum of all trip budgets
   const totalBudget = tripsData.reduce(
     (sum, trip) => sum + (trip.budgetTotal || 0),
     0
   );
+
+  // Unique countries: extract from trip destinations
   const countries = new Set(
     tripsData.flatMap((trip) => trip.destinations?.map((d) => d.country) || [])
   ).size;
 
+  // Get DOM elements
   const statTotalTrips = document.getElementById("statTotalTrips");
   const statActiveTrips = document.getElementById("statActiveTrips");
   const statBudget = document.getElementById("statBudget");
   const statCountries = document.getElementById("statCountries");
 
-  const finalTotalTrips = totalTrips > 0 ? totalTrips : 3;
-  const finalActiveTrips = activeTrips > 0 ? activeTrips : 1;
-  const finalBudget = totalBudget > 0 ? totalBudget : 10100;
-  const finalCountries = countries > 0 ? countries : 3;
+  // Display actual user statistics (no fallback to mock data)
+  const finalTotalTrips = totalTrips;
+  const finalActiveTrips = activeTrips;
+  const finalBudget = totalBudget;
+  const finalCountries = countries;
 
-  animateNumber(statTotalTrips, finalTotalTrips, 0);
-  animateNumber(statActiveTrips, finalActiveTrips, 0);
-  animateNumber(statBudget, finalBudget, 0, true);
-  animateNumber(statCountries, finalCountries, 0);
+  // Animate numbers to actual values
+  if (statTotalTrips) {
+    animateNumber(statTotalTrips, finalTotalTrips, 0);
+  }
+  if (statActiveTrips) {
+    animateNumber(statActiveTrips, finalActiveTrips, 0);
+  }
+  if (statBudget) {
+    animateNumber(statBudget, finalBudget, 0, true);
+  }
+  if (statCountries) {
+    animateNumber(statCountries, finalCountries, 0);
+  }
 }
 
 // ============================================================================
@@ -1061,19 +1130,30 @@ function renderFlightCards() {
 
     // Debug logging for delays
     if (flight.departureDelay > 0 || flight.arrivalDelay > 0) {
-      console.log(`Flight ${flight.airlineCode}${flight.flightNumber} delay info:`, {
-        departureDelay: flight.departureDelay,
-        arrivalDelay: flight.arrivalDelay,
-        scheduledDeparture: flight.scheduledDeparture,
-        actualDeparture: flight.actualDeparture,
-        scheduledArrival: flight.scheduledArrival,
-        estimatedArrival: flight.estimatedArrival,
-        actualArrival: flight.actualArrival,
-        departureDelayText,
-        arrivalDelayText,
-        willShowDepartureDelay: !!(flight.actualDeparture && flight.departureDelay && flight.departureDelay > 0),
-        willShowArrivalDelay: !!((flight.estimatedArrival || flight.actualArrival) && flight.arrivalDelay && flight.arrivalDelay > 0)
-      });
+      console.log(
+        `Flight ${flight.airlineCode}${flight.flightNumber} delay info:`,
+        {
+          departureDelay: flight.departureDelay,
+          arrivalDelay: flight.arrivalDelay,
+          scheduledDeparture: flight.scheduledDeparture,
+          actualDeparture: flight.actualDeparture,
+          scheduledArrival: flight.scheduledArrival,
+          estimatedArrival: flight.estimatedArrival,
+          actualArrival: flight.actualArrival,
+          departureDelayText,
+          arrivalDelayText,
+          willShowDepartureDelay: !!(
+            flight.actualDeparture &&
+            flight.departureDelay &&
+            flight.departureDelay > 0
+          ),
+          willShowArrivalDelay: !!(
+            (flight.estimatedArrival || flight.actualArrival) &&
+            flight.arrivalDelay &&
+            flight.arrivalDelay > 0
+          ),
+        }
+      );
     }
 
     flightCard.innerHTML = `
@@ -1099,16 +1179,20 @@ function renderFlightCards() {
               class="max-w-full max-h-full object-contain"
               style="width: 100%; height: 100%; display: block;"
               loading="eager"
-              onerror="console.error('Logo failed to load for airline code:', '${flight.airlineCode}', 'URL:', this.src); this.onerror=null; this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(
-                flight.airlineCode || "XX"
-              )}&size=64&background=f0f0f0&color=666&bold=true'"
+              onerror="console.error('Logo failed to load for airline code:', '${
+                flight.airlineCode
+              }', 'URL:', this.src); this.onerror=null; this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(
+      flight.airlineCode || "XX"
+    )}&size=64&background=f0f0f0&color=666&bold=true'"
             />
           </div>
           <div class="flex-1">
             <p class="text-[0.6875rem] uppercase tracking-[0.2em] text-muted mb-1" style="color: #6d7177; margin-bottom: 0.25rem;">${escapeHtml(
               flight.airline
             )}</p>
-            <p class="font-mono text-2xl font-bold tracking-tight" style="font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em;">${(flight.airlineCode || "") + " " + (flight.flightNumber || "")}</p>
+            <p class="font-mono text-2xl font-bold tracking-tight" style="font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em;">${
+              (flight.airlineCode || "") + " " + (flight.flightNumber || "")
+            }</p>
           </div>
         </div>
 
@@ -1125,7 +1209,7 @@ function renderFlightCards() {
             </div>
 
               <!-- Progress Bar Container - Spans Between Airport Codes -->
-              <div class="flex-1 relative mx-6" style="flex: 1 1 auto; margin-left: 1.5rem; margin-right: 1.5rem; height: 24px; position: relative; min-width: 0; z-index: 1; overflow: hidden;">
+              <div class="flex-1 relative mx-6" style="flex: 1 1 auto; margin-left: 1.5rem; margin-right: 2.5rem; height: 24px; position: relative; min-width: 0; z-index: 1; padding: 8px 0;">
                 <!-- Background Track -->
                 <div class="absolute left-0 right-0 rounded-full" style="background-color: #dcd6c8; top: 50%; margin-top: -2px; height: 4px; width: 100%;"></div>
                 <!-- Progress Fill -->
@@ -1165,7 +1249,7 @@ function renderFlightCards() {
               </div>
 
               <!-- Spacer for progress bar -->
-              <div class="flex-1 mx-6" style="flex: 1 1 auto; margin-left: 1.5rem; margin-right: 1.5rem; min-width: 0;"></div>
+              <div class="flex-1 mx-6" style="flex: 1 1 auto; margin-left: 1.5rem; margin-right: 2.5rem; min-width: 0;"></div>
 
               <!-- Arrival Details -->
               <div class="flex-1 text-right" style="flex: 1 1 0%; min-width: 0; max-width: calc(50% - 3rem);">
@@ -1191,13 +1275,19 @@ function renderFlightCards() {
                       ${formatTimeForDisplay(flight.scheduledDeparture)}
                     </p>
                     <p class="font-mono text-base font-semibold" style="font-size: 1rem; font-weight: 600; color: ${departureDelayColor};">
-                      ${formatTimeForDisplay(flight.actualDeparture || flight.estimatedDeparture || flight.scheduledDeparture)}
+                      ${formatTimeForDisplay(
+                        flight.actualDeparture ||
+                          flight.estimatedDeparture ||
+                          flight.scheduledDeparture
+                      )}
                     </p>
                     <p class="text-xs mt-0.5" style="margin-top: 0.125rem; font-size: 0.75rem; color: ${departureDelayColor};">${departureDelayText}</p>
                     `
                     : `
                     <p class="font-mono text-base font-semibold" style="font-size: 1rem; font-weight: 600; color: ${departureDelayColor};">
-                      ${formatTimeForDisplay(flight.scheduledDeparture || flight.departureTime)}
+                      ${formatTimeForDisplay(
+                        flight.scheduledDeparture || flight.departureTime
+                      )}
                     </p>
                     `
                 }
@@ -1216,13 +1306,19 @@ function renderFlightCards() {
                       ${formatTimeForDisplay(flight.scheduledArrival)}
                     </p>
                     <p class="font-mono text-base font-semibold" style="font-size: 1rem; font-weight: 600; color: ${arrivalDelayColor};">
-                      ${formatTimeForDisplay(flight.actualArrival || flight.estimatedArrival || flight.scheduledArrival)}
+                      ${formatTimeForDisplay(
+                        flight.actualArrival ||
+                          flight.estimatedArrival ||
+                          flight.scheduledArrival
+                      )}
                     </p>
                     <p class="text-xs mt-0.5" style="margin-top: 0.125rem; font-size: 0.75rem; color: ${arrivalDelayColor};">${arrivalDelayText}</p>
                     `
                     : `
                     <p class="font-mono text-base font-semibold" style="font-size: 1rem; font-weight: 600; color: ${arrivalDelayColor};">
-                      ${formatTimeForDisplay(flight.scheduledArrival || flight.arrivalTime)}
+                      ${formatTimeForDisplay(
+                        flight.scheduledArrival || flight.arrivalTime
+                      )}
                     </p>
                     `
                 }
@@ -1239,9 +1335,16 @@ function renderFlightCards() {
                 ? `
             <div>
               <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-1.5" style="color: #6d7177; margin-bottom: 0.375rem;">Dep. Gate</p>
-              <p class="text-base font-semibold tracking-tight" style="font-size: 1rem; font-weight: 600; letter-spacing: -0.01em;">${escapeHtml(
+              <p class="text-base font-semibold tracking-tight mb-0.5" style="font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 0.125rem;">${escapeHtml(
                 flight.gate
               )}</p>
+              ${
+                flight.terminal
+                  ? `<p class="text-xs text-muted" style="font-size: 0.75rem; color: #6d7177; margin-top: 0.125rem;">Terminal ${escapeHtml(
+                      flight.terminal
+                    )}</p>`
+                  : ""
+              }
             </div>
             `
                 : ""
@@ -1251,9 +1354,16 @@ function renderFlightCards() {
                 ? `
             <div>
               <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-1.5" style="color: #6d7177; margin-bottom: 0.375rem;">Arr. Gate</p>
-              <p class="text-base font-semibold tracking-tight" style="font-size: 1rem; font-weight: 600; letter-spacing: -0.01em;">${escapeHtml(
+              <p class="text-base font-semibold tracking-tight mb-0.5" style="font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 0.125rem;">${escapeHtml(
                 flight.gateArrival
               )}</p>
+              ${
+                flight.terminalArrival
+                  ? `<p class="text-xs text-muted" style="font-size: 0.75rem; color: #6d7177; margin-top: 0.125rem;">Terminal ${escapeHtml(
+                      flight.terminalArrival
+                    )}</p>`
+                  : ""
+              }
             </div>
             `
                 : ""
@@ -1276,8 +1386,8 @@ function renderFlightCards() {
             <div>
               <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-1.5" style="color: #6d7177; margin-bottom: 0.375rem;">Status</p>
               <p class="text-base font-semibold" style="font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; color: ${departureDelayColor};">${escapeHtml(
-                  flight.statusDetail
-                )}</p>
+                    flight.statusDetail
+                  )}</p>
             </div>
             `
                 : ""
@@ -1334,44 +1444,45 @@ function renderFlightCards() {
           flightCard.style.opacity = "1";
           flightCard.style.transform = "translateY(0) scale(1)";
 
-      // Animate progress bar and plane after card appears
-      setTimeout(() => {
-        const progressBar = flightCard.querySelector(
-          `.flight-progress-bar-${flight.id}`
-        );
-        const planeIcon = flightCard.querySelector(
-          `.flight-plane-icon-${flight.id}`
-        );
+          // Animate progress bar and plane after card appears
+          setTimeout(() => {
+            const progressBar = flightCard.querySelector(
+              `.flight-progress-bar-${flight.id}`
+            );
+            const planeIcon = flightCard.querySelector(
+              `.flight-plane-icon-${flight.id}`
+            );
 
-        if (progressBar && planeIcon) {
-          const targetProgress = parseFloat(progressBar.dataset.progress) || 0;
+            if (progressBar && planeIcon) {
+              const targetProgress =
+                parseFloat(progressBar.dataset.progress) || 0;
 
-          // Force a reflow to ensure styles are applied
-          void progressBar.offsetHeight;
-          void planeIcon.offsetHeight;
+              // Force a reflow to ensure styles are applied
+              void progressBar.offsetHeight;
+              void planeIcon.offsetHeight;
 
-          // Set initial state explicitly
-          progressBar.style.width = "0%";
-          planeIcon.style.left = "0%";
-          planeIcon.style.transform = "translateX(-50%) translateY(-50%)";
+              // Set initial state explicitly
+              progressBar.style.width = "0%";
+              planeIcon.style.left = "0%";
+              planeIcon.style.transform = "translateX(-50%) translateY(-50%)";
 
-          // Animate progress bar with smooth easing
-          requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-              progressBar.style.transition =
-                "width 2.5s cubic-bezier(0.16, 1, 0.3, 1)";
-              progressBar.style.width = `${targetProgress}%`;
+              // Animate progress bar with smooth easing
+              requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                  progressBar.style.transition =
+                    "width 2.5s cubic-bezier(0.16, 1, 0.3, 1)";
+                  progressBar.style.width = `${targetProgress}%`;
 
-              // Animate plane icon - positioned at the end of the progress bar
-              const planePosition =
-                targetProgress > 0 ? Math.min(targetProgress, 100) : 0; // Position at the end of progress bar
-              planeIcon.style.transition =
-                "left 2.5s cubic-bezier(0.16, 1, 0.3, 1)";
-              planeIcon.style.left = `${planePosition}%`;
-            });
-          });
-        }
-        }, 400); // Reduced from 600ms for faster animation
+                  // Animate plane icon - positioned at the end of the progress bar
+                  const planePosition =
+                    targetProgress > 0 ? Math.min(targetProgress, 100) : 0; // Position at the end of progress bar
+                  planeIcon.style.transition =
+                    "left 2.5s cubic-bezier(0.16, 1, 0.3, 1)";
+                  planeIcon.style.left = `${planePosition}%`;
+                });
+              });
+            }
+          }, 400); // Reduced from 600ms for faster animation
         });
       });
     }, animationDelay);
@@ -1440,6 +1551,132 @@ function openFlightDetailsModal(flightId) {
   const statusStyle = statusConfig[flight.status] || statusConfig.scheduled;
   const departureDelayColor = getDelayColor(flight.departureDelay || 0);
   const arrivalDelayColor = getDelayColor(flight.arrivalDelay || 0);
+  const departureDelayText = getDelayText(flight.departureDelay || 0);
+  const arrivalDelayText = getDelayText(flight.arrivalDelay || 0);
+
+  // Format dates for display
+  const formatDateTime = (dateTime) => {
+    if (!dateTime) return "N/A";
+    const date = new Date(dateTime);
+    return date.toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
+
+  // Calculate flight duration
+  const calculateDuration = (departure, arrival) => {
+    if (!departure || !arrival) return null;
+    const depTime = new Date(departure);
+    const arrTime = new Date(arrival);
+    const diffMs = arrTime - depTime;
+    if (diffMs < 0) return null; // Invalid duration
+    const hours = Math.floor(diffMs / (1000 * 60 * 60));
+    const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+    return `${hours}h ${minutes}m`;
+  };
+
+  // Get actual flight duration (prioritize actual times over scheduled)
+  const getActualDuration = (flight) => {
+    // Use actual times if available
+    if (flight.actualDeparture && flight.actualArrival) {
+      return calculateDuration(flight.actualDeparture, flight.actualArrival);
+    }
+    // Use actual departure with estimated arrival
+    if (flight.actualDeparture && flight.estimatedArrival) {
+      return calculateDuration(flight.actualDeparture, flight.estimatedArrival);
+    }
+    // Fall back to scheduled times
+    return calculateDuration(
+      flight.scheduledDeparture,
+      flight.scheduledArrival
+    );
+  };
+
+  // Format relative time (e.g., "2 hours ago", "just now")
+  const formatRelativeTime = (dateTime) => {
+    if (!dateTime) return null;
+    const now = new Date();
+    const date = new Date(dateTime);
+    const diffMs = now - date;
+    const diffMins = Math.floor(diffMs / (1000 * 60));
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+    if (diffMins < 1) return "Just now";
+    if (diffMins < 60)
+      return `${diffMins} minute${diffMins !== 1 ? "s" : ""} ago`;
+    if (diffHours < 24)
+      return `${diffHours} hour${diffHours !== 1 ? "s" : ""} ago`;
+    if (diffDays === 1) return "Yesterday";
+    if (diffDays < 7) return `${diffDays} days ago`;
+    return formatDateTime(dateTime);
+  };
+
+  // Aircraft type decoder - converts ICAO codes to readable names
+  const getAircraftModel = (code) => {
+    if (!code) return null;
+    const aircraftTypes = {
+      // Boeing
+      B78X: "Boeing 787-10 Dreamliner",
+      B789: "Boeing 787-9 Dreamliner",
+      B788: "Boeing 787-8 Dreamliner",
+      B77W: "Boeing 777-300ER",
+      B77L: "Boeing 777-200LR",
+      B772: "Boeing 777-200",
+      B773: "Boeing 777-300",
+      B779: "Boeing 777-9",
+      B77X: "Boeing 777X",
+      B748: "Boeing 747-8",
+      B744: "Boeing 747-400",
+      B38M: "Boeing 737 MAX 8",
+      B39M: "Boeing 737 MAX 9",
+      B37M: "Boeing 737 MAX 7",
+      B738: "Boeing 737-800",
+      B739: "Boeing 737-900",
+      B737: "Boeing 737",
+      B752: "Boeing 757-200",
+      B753: "Boeing 757-300",
+      B762: "Boeing 767-200",
+      B763: "Boeing 767-300",
+      B764: "Boeing 767-400",
+
+      // Airbus
+      A388: "Airbus A380-800",
+      A35K: "Airbus A350-1000",
+      A359: "Airbus A350-900",
+      A339: "Airbus A330-900neo",
+      A338: "Airbus A330-800neo",
+      A333: "Airbus A330-300",
+      A332: "Airbus A330-200",
+      A21N: "Airbus A321neo",
+      A321: "Airbus A321",
+      A20N: "Airbus A320neo",
+      A320: "Airbus A320",
+      A319: "Airbus A319",
+      A318: "Airbus A318",
+      A310: "Airbus A310",
+      A300: "Airbus A300",
+
+      // Other manufacturers
+      B06: "Bell 206",
+      E190: "Embraer E190",
+      E195: "Embraer E195",
+      E75L: "Embraer E175",
+      E170: "Embraer E170",
+      CRJ9: "Bombardier CRJ-900",
+      CRJ7: "Bombardier CRJ-700",
+      CRJ2: "Bombardier CRJ-200",
+      DH8D: "Bombardier Q400",
+      AT72: "ATR 72",
+      AT76: "ATR 72-600",
+    };
+
+    return aircraftTypes[code.toUpperCase()] || code;
+  };
 
   modalContent.innerHTML = `
     <!-- Sticky Header -->
@@ -1453,19 +1690,26 @@ function openFlightDetailsModal(flightId) {
               class="max-w-full max-h-full object-contain"
               style="width: 100%; height: 100%; display: block;"
               loading="eager"
-              onerror="console.error('Modal logo failed to load for airline code:', '${flight.airlineCode}', 'URL:', this.src); this.onerror=null; this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(
-                flight.airlineCode || "XX"
-              )}&size=64&background=f0f0f0&color=666&bold=true'"
+              onerror="console.error('Modal logo failed to load for airline code:', '${
+                flight.airlineCode
+              }', 'URL:', this.src); this.onerror=null; this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(
+    flight.airlineCode || "XX"
+  )}&size=64&background=f0f0f0&color=666&bold=true'"
             />
           </div>
           <div class="flex-1 min-w-0">
             <p class="text-[0.6875rem] uppercase tracking-[0.2em] text-muted mb-1" style="color: #6d7177; margin-bottom: 0.25rem;">${escapeHtml(
               flight.airline
             )}</p>
-            <h3 class="font-mono text-2xl font-bold tracking-tight mb-1" style="font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 0.25rem;">${(flight.airlineCode || "") + " " + (flight.flightNumber || "")}</h3>
+            <h3 class="font-mono text-2xl font-bold tracking-tight mb-1" style="font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 0.25rem;">${
+              (flight.airlineCode || "") + " " + (flight.flightNumber || "")
+            }</h3>
             <p class="text-sm text-muted truncate" style="font-size: 0.875rem; color: #6d7177;">${escapeHtml(
               flight.originCity
             )} → ${escapeHtml(flight.destinationCity)}</p>
+            <p class="text-xs text-muted mt-1" style="font-size: 0.75rem; color: #6d7177; margin-top: 0.25rem;">${formatDateTime(
+              flight.scheduledDeparture
+            )}</p>
           </div>
         </div>
         <div class="flex items-center gap-3 flex-shrink-0">
@@ -1481,7 +1725,7 @@ function openFlightDetailsModal(flightId) {
             )}</span>
           </div>
           <button
-            onclick="closeFlightDetailsModal()"
+            id="modalCloseBtn"
             class="modal-close-btn flex h-10 w-10 items-center justify-center border border-border bg-sheet shrink-0"
             style="width: 2.5rem; height: 2.5rem; border: 1px solid #dcd6c8; background: #fefdf9;"
             aria-label="Close modal"
@@ -1509,7 +1753,7 @@ function openFlightDetailsModal(flightId) {
         </div>
 
             <!-- Progress Bar Container - Spans Between Airport Codes -->
-            <div class="flex-1 relative mx-6" style="flex: 1 1 auto; margin-left: 1.5rem; margin-right: 1.5rem; height: 24px; position: relative; min-width: 0; z-index: 1; overflow: hidden;">
+            <div class="flex-1 relative mx-6" style="flex: 1 1 auto; margin-left: 1.5rem; margin-right: 2.5rem; height: 24px; position: relative; min-width: 0; z-index: 1; padding: 8px 0;">
               <!-- Background Track -->
               <div class="absolute left-0 right-0 rounded-full" style="background-color: #dcd6c8; top: 50%; margin-top: -2px; height: 4px; width: 100%;"></div>
               <!-- Progress Fill -->
@@ -1549,7 +1793,7 @@ function openFlightDetailsModal(flightId) {
             </div>
 
             <!-- Spacer for progress bar -->
-            <div class="flex-1 mx-6" style="flex: 1 1 auto; margin-left: 1.5rem; margin-right: 1.5rem; min-width: 0;"></div>
+            <div class="flex-1 mx-6" style="flex: 1 1 auto; margin-left: 1.5rem; margin-right: 2.5rem; min-width: 0;"></div>
 
             <!-- Arrival Details -->
             <div class="flex-1 text-right" style="flex: 1 1 0%; min-width: 0; max-width: calc(50% - 3rem);">
@@ -1564,70 +1808,166 @@ function openFlightDetailsModal(flightId) {
           </div>
 
           <!-- Times Row -->
-          <div class="flex items-start justify-between">
+          <div class="grid grid-cols-2 gap-6">
             <!-- Departure Time -->
-            <div class="flex-1" style="flex: 1 1 0%; min-width: 0; max-width: calc(50% - 3rem);">
-              <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-1" style="color: #6d7177; margin-bottom: 0.25rem;">Scheduled</p>
-              <p class="font-mono text-base font-semibold" style="font-size: 1rem; font-weight: 600;">${escapeHtml(
-                flight.scheduledDeparture || flight.departureTime
-              )}</p>
-              ${
-                flight.departureDelay && flight.departureDelay > 0
-                  ? `
-              <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-1 mt-3" style="margin-top: 0.75rem; color: #6d7177; margin-bottom: 0.25rem;">${flight.actualDeparture ? 'Actual' : 'Estimated'}</p>
-              <p class="font-mono text-base font-semibold" style="font-size: 1rem; font-weight: 600; color: ${departureDelayColor};">${formatTimeForDisplay(
-                      flight.actualDeparture || flight.estimatedDeparture || flight.scheduledDeparture
-                    )}</p>
-              <p class="text-xs mt-0.5" style="margin-top: 0.125rem; font-size: 0.75rem; color: ${departureDelayColor};">${getDelayText(
-                      flight.departureDelay
-                    )}</p>
-              `
-                  : ""
-              }
+            <div>
+              <div class="bg-canvas border border-border p-4">
+                <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Departure</p>
+                <p class="font-mono text-lg font-semibold mb-1">${formatDateTime(
+                  flight.scheduledDeparture
+                )}</p>
+                ${
+                  flight.departureDelay &&
+                  flight.departureDelay > 0 &&
+                  flight.actualDeparture
+                    ? `
+                <div class="mt-3 pt-3 border-t border-border">
+                  <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Actual</p>
+                  <p class="font-mono text-lg font-semibold" style="color: ${departureDelayColor};">${formatDateTime(
+                        flight.actualDeparture
+                      )}</p>
+                  <p class="text-xs mt-1" style="color: ${departureDelayColor};">${getDelayText(
+                        flight.departureDelay
+                      )}</p>
+                </div>
+                `
+                    : ""
+                }
+              </div>
             </div>
 
-            <!-- Spacer for alignment -->
-            <div class="flex-1 mx-6" style="flex: 1 1 auto; margin-left: 1.5rem; margin-right: 1.5rem; min-width: 0;"></div>
-
             <!-- Arrival Time -->
-            <div class="flex-1 text-right" style="flex: 1 1 0%; min-width: 0; max-width: calc(50% - 3rem);">
-              <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-1" style="color: #6d7177; margin-bottom: 0.25rem;">Scheduled</p>
-              <p class="font-mono text-base font-semibold" style="font-size: 1rem; font-weight: 600;">${escapeHtml(
-                flight.scheduledArrival || flight.arrivalTime
-              )}</p>
-              ${
-                flight.arrivalDelay && flight.arrivalDelay > 0
-                  ? `
-              <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-1 mt-3" style="margin-top: 0.75rem; color: #6d7177; margin-bottom: 0.25rem;">${flight.actualArrival ? 'Actual' : 'Estimated'}</p>
-              <p class="font-mono text-base font-semibold" style="font-size: 1rem; font-weight: 600; color: ${arrivalDelayColor};">${formatTimeForDisplay(
-                      flight.actualArrival || flight.estimatedArrival || flight.scheduledArrival
-                    )}</p>
-              <p class="text-xs mt-0.5" style="margin-top: 0.125rem; font-size: 0.75rem; color: ${arrivalDelayColor};">${getDelayText(
-                      flight.arrivalDelay
-                    )}</p>
-              `
-                  : ""
-              }
+            <div>
+              <div class="bg-canvas border border-border p-4">
+                <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Arrival</p>
+                <p class="font-mono text-lg font-semibold mb-1">${formatDateTime(
+                  flight.scheduledArrival
+                )}</p>
+                ${
+                  flight.arrivalDelay &&
+                  flight.arrivalDelay > 0 &&
+                  (flight.actualArrival || flight.estimatedArrival)
+                    ? `
+                <div class="mt-3 pt-3 border-t border-border">
+                  <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">${
+                    flight.actualArrival ? "Actual" : "Estimated"
+                  }</p>
+                  <p class="font-mono text-lg font-semibold" style="color: ${arrivalDelayColor};">${formatDateTime(
+                        flight.actualArrival || flight.estimatedArrival
+                      )}</p>
+                  <p class="text-xs mt-1" style="color: ${arrivalDelayColor};">${getDelayText(
+                        flight.arrivalDelay
+                      )}</p>
+                </div>
+                `
+                    : ""
+                }
+              </div>
             </div>
           </div>
         </div>
 
+        <!-- Flight Progress and Duration -->
+        <div class="grid ${
+          flight.progress !== null && flight.progress !== undefined
+            ? "grid-cols-2"
+            : "grid-cols-1"
+        } gap-6">
+          ${
+            flight.progress !== null && flight.progress !== undefined
+              ? `
+          <div class="bg-canvas border border-border p-4">
+            <div class="flex items-center justify-between mb-2">
+              <p class="text-xs uppercase tracking-wider text-muted">Flight Progress</p>
+              <p class="text-sm font-semibold">${flight.progress}%</p>
+            </div>
+            <div class="h-2 bg-border rounded-full overflow-hidden">
+              <div class="h-full bg-emerald-500 transition-all duration-500" style="width: ${flight.progress}%"></div>
+            </div>
+          </div>
+          `
+              : ""
+          }
+          ${
+            getActualDuration(flight)
+              ? `
+          <div class="bg-canvas border border-border p-4">
+            <p class="text-xs uppercase tracking-wider text-muted mb-2">
+              ${
+                flight.actualDeparture && flight.actualArrival
+                  ? "Actual Duration"
+                  : flight.actualDeparture
+                  ? "Estimated Duration"
+                  : "Scheduled Duration"
+              }
+            </p>
+            <p class="text-lg font-semibold">${getActualDuration(flight)}</p>
+          </div>
+          `
+              : ""
+          }
+        </div>
+
         <!-- Gate and Status Info -->
         <div class="grid grid-cols-3 gap-6">
+        ${
+          flight.gate
+            ? `
         <div>
-            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Gate</p>
-            <p class="text-xl font-semibold tracking-tight">${escapeHtml(
+            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Departure Gate</p>
+            <p class="text-xl font-semibold tracking-tight mb-1" style="margin-bottom: 0.25rem;">${escapeHtml(
               flight.gate
             )}</p>
+            ${
+              flight.terminal
+                ? `<p class="text-sm text-muted" style="font-size: 0.875rem; color: #6d7177; margin-top: 0.25rem;">Terminal ${escapeHtml(
+                    flight.terminal
+                  )}</p>`
+                : ""
+            }
           </div>
+        `
+            : ""
+        }
+        ${
+          flight.gateArrival
+            ? `
+        <div>
+            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Arrival Gate</p>
+            <p class="text-xl font-semibold tracking-tight mb-1" style="margin-bottom: 0.25rem;">${escapeHtml(
+              flight.gateArrival
+            )}</p>
+            ${
+              flight.terminalArrival
+                ? `<p class="text-sm text-muted" style="font-size: 0.875rem; color: #6d7177; margin-top: 0.25rem;">Terminal ${escapeHtml(
+                    flight.terminalArrival
+                  )}</p>`
+                : ""
+            }
+          </div>
+        `
+            : ""
+        }
+        ${
+          flight.baggageClaim
+            ? `
+        <div>
+            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Baggage Claim</p>
+            <p class="text-xl font-semibold tracking-tight">${escapeHtml(
+              flight.baggageClaim
+            )}</p>
+          </div>
+        `
+            : ""
+        }
           ${
             flight.statusDetail
               ? `
           <div>
             <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Status</p>
             <p class="text-xl font-semibold" style="color: ${departureDelayColor};">${escapeHtml(
-                flight.statusDetail
-              )}</p>
+                  flight.statusDetail
+                )}</p>
           </div>
           `
               : ""
@@ -1660,122 +2000,283 @@ function openFlightDetailsModal(flightId) {
           : ""
       }
 
-      <!-- Booking Information -->
+      <!-- Actual Times Section (if available) -->
+      ${
+        flight.actualDeparture ||
+        flight.actualArrival ||
+        flight.estimatedArrival
+          ? `
       <div class="border-b border-border pb-8">
-        <h4 class="text-lg font-semibold mb-6 tracking-tight">Booking Information</h4>
+        <div class="flex items-center gap-2 mb-6">
+          <i data-lucide="clock" class="h-5 w-5 text-muted"></i>
+          <h4 class="text-lg font-semibold">Actual Flight Times</h4>
+        </div>
         <div class="grid grid-cols-2 gap-6">
-          <div>
-            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Booking Number</p>
-            <p class="text-base font-mono font-semibold">${escapeHtml(
-              flight.bookingNumber || flight.confirmationCode || "N/A"
+          ${
+            flight.actualDeparture
+              ? `
+          <div class="bg-canvas border border-border p-4">
+            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Actual Departure</p>
+            <p class="text-lg font-semibold">${formatDateTime(
+              flight.actualDeparture
             )}</p>
+            ${
+              flight.departureDelay
+                ? `
+            <p class="text-sm mt-1" style="color: ${getDelayColor(
+              flight.departureDelay
+            )};">
+              ${getDelayText(flight.departureDelay)}
+            </p>
+            `
+                : ""
+            }
           </div>
-          <div>
-            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Confirmation Code</p>
-            <p class="text-base font-mono font-semibold">${escapeHtml(
-              flight.confirmationCode || flight.bookingNumber || "N/A"
+          `
+              : ""
+          }
+          ${
+            flight.actualArrival
+              ? `
+          <div class="bg-canvas border border-border p-4">
+            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Actual Arrival</p>
+            <p class="text-lg font-semibold">${formatDateTime(
+              flight.actualArrival
             )}</p>
+            ${
+              flight.arrivalDelay
+                ? `
+            <p class="text-sm mt-1" style="color: ${getDelayColor(
+              flight.arrivalDelay
+            )};">
+              ${getDelayText(flight.arrivalDelay)}
+            </p>
+            `
+                : ""
+            }
           </div>
-          <div>
-            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Ticket Number</p>
-            <p class="text-base font-mono font-semibold">${escapeHtml(
-              flight.ticketNumber || "N/A"
+          `
+              : flight.estimatedArrival
+              ? `
+          <div class="bg-canvas border border-border p-4">
+            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Estimated Arrival</p>
+            <p class="text-lg font-semibold">${formatDateTime(
+              flight.estimatedArrival
             )}</p>
+            ${
+              flight.arrivalDelay
+                ? `
+            <p class="text-sm mt-1" style="color: ${getDelayColor(
+              flight.arrivalDelay
+            )};">
+              ${getDelayText(flight.arrivalDelay)}
+            </p>
+            `
+                : ""
+            }
           </div>
+          `
+              : ""
+          }
         </div>
       </div>
+      `
+          : ""
+      }
+
+      <!-- Booking Information -->
+      ${
+        flight.bookingNumber || flight.confirmationCode || flight.ticketNumber
+          ? `
+      <div class="border-b border-border pb-8">
+        <div class="flex items-center gap-2 mb-6">
+          <i data-lucide="ticket" class="h-5 w-5 text-muted"></i>
+          <h4 class="text-lg font-semibold tracking-tight">Booking Information</h4>
+        </div>
+        <div class="grid grid-cols-2 gap-6">
+          ${
+            flight.bookingNumber
+              ? `
+          <div class="bg-canvas border border-border p-4">
+            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Booking Number</p>
+            <p class="text-lg font-mono font-semibold">${escapeHtml(
+              flight.bookingNumber
+            )}</p>
+          </div>
+          `
+              : ""
+          }
+          ${
+            flight.confirmationCode
+              ? `
+          <div class="bg-canvas border border-border p-4">
+            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Confirmation Code</p>
+            <p class="text-lg font-mono font-semibold">${escapeHtml(
+              flight.confirmationCode
+            )}</p>
+          </div>
+          `
+              : ""
+          }
+          ${
+            flight.ticketNumber
+              ? `
+          <div class="bg-canvas border border-border p-4">
+            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Ticket Number</p>
+            <p class="text-lg font-mono font-semibold">${escapeHtml(
+              flight.ticketNumber
+            )}</p>
+          </div>
+          `
+              : ""
+          }
+        </div>
+      </div>
+      `
+          : ""
+      }
 
       <!-- Aircraft Information -->
+      ${
+        flight.aircraftType || flight.aircraftRegistration
+          ? `
       <div class="border-b border-border pb-8">
-        <h4 class="text-lg font-semibold mb-6 tracking-tight">Aircraft Information</h4>
-        <div class="grid grid-cols-2 gap-6">
-          <div>
-            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Aircraft Type</p>
-            <p class="text-base font-semibold">${escapeHtml(
-              flight.aircraft.type
-            )}</p>
+        <div class="flex items-center gap-2 mb-6">
+          <i data-lucide="plane" class="h-5 w-5 text-muted"></i>
+          <h4 class="text-lg font-semibold">Aircraft Information</h4>
         </div>
-        <div>
-            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Aircraft Age</p>
-            <p class="text-base font-semibold">${escapeHtml(
-              flight.aircraft.age
-            )}</p>
+        ${
+          flight.aircraftType
+            ? `
+        <div class="bg-canvas border border-border p-4 mb-6">
+          <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Aircraft Model</p>
+          <p class="text-lg font-semibold">${escapeHtml(
+            getAircraftModel(flight.aircraftType)
+          )}</p>
+          ${
+            getAircraftModel(flight.aircraftType) !== flight.aircraftType
+              ? `
+          <p class="text-sm text-muted mt-1 font-mono">ICAO Code: ${escapeHtml(
+            flight.aircraftType
+          )}</p>
+          `
+              : ""
+          }
         </div>
-        <div>
-            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Registration</p>
-            <p class="text-base font-mono font-semibold">${
-              flight.aircraft.registration
-            }</p>
+        `
+            : ""
+        }
+        ${
+          flight.aircraftRegistration
+            ? `
+        <div class="bg-canvas border border-border p-4">
+          <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Registration Number</p>
+          <p class="text-lg font-mono font-semibold">${escapeHtml(
+            flight.aircraftRegistration
+          )}</p>
         </div>
-        <div>
-            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Seat Configuration</p>
-            <p class="text-base font-semibold">${escapeHtml(
-              flight.seatMap.configuration
-            )}</p>
-          </div>
-        </div>
+        `
+            : ""
+        }
       </div>
+      `
+          : ""
+      }
 
       <!-- Your Seat Information -->
+      ${
+        flight.seatNumber || flight.seatClass
+          ? `
       <div class="border-b border-border pb-8">
-        <h4 class="text-lg font-semibold mb-6 tracking-tight">Your Seat</h4>
+        <div class="flex items-center gap-2 mb-6">
+          <i data-lucide="armchair" class="h-5 w-5 text-muted"></i>
+          <h4 class="text-lg font-semibold">Your Seat</h4>
+        </div>
         <div class="grid grid-cols-2 gap-6 mb-6">
-          <div>
+          ${
+            flight.seatNumber
+              ? `
+          <div class="bg-canvas border border-border p-4">
             <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Seat Number</p>
-            <p class="text-2xl font-mono font-bold">${escapeHtml(
-              flight.seat.number
+            <p class="text-lg font-mono font-semibold">${escapeHtml(
+              flight.seatNumber
             )}</p>
           </div>
-          <div>
+          `
+              : ""
+          }
+          ${
+            flight.seatClass
+              ? `
+          <div class="bg-canvas border border-border p-4">
             <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Class</p>
-            <p class="text-2xl font-semibold">${escapeHtml(
-              flight.seat.class
-            )}</p>
+            <p class="text-lg font-semibold">${escapeHtml(flight.seatClass)}</p>
+          </div>
+          `
+              : ""
+          }
+        </div>
+        ${
+          flight.seatAmenities
+            ? `
+        <div class="bg-canvas border border-border p-4">
+          <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-3">Amenities</p>
+          <p class="text-sm text-muted">${escapeHtml(flight.seatAmenities)}</p>
+        </div>
+        `
+            : ""
+        }
+      </div>
+      `
+          : ""
+      }
+
+      <!-- Data Information Footer -->
+      ${
+        flight.apiLastSynced
+          ? `
+      <div class="pt-8 mt-2">
+        <div class="bg-canvas border border-border rounded-sm px-4 py-3">
+          <div class="flex items-center justify-between gap-4">
+            <div class="flex items-center gap-2 flex-1 min-w-0">
+              <i data-lucide="database" class="h-4 w-4 text-muted flex-shrink-0"></i>
+              <span class="text-xs text-muted">Last updated ${
+                formatRelativeTime(flight.apiLastSynced) ||
+                formatDateTime(flight.apiLastSynced)
+              }</span>
+            </div>
+            ${
+              flight.apiFlightId
+                ? `
+            <div class="flex items-center gap-2 flex-shrink-0">
+              <i data-lucide="hash" class="h-3.5 w-3.5 text-muted opacity-50"></i>
+              <span class="font-mono text-[0.625rem] text-muted opacity-60">${escapeHtml(
+                flight.apiFlightId
+              ).substring(0, 18)}...</span>
+            </div>
+            `
+                : ""
+            }
           </div>
         </div>
-        <div>
-          <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-3">Amenities</p>
-          <ul class="space-y-2">
-            ${flight.seat.amenities
-              .map(
-                (amenity) =>
-                  `<li class="flex items-center gap-2 text-sm text-ink">
-                    <i data-lucide="check" class="h-4 w-4 text-emerald-600 shrink-0"></i>
-                    <span>${escapeHtml(amenity)}</span>
-                  </li>`
-              )
-              .join("")}
-          </ul>
-        </div>
       </div>
+      `
+          : ""
+      }
 
-      <!-- Cabin Layout -->
-      <div>
-        <h4 class="text-lg font-semibold mb-6 tracking-tight">Cabin Layout</h4>
-        <div class="space-y-3">
-          ${Object.entries(flight.seatMap.classBreakdown)
-            .map(([classType, info]) => {
-              // Properly capitalize class type (e.g., "first" -> "First", "premium" -> "Premium")
-              const capitalizedClassType =
-                classType.charAt(0).toUpperCase() + classType.slice(1);
-              return `
-            <div class="border border-border bg-sheet p-4 transition-all duration-300 hover:border-navy hover:shadow-sm">
-              <div class="flex items-center justify-between">
-                <p class="text-base font-semibold tracking-tight">${escapeHtml(
-                  capitalizedClassType
-                )}</p>
-                <p class="text-sm text-muted">Rows ${info.rows} • ${
-                info.seats
-              } seats</p>
-              </div>
-            </div>
-          `;
-            })
-            .join("")}
-        </div>
-      </div>
     </div>
   `;
+
+  // Render Lucide icons
+  if (window.lucide?.createIcons) {
+    window.lucide.createIcons();
+  }
+
+  // Add close button event listener
+  const modalCloseBtn = document.getElementById("modalCloseBtn");
+  if (modalCloseBtn) {
+    modalCloseBtn.addEventListener("click", closeFlightDetailsModal);
+  }
 
   // Animate modal entrance
   requestAnimationFrame(() => {
@@ -1980,6 +2481,46 @@ function initializeScrollReveal() {
   });
 }
 
+/**
+ * Initializes footer animations with staggered reveals
+ * Jony Ive style: subtle, precise, elegant
+ */
+function initializeFooterAnimations() {
+  const footer = document.querySelector("footer");
+  if (!footer) return;
+
+  const observerOptions = {
+    threshold: 0.2,
+    rootMargin: "0px 0px 0px 0px",
+  };
+
+  const footerObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        // Reveal footer sections
+        const sections = footer.querySelectorAll(".footer-section");
+        sections.forEach((section, index) => {
+          setTimeout(() => {
+            section.classList.add("revealed");
+          }, index * 100);
+        });
+
+        // Stagger reveal footer links
+        const links = footer.querySelectorAll(".footer-link");
+        links.forEach((link, index) => {
+          setTimeout(() => {
+            link.classList.add("revealed");
+          }, 300 + index * 30);
+        });
+
+        footerObserver.unobserve(entry.target);
+      }
+    });
+  }, observerOptions);
+
+  footerObserver.observe(footer);
+}
+
 // ============================================================================
 // FEATURE CARD INTERACTIONS
 // ============================================================================
@@ -2012,6 +2553,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Initialize UI
   initializeScrollReveal();
+  initializeFooterAnimations();
   initializeUserDropdown();
   initializeFeatureCards();
 
@@ -2102,16 +2644,24 @@ function openFlightBookingModal(flightData) {
   summary.innerHTML = `
     <div class="space-y-2">
       <div class="flex items-center justify-between">
-        <span class="font-semibold">${escapeHtml(flightData.airline)} ${escapeHtml(flightData.flightNumber)}</span>
+        <span class="font-semibold">${escapeHtml(
+          flightData.airline
+        )} ${escapeHtml(flightData.flightNumber)}</span>
         <span class="text-sm text-muted">${escapeHtml(flightData.status)}</span>
       </div>
       <div class="text-sm">
-        <span class="font-medium">${escapeHtml(flightData.originCity)} (${escapeHtml(flightData.originAirport)})</span>
+        <span class="font-medium">${escapeHtml(
+          flightData.originCity
+        )} (${escapeHtml(flightData.originAirport)})</span>
         <span class="mx-2">→</span>
-        <span class="font-medium">${escapeHtml(flightData.destinationCity)} (${escapeHtml(flightData.destinationAirport)})</span>
+        <span class="font-medium">${escapeHtml(
+          flightData.destinationCity
+        )} (${escapeHtml(flightData.destinationAirport)})</span>
       </div>
       <div class="text-sm text-muted">
-        ${formatDate(flightData.scheduledDeparture)} ${formatTime(flightData.scheduledDeparture)}
+        ${formatDate(flightData.scheduledDeparture)} ${formatTime(
+    flightData.scheduledDeparture
+  )}
       </div>
     </div>
   `;
@@ -2146,12 +2696,14 @@ function closeFlightBookingModal() {
  * Searches for flights using the API
  */
 async function searchFlights() {
-  const flightNumber = document.getElementById("flightSearchNumber").value.trim();
+  const flightNumber = document
+    .getElementById("flightSearchNumber")
+    .value.trim();
   const dateInput = document.getElementById("flightSearchDate");
   const date = dateInput.value || selectedDate;
   const errorDiv = document.getElementById("flightSearchError");
   const loadingDiv = document.getElementById("flightSearchLoading");
-  
+
   // Note: AeroAPI has its own date range limitations (typically 24-48 hours forward)
   // We'll let the API handle validation and show appropriate errors
   const resultsDiv = document.getElementById("flightSearchResults");
@@ -2217,27 +2769,39 @@ async function searchFlights() {
 
     // Display results with animation
     resultsDiv.innerHTML = data.flights
-      .map(
-        (flight, index) => {
-          const flightJson = JSON.stringify(flight).replace(/'/g, "&#39;");
-          return `
-      <div class="flight-result-item border border-border bg-sheet p-4 cursor-pointer transition hover:border-navy hover:bg-canvas" data-flight-index="${index}" data-flight-data='${flightJson}' style="transition-delay: ${index * 0.05}s">
+      .map((flight, index) => {
+        const flightJson = JSON.stringify(flight).replace(/'/g, "&#39;");
+        return `
+      <div class="flight-result-item border border-border bg-sheet p-4 cursor-pointer transition hover:border-navy hover:bg-canvas" data-flight-index="${index}" data-flight-data='${flightJson}' style="transition-delay: ${
+          index * 0.05
+        }s">
         <div class="flex items-center justify-between mb-2">
-          <span class="font-semibold text-ink">${escapeHtml(flight.airline)} ${escapeHtml(flight.airlineCode)}${escapeHtml(flight.flightNumber)}</span>
-          <span class="text-sm font-medium text-muted">${escapeHtml(flight.status)}</span>
+          <span class="font-semibold text-ink">${escapeHtml(
+            flight.airline
+          )} ${escapeHtml(flight.airlineCode)}${escapeHtml(
+          flight.flightNumber
+        )}</span>
+          <span class="text-sm font-medium text-muted">${escapeHtml(
+            flight.status
+          )}</span>
         </div>
         <div class="text-sm text-ink mb-1">
-          <span class="font-medium">${escapeHtml(flight.originCity)} (${escapeHtml(flight.originAirport)})</span>
+          <span class="font-medium">${escapeHtml(
+            flight.originCity
+          )} (${escapeHtml(flight.originAirport)})</span>
           <span class="mx-2 text-muted">→</span>
-          <span class="font-medium">${escapeHtml(flight.destinationCity)} (${escapeHtml(flight.destinationAirport)})</span>
+          <span class="font-medium">${escapeHtml(
+            flight.destinationCity
+          )} (${escapeHtml(flight.destinationAirport)})</span>
         </div>
         <div class="text-sm text-muted">
-          ${formatDate(flight.scheduledDeparture)} ${formatTime(flight.scheduledDeparture)} - ${formatTime(flight.scheduledArrival)}
+          ${formatDate(flight.scheduledDeparture)} ${formatTime(
+          flight.scheduledDeparture
+        )} - ${formatTime(flight.scheduledArrival)}
         </div>
       </div>
     `;
-        }
-      )
+      })
       .join("");
 
     // Animate results in
@@ -2273,11 +2837,21 @@ function selectFlightFromSearch(flightData) {
   // Ensure dates are Date objects (API returns ISO strings)
   const flight = {
     ...flightData,
-    scheduledDeparture: flightData.scheduledDeparture ? new Date(flightData.scheduledDeparture) : null,
-    scheduledArrival: flightData.scheduledArrival ? new Date(flightData.scheduledArrival) : null,
-    actualDeparture: flightData.actualDeparture ? new Date(flightData.actualDeparture) : null,
-    estimatedArrival: flightData.estimatedArrival ? new Date(flightData.estimatedArrival) : null,
-    actualArrival: flightData.actualArrival ? new Date(flightData.actualArrival) : null,
+    scheduledDeparture: flightData.scheduledDeparture
+      ? new Date(flightData.scheduledDeparture)
+      : null,
+    scheduledArrival: flightData.scheduledArrival
+      ? new Date(flightData.scheduledArrival)
+      : null,
+    actualDeparture: flightData.actualDeparture
+      ? new Date(flightData.actualDeparture)
+      : null,
+    estimatedArrival: flightData.estimatedArrival
+      ? new Date(flightData.estimatedArrival)
+      : null,
+    actualArrival: flightData.actualArrival
+      ? new Date(flightData.actualArrival)
+      : null,
   };
 
   closeFlightSearchModal();
@@ -2330,21 +2904,26 @@ async function saveFlight() {
     // Prepare flight data with dates as ISO strings for API
     const flightDataForAPI = {
       ...selectedFlightData,
-      scheduledDeparture: selectedFlightData.scheduledDeparture instanceof Date 
-        ? selectedFlightData.scheduledDeparture.toISOString() 
-        : selectedFlightData.scheduledDeparture,
-      scheduledArrival: selectedFlightData.scheduledArrival instanceof Date 
-        ? selectedFlightData.scheduledArrival.toISOString() 
-        : selectedFlightData.scheduledArrival,
-      actualDeparture: selectedFlightData.actualDeparture instanceof Date 
-        ? selectedFlightData.actualDeparture.toISOString() 
-        : selectedFlightData.actualDeparture || null,
-      estimatedArrival: selectedFlightData.estimatedArrival instanceof Date 
-        ? selectedFlightData.estimatedArrival.toISOString() 
-        : selectedFlightData.estimatedArrival || null,
-      actualArrival: selectedFlightData.actualArrival instanceof Date 
-        ? selectedFlightData.actualArrival.toISOString() 
-        : selectedFlightData.actualArrival || null,
+      scheduledDeparture:
+        selectedFlightData.scheduledDeparture instanceof Date
+          ? selectedFlightData.scheduledDeparture.toISOString()
+          : selectedFlightData.scheduledDeparture,
+      scheduledArrival:
+        selectedFlightData.scheduledArrival instanceof Date
+          ? selectedFlightData.scheduledArrival.toISOString()
+          : selectedFlightData.scheduledArrival,
+      actualDeparture:
+        selectedFlightData.actualDeparture instanceof Date
+          ? selectedFlightData.actualDeparture.toISOString()
+          : selectedFlightData.actualDeparture || null,
+      estimatedArrival:
+        selectedFlightData.estimatedArrival instanceof Date
+          ? selectedFlightData.estimatedArrival.toISOString()
+          : selectedFlightData.estimatedArrival || null,
+      actualArrival:
+        selectedFlightData.actualArrival instanceof Date
+          ? selectedFlightData.actualArrival.toISOString()
+          : selectedFlightData.actualArrival || null,
     };
 
     const response = await fetch("/api/flights", {
@@ -2432,9 +3011,13 @@ function initializeCustomDatePicker() {
 
   // Force apply button container padding via JavaScript to ensure it's applied
   if (datePickerButtons) {
-    datePickerButtons.style.setProperty('padding', '0.75rem', 'important');
-    datePickerButtons.style.setProperty('box-sizing', 'border-box', 'important');
-    datePickerButtons.style.setProperty('margin', '0', 'important');
+    datePickerButtons.style.setProperty("padding", "0.75rem", "important");
+    datePickerButtons.style.setProperty(
+      "box-sizing",
+      "border-box",
+      "important"
+    );
+    datePickerButtons.style.setProperty("margin", "0", "important");
   }
 
   if (!dateInput || !datePicker || !datePickerDays || !datePickerMonthYear) {
@@ -2446,13 +3029,13 @@ function initializeCustomDatePicker() {
       prevMonthBtn: !!prevMonthBtn,
       nextMonthBtn: !!nextMonthBtn,
       todayBtn: !!todayBtn,
-      tomorrowBtn: !!tomorrowBtn
+      tomorrowBtn: !!tomorrowBtn,
     });
     return;
   }
 
   console.log("Date picker initialized successfully");
-  
+
   // Simple, reliable positioning - UX first approach
   function positionDatePicker() {
     if (!dateInput || !datePicker) return;
@@ -2471,7 +3054,10 @@ function initializeCustomDatePicker() {
 
     // HORIZONTAL: Center under input, with viewport bounds
     let left = inputRect.left + (inputRect.width - pickerWidth) / 2;
-    left = Math.max(padding, Math.min(left, viewportWidth - pickerWidth - padding));
+    left = Math.max(
+      padding,
+      Math.min(left, viewportWidth - pickerWidth - padding)
+    );
 
     // VERTICAL: Simple logic - try below, else above, else best fit
     let top;
@@ -2496,51 +3082,62 @@ function initializeCustomDatePicker() {
     }
 
     // Safety bounds
-    top = Math.max(padding, Math.min(top, viewportHeight - pickerHeight - padding));
+    top = Math.max(
+      padding,
+      Math.min(top, viewportHeight - pickerHeight - padding)
+    );
 
     // Apply max-height to ensure it fits
-    const maxHeight = viewportHeight - (2 * padding);
-    datePicker.style.setProperty('max-height', `${maxHeight}px`, 'important');
+    const maxHeight = viewportHeight - 2 * padding;
+    datePicker.style.setProperty("max-height", `${maxHeight}px`, "important");
 
     // Position it
-    datePicker.style.setProperty('position', 'fixed', 'important');
-    datePicker.style.setProperty('top', `${Math.round(top)}px`, 'important');
-    datePicker.style.setProperty('left', `${Math.round(left)}px`, 'important');
-    datePicker.style.setProperty('width', `${pickerWidth}px`, 'important');
+    datePicker.style.setProperty("position", "fixed", "important");
+    datePicker.style.setProperty("top", `${Math.round(top)}px`, "important");
+    datePicker.style.setProperty("left", `${Math.round(left)}px`, "important");
+    datePicker.style.setProperty("width", `${pickerWidth}px`, "important");
   }
-  
+
   // Reposition on window resize with debounce
   let resizeTimeout;
-  window.addEventListener('resize', () => {
+  window.addEventListener("resize", () => {
     clearTimeout(resizeTimeout);
     resizeTimeout = setTimeout(() => {
-      if (!datePicker.classList.contains('hidden')) {
+      if (!datePicker.classList.contains("hidden")) {
         positionDatePicker();
       }
     }, 150);
   });
-  
+
   // Reposition on scroll (if picker is open) - use viewport-relative positioning
-  window.addEventListener('scroll', () => {
-    if (!datePicker.classList.contains('hidden')) {
-      // With fixed positioning, we don't need to reposition on scroll
-      // But we'll do it anyway to ensure it stays aligned if input moves
-      requestAnimationFrame(() => {
-        positionDatePicker();
-      });
-    }
-  }, { passive: true });
-  
-  // Reposition when modal content scrolls (if applicable)
-  const modalContent = dateInput.closest('[class*="max-w-2xl"]');
-  if (modalContent) {
-    modalContent.addEventListener('scroll', () => {
-      if (!datePicker.classList.contains('hidden')) {
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (!datePicker.classList.contains("hidden")) {
+        // With fixed positioning, we don't need to reposition on scroll
+        // But we'll do it anyway to ensure it stays aligned if input moves
         requestAnimationFrame(() => {
           positionDatePicker();
         });
       }
-    }, { passive: true });
+    },
+    { passive: true }
+  );
+
+  // Reposition when modal content scrolls (if applicable)
+  const modalContent = dateInput.closest('[class*="max-w-2xl"]');
+  if (modalContent) {
+    modalContent.addEventListener(
+      "scroll",
+      () => {
+        if (!datePicker.classList.contains("hidden")) {
+          requestAnimationFrame(() => {
+            positionDatePicker();
+          });
+        }
+      },
+      { passive: true }
+    );
   }
 
   function formatDateForDisplay(date) {
@@ -2562,11 +3159,15 @@ function initializeCustomDatePicker() {
       datePickerDays: !!datePickerDays,
       datePickerMonthYear: !!datePickerMonthYear,
       month: currentDatePickerMonth,
-      year: currentDatePickerYear
+      year: currentDatePickerYear,
     });
 
     const firstDay = new Date(currentDatePickerYear, currentDatePickerMonth, 1);
-    const lastDay = new Date(currentDatePickerYear, currentDatePickerMonth + 1, 0);
+    const lastDay = new Date(
+      currentDatePickerYear,
+      currentDatePickerMonth + 1,
+      0
+    );
     const daysInMonth = lastDay.getDate();
     const startingDayOfWeek = firstDay.getDay();
 
@@ -2593,7 +3194,9 @@ function initializeCustomDatePicker() {
     datePickerDays.style.gridTemplateColumns = "repeat(7, 1fr)";
     datePickerDays.style.gap = "0.25rem";
     datePickerDays.style.width = "100%";
-    console.log(`Rendering ${daysInMonth} days for ${monthNames[currentDatePickerMonth]} ${currentDatePickerYear}`);
+    console.log(
+      `Rendering ${daysInMonth} days for ${monthNames[currentDatePickerMonth]} ${currentDatePickerYear}`
+    );
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -2602,8 +3205,10 @@ function initializeCustomDatePicker() {
     // Only disable if going back would go to a month entirely before current month
     const currentMonth = today.getMonth();
     const currentYear = today.getFullYear();
-    const isPrevMonthInPast = (currentDatePickerYear < currentYear) ||
-                              (currentDatePickerYear === currentYear && currentDatePickerMonth <= currentMonth);
+    const isPrevMonthInPast =
+      currentDatePickerYear < currentYear ||
+      (currentDatePickerYear === currentYear &&
+        currentDatePickerMonth <= currentMonth);
 
     if (prevMonthBtn) {
       prevMonthBtn.disabled = isPrevMonthInPast;
@@ -2630,11 +3235,17 @@ function initializeCustomDatePicker() {
       dayElement.setAttribute("data-day", day);
       dayElement.textContent = day;
 
-      const currentDate = new Date(currentDatePickerYear, currentDatePickerMonth, day);
+      const currentDate = new Date(
+        currentDatePickerYear,
+        currentDatePickerMonth,
+        day
+      );
       currentDate.setHours(0, 0, 0, 0);
 
       const isToday = currentDate.getTime() === today.getTime();
-      const isSelected = selectedDate && currentDate.getTime() === new Date(selectedDate).setHours(0, 0, 0, 0);
+      const isSelected =
+        selectedDate &&
+        currentDate.getTime() === new Date(selectedDate).setHours(0, 0, 0, 0);
       const isPast = currentDate < today;
 
       // Staggered fade-in animation for dates
@@ -2655,10 +3266,10 @@ function initializeCustomDatePicker() {
         dayElement.title = "Past dates not available";
       } else {
         const dateStr = currentDate.toLocaleDateString("en-US", {
-          weekday: 'short',
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric'
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+          year: "numeric",
         });
         dayElement.title = `Select ${dateStr}`;
       }
@@ -2670,21 +3281,21 @@ function initializeCustomDatePicker() {
         if (isPast) {
           return;
         }
-        
+
         // Use the exact date values to avoid timezone issues
         const year = currentDatePickerYear;
-        const month = String(currentDatePickerMonth + 1).padStart(2, '0');
-        const dayStr = String(day).padStart(2, '0');
+        const month = String(currentDatePickerMonth + 1).padStart(2, "0");
+        const dayStr = String(day).padStart(2, "0");
         selectedDate = `${year}-${month}-${dayStr}`;
         dateInput.value = selectedDate;
         dateInput.placeholder = formatDateForDisplay(selectedDate);
-        
+
         // Clear any error messages
         const errorDiv = document.getElementById("flightSearchError");
         if (errorDiv) {
           errorDiv.classList.add("hidden");
         }
-        
+
         renderCalendar(); // Re-render to show selection
         // Close picker after brief delay to show selection
         setTimeout(() => {
@@ -2693,24 +3304,27 @@ function initializeCustomDatePicker() {
       });
 
       datePickerDays.appendChild(dayElement);
-      
+
       // Debug: verify text is set
       if (day === 1) {
-        console.log('First day element:', {
+        console.log("First day element:", {
           textContent: dayElement.textContent,
           innerHTML: dayElement.innerHTML,
           computedStyle: window.getComputedStyle(dayElement).color,
           display: window.getComputedStyle(dayElement).display,
           visibility: window.getComputedStyle(dayElement).visibility,
-          opacity: window.getComputedStyle(dayElement).opacity
+          opacity: window.getComputedStyle(dayElement).opacity,
         });
       }
     }
-    console.log(`Added ${datePickerDays.children.length} day buttons to datePickerDays`);
-    console.log('Date picker days container:', {
+    console.log(
+      `Added ${datePickerDays.children.length} day buttons to datePickerDays`
+    );
+    console.log("Date picker days container:", {
       children: datePickerDays.children.length,
       display: window.getComputedStyle(datePickerDays).display,
-      gridTemplateColumns: window.getComputedStyle(datePickerDays).gridTemplateColumns
+      gridTemplateColumns:
+        window.getComputedStyle(datePickerDays).gridTemplateColumns,
     });
 
     const remainingDays = 42 - (startingDayOfWeek + daysInMonth);
@@ -2723,58 +3337,84 @@ function initializeCustomDatePicker() {
     // Calculate number of rows needed
     const totalCells = startingDayOfWeek + daysInMonth + remainingDays;
     const numberOfRows = Math.ceil(totalCells / 7);
-    
+
     // Calculate responsive height based on rows - more accurate measurements
     const headerHeight = 100; // Month header (64px) + day labels (36px)
     const buttonSectionHeight = 68; // Today/Tomorrow buttons section (1rem padding = 16px top + 16px bottom = 32px, button ~36px)
     const rowHeight = 40.25; // Height per row (40px button + 0.25rem gap = ~4px)
     const contentPadding = 32; // Top and bottom padding of content (p-4 = 16px * 2)
-    const calculatedHeight = headerHeight + (numberOfRows * rowHeight) + buttonSectionHeight + contentPadding;
-    
+    const calculatedHeight =
+      headerHeight +
+      numberOfRows * rowHeight +
+      buttonSectionHeight +
+      contentPadding;
+
     // Always set transition for smooth height animation
-    const currentHeight = datePicker.style.height ? parseFloat(datePicker.style.height) : null;
-    
-    console.log('Date picker height calculation:', {
+    const currentHeight = datePicker.style.height
+      ? parseFloat(datePicker.style.height)
+      : null;
+
+    console.log("Date picker height calculation:", {
       currentHeight,
       calculatedHeight,
       numberOfRows,
       headerHeight,
       buttonSectionHeight,
       rowHeight,
-      contentPadding
+      contentPadding,
     });
-    
+
     if (currentHeight === null) {
       // First render - set initial height without animation
-      datePicker.style.setProperty('height', `${calculatedHeight}px`, 'important');
+      datePicker.style.setProperty(
+        "height",
+        `${calculatedHeight}px`,
+        "important"
+      );
       // Set transition for future changes after a brief delay
       setTimeout(() => {
-        datePicker.style.setProperty('transition', 'height 0.3s cubic-bezier(0.16, 1, 0.3, 1)', 'important');
+        datePicker.style.setProperty(
+          "transition",
+          "height 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
+          "important"
+        );
       }, 50);
     } else if (Math.abs(currentHeight - calculatedHeight) > 1) {
       // Height is changing - ensure transition is set and animate
-      datePicker.style.setProperty('transition', 'height 0.3s cubic-bezier(0.16, 1, 0.3, 1)', 'important');
+      datePicker.style.setProperty(
+        "transition",
+        "height 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
+        "important"
+      );
       // Force reflow to ensure transition is applied
       void datePicker.offsetHeight;
       // Set new height - browser will animate
       requestAnimationFrame(() => {
-        datePicker.style.setProperty('height', `${calculatedHeight}px`, 'important');
+        datePicker.style.setProperty(
+          "height",
+          `${calculatedHeight}px`,
+          "important"
+        );
       });
     } else {
       // Height is the same, just ensure it's set
-      datePicker.style.setProperty('height', `${calculatedHeight}px`, 'important');
+      datePicker.style.setProperty(
+        "height",
+        `${calculatedHeight}px`,
+        "important"
+      );
     }
-    
+
     // Ensure content is visible after render (unless we're in a month transition)
-    const content = datePicker.querySelector('.date-picker-content');
-    if (content && content.style.opacity !== '0') {
-      content.style.opacity = '1';
-      content.style.transform = 'translateX(0)';
+    const content = datePicker.querySelector(".date-picker-content");
+    if (content && content.style.opacity !== "0") {
+      content.style.opacity = "1";
+      content.style.transform = "translateX(0)";
     }
-    
+
     // Quick fade-in animation for date cells
     requestAnimationFrame(() => {
-      const allDayCells = datePickerDays.querySelectorAll('button[data-day]');
+      const allDayCells = datePickerDays.querySelectorAll("button[data-day]");
       allDayCells.forEach((cell, index) => {
         const delay = index * 8; // 8ms stagger - faster
         setTimeout(() => {
@@ -2787,7 +3427,10 @@ function initializeCustomDatePicker() {
 
     // Reposition after height change to ensure it stays on screen
     // Use double RAF to ensure height is fully applied
-    if (typeof positionDatePicker === 'function' && !datePicker.classList.contains('hidden')) {
+    if (
+      typeof positionDatePicker === "function" &&
+      !datePicker.classList.contains("hidden")
+    ) {
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           positionDatePicker();
@@ -2804,7 +3447,7 @@ function initializeCustomDatePicker() {
     e.stopPropagation();
     const isHidden = datePicker.classList.contains("hidden");
     datePicker.classList.toggle("hidden");
-    
+
     if (!isHidden) {
       // Use double RAF to ensure DOM is fully updated before positioning
       requestAnimationFrame(() => {
@@ -2818,15 +3461,16 @@ function initializeCustomDatePicker() {
   prevMonthBtn.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
-    
+
     // Fade out animation
-    const content = datePicker.querySelector('.date-picker-content');
+    const content = datePicker.querySelector(".date-picker-content");
     if (content) {
-      content.style.transition = 'opacity 0.15s cubic-bezier(0.16, 1, 0.3, 1), transform 0.15s cubic-bezier(0.16, 1, 0.3, 1)';
-      content.style.opacity = '0';
-      content.style.transform = 'translateX(10px)';
+      content.style.transition =
+        "opacity 0.15s cubic-bezier(0.16, 1, 0.3, 1), transform 0.15s cubic-bezier(0.16, 1, 0.3, 1)";
+      content.style.opacity = "0";
+      content.style.transform = "translateX(10px)";
     }
-    
+
     setTimeout(() => {
       currentDatePickerMonth--;
       if (currentDatePickerMonth < 0) {
@@ -2834,13 +3478,14 @@ function initializeCustomDatePicker() {
         currentDatePickerYear--;
       }
       renderCalendar();
-      
+
       // Fade in animation
       if (content) {
         requestAnimationFrame(() => {
-          content.style.transition = 'opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)';
-          content.style.opacity = '1';
-          content.style.transform = 'translateX(0)';
+          content.style.transition =
+            "opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)";
+          content.style.opacity = "1";
+          content.style.transform = "translateX(0)";
         });
       }
     }, 150);
@@ -2851,11 +3496,12 @@ function initializeCustomDatePicker() {
     e.stopPropagation();
 
     // Fade out animation
-    const content = datePicker.querySelector('.date-picker-content');
+    const content = datePicker.querySelector(".date-picker-content");
     if (content) {
-      content.style.transition = 'opacity 0.15s cubic-bezier(0.16, 1, 0.3, 1), transform 0.15s cubic-bezier(0.16, 1, 0.3, 1)';
-      content.style.opacity = '0';
-      content.style.transform = 'translateX(-10px)';
+      content.style.transition =
+        "opacity 0.15s cubic-bezier(0.16, 1, 0.3, 1), transform 0.15s cubic-bezier(0.16, 1, 0.3, 1)";
+      content.style.opacity = "0";
+      content.style.transform = "translateX(-10px)";
     }
 
     setTimeout(() => {
@@ -2869,9 +3515,10 @@ function initializeCustomDatePicker() {
       // Fade in animation
       if (content) {
         requestAnimationFrame(() => {
-          content.style.transition = 'opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)';
-          content.style.opacity = '1';
-          content.style.transform = 'translateX(0)';
+          content.style.transition =
+            "opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)";
+          content.style.opacity = "1";
+          content.style.transform = "translateX(0)";
         });
       }
     }, 150);
@@ -2882,8 +3529,8 @@ function initializeCustomDatePicker() {
     e.stopPropagation();
     const today = new Date();
     const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
     selectedDate = `${year}-${month}-${day}`;
     dateInput.value = selectedDate;
     dateInput.placeholder = formatDateForDisplay(selectedDate);
@@ -2902,8 +3549,8 @@ function initializeCustomDatePicker() {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
     const year = tomorrow.getFullYear();
-    const month = String(tomorrow.getMonth() + 1).padStart(2, '0');
-    const day = String(tomorrow.getDate()).padStart(2, '0');
+    const month = String(tomorrow.getMonth() + 1).padStart(2, "0");
+    const day = String(tomorrow.getDate()).padStart(2, "0");
     selectedDate = `${year}-${month}-${day}`;
     dateInput.value = selectedDate;
     dateInput.placeholder = formatDateForDisplay(selectedDate);
@@ -2932,7 +3579,9 @@ function initializeCustomDatePicker() {
           requestAnimationFrame(() => {
             positionDatePicker();
             // Focus first available day
-            const firstAvailableDay = datePicker.querySelector('#datePickerDays button:not(:disabled)');
+            const firstAvailableDay = datePicker.querySelector(
+              "#datePickerDays button:not(:disabled)"
+            );
             if (firstAvailableDay) {
               firstAvailableDay.focus();
             }
@@ -2946,7 +3595,11 @@ function initializeCustomDatePicker() {
 
   // Arrow key navigation within date picker
   datePicker.addEventListener("keydown", (e) => {
-    if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Escape"].includes(e.key)) {
+    if (
+      !["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Escape"].includes(
+        e.key
+      )
+    ) {
       return;
     }
 
@@ -2958,12 +3611,14 @@ function initializeCustomDatePicker() {
     }
 
     const focusedElement = document.activeElement;
-    if (!focusedElement || !focusedElement.matches('#datePickerDays button')) {
+    if (!focusedElement || !focusedElement.matches("#datePickerDays button")) {
       return;
     }
 
     e.preventDefault();
-    const allDays = Array.from(datePicker.querySelectorAll('#datePickerDays button:not(:disabled)'));
+    const allDays = Array.from(
+      datePicker.querySelectorAll("#datePickerDays button:not(:disabled)")
+    );
     const currentIndex = allDays.indexOf(focusedElement);
 
     if (currentIndex === -1) return;
@@ -3009,7 +3664,9 @@ function initializeFlightModals() {
   }
 
   // Flight Search Modal handlers
-  const closeFlightSearchModalBtn = document.getElementById("closeFlightSearchModal");
+  const closeFlightSearchModalBtn = document.getElementById(
+    "closeFlightSearchModal"
+  );
   if (closeFlightSearchModalBtn) {
     closeFlightSearchModalBtn.addEventListener("click", closeFlightSearchModal);
   }
@@ -3044,9 +3701,14 @@ function initializeFlightModals() {
   }
 
   // Flight Booking Modal handlers
-  const closeFlightBookingModalBtn = document.getElementById("closeFlightBookingModal");
+  const closeFlightBookingModalBtn = document.getElementById(
+    "closeFlightBookingModal"
+  );
   if (closeFlightBookingModalBtn) {
-    closeFlightBookingModalBtn.addEventListener("click", closeFlightBookingModal);
+    closeFlightBookingModalBtn.addEventListener(
+      "click",
+      closeFlightBookingModal
+    );
   }
 
   const backToSearchBtn = document.getElementById("backToSearchBtn");

@@ -424,24 +424,107 @@
         box-shadow: 0 12px 32px rgba(6, 6, 6, 0.15);
       }
 
-      /* Underline animation */
+      /* Underline animation - Refined */
       .underline-animate {
         position: relative;
+        transition: color 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+          transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
       }
 
       .underline-animate::after {
         content: "";
         position: absolute;
         left: 0;
-        bottom: -2px;
+        bottom: -3px;
         width: 0;
-        height: 1px;
+        height: 0.5px;
         background: currentColor;
-        transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        opacity: 0.6;
+      }
+
+      .underline-animate:hover {
+        color: var(--ink);
+        transform: translateX(2px);
       }
 
       .underline-animate:hover::after {
         width: 100%;
+        opacity: 1;
+      }
+
+      /* Footer-specific animations */
+      .footer-link {
+        position: relative;
+        display: inline-block;
+        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      .footer-link.revealed {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .footer-section {
+        opacity: 0;
+        transform: translateY(20px);
+        transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+          transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .footer-section.revealed {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      /* Social icon refinement */
+      .footer-social-link {
+        position: relative;
+        overflow: hidden;
+        transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        border: 0.5px solid var(--border);
+        background: var(--sheet);
+      }
+
+      .footer-social-link::before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 0;
+        height: 0;
+        border-radius: 50%;
+        background: var(--ink);
+        transform: translate(-50%, -50%);
+        transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+          height 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        opacity: 0;
+      }
+
+      .footer-social-link:hover::before {
+        width: 100%;
+        height: 100%;
+        opacity: 1;
+      }
+
+      .footer-social-link i {
+        position: relative;
+        z-index: 1;
+        transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+          color 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .footer-social-link:hover {
+        border-color: var(--ink);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      }
+
+      .footer-social-link:hover i {
+        transform: scale(1.1);
+        color: var(--sheet);
       }
 
       /* Stagger children animation */
@@ -1001,8 +1084,9 @@
           rgb(22, 163, 74) 50%,
           rgb(16, 185, 129) 100%) !important;
         box-shadow: 
-          0 0 8px rgba(34, 197, 94, 0.5),
-          0 0 16px rgba(34, 197, 94, 0.3),
+          0 0 12px rgba(34, 197, 94, 0.6),
+          0 0 24px rgba(34, 197, 94, 0.4),
+          0 0 32px rgba(16, 185, 129, 0.2),
           inset 0 1px 0 rgba(255, 255, 255, 0.2);
         position: absolute !important;
         height: 4px !important;
@@ -1610,101 +1694,180 @@
 
     <!-- Footer -->
     <footer
-      class="scroll-reveal delay-500 border-t-2 border-ink/10 bg-canvas mt-16"
+      class="scroll-reveal delay-500 border-t border-ink/5 bg-canvas mt-16"
+      style="border-top-width: 0.5px;"
     >
-      <div class="mx-auto max-w-7xl px-5 py-12">
-        <div class="grid gap-12 md:grid-cols-[2fr_1fr_1fr_1fr]">
+      <div class="mx-auto max-w-7xl px-5 py-10 md:px-6">
+        <div class="grid gap-8 md:grid-cols-[2fr_1fr_1fr_1fr] lg:gap-10">
           <!-- Brand Column -->
-          <div class="space-y-4">
+          <div class="footer-section space-y-3">
             <div>
-              <p class="font-display text-2xl font-medium tracking-tight">
+              <p
+                class="font-display text-xl font-medium tracking-tight text-ink"
+                style="letter-spacing: -0.01em;"
+              >
                 Kōsui
               </p>
-              <p class="mt-1 text-xs uppercase tracking-[0.4em] text-muted">
+              <p
+                class="mt-1 text-[0.625rem] uppercase tracking-[0.4em] text-muted"
+                style="letter-spacing: 0.4em; font-weight: 500;"
+              >
                 Travel Intelligence
               </p>
             </div>
-            <p class="max-w-sm text-sm leading-relaxed text-muted">
+            <p
+              class="max-w-sm text-xs leading-relaxed text-muted"
+              style="line-height: 1.6; color: #6d7177;"
+            >
               Personality-driven itineraries. Live flight intelligence. Premium
               hotel curation. Complete travel intelligence platform.
             </p>
-            <div class="flex gap-3">
+            <div class="flex gap-2">
               <a
                 href="#"
-                class="flex h-9 w-9 items-center justify-center border border-border bg-sheet transition hover:border-navy/40 hover:bg-navy hover:text-sheet"
+                class="footer-social-link flex h-8 w-8 items-center justify-center rounded-sm"
+                style="border-radius: 2px;"
               >
-                <i data-lucide="twitter" class="h-4 w-4"></i>
+                <i data-lucide="twitter" class="h-3.5 w-3.5 text-ink"></i>
               </a>
               <a
                 href="#"
-                class="flex h-9 w-9 items-center justify-center border border-border bg-sheet transition hover:border-navy/40 hover:bg-navy hover:text-sheet"
+                class="footer-social-link flex h-8 w-8 items-center justify-center rounded-sm"
+                style="border-radius: 2px;"
               >
-                <i data-lucide="instagram" class="h-4 w-4"></i>
+                <i data-lucide="instagram" class="h-3.5 w-3.5 text-ink"></i>
               </a>
               <a
                 href="#"
-                class="flex h-9 w-9 items-center justify-center border border-border bg-sheet transition hover:border-navy/40 hover:bg-navy hover:text-sheet"
+                class="footer-social-link flex h-8 w-8 items-center justify-center rounded-sm"
+                style="border-radius: 2px;"
               >
-                <i data-lucide="linkedin" class="h-4 w-4"></i>
+                <i data-lucide="linkedin" class="h-3.5 w-3.5 text-ink"></i>
               </a>
             </div>
           </div>
 
           <!-- Product Column -->
-          <div class="space-y-4">
+          <div class="footer-section space-y-3">
             <p
-              class="text-xs font-semibold uppercase tracking-[0.4em] text-ink"
+              class="text-[0.625rem] font-medium uppercase tracking-[0.4em] text-ink"
+              style="letter-spacing: 0.4em; font-weight: 500;"
             >
               Product
             </p>
-            <nav class="space-y-2 text-sm">
-              <a href="#" class="underline-animate block text-muted"
+            <nav class="space-y-2 text-xs">
+              <a
+                href="#"
+                class="footer-link underline-animate block text-muted"
+                style="line-height: 1.5;"
                 >Features</a
               >
-              <a href="#" class="underline-animate block text-muted">Pricing</a>
-              <a href="#" class="underline-animate block text-muted">Roadmap</a>
-              <a href="#" class="underline-animate block text-muted"
+              <a
+                href="#"
+                class="footer-link underline-animate block text-muted"
+                style="line-height: 1.5;"
+                >Pricing</a
+              >
+              <a
+                href="#"
+                class="footer-link underline-animate block text-muted"
+                style="line-height: 1.5;"
+                >Roadmap</a
+              >
+              <a
+                href="#"
+                class="footer-link underline-animate block text-muted"
+                style="line-height: 1.5;"
                 >Changelog</a
               >
-              <a href="#" class="underline-animate block text-muted"
+              <a
+                href="#"
+                class="footer-link underline-animate block text-muted"
+                style="line-height: 1.5;"
                 >API Docs</a
               >
             </nav>
           </div>
 
           <!-- Company Column -->
-          <div class="space-y-4">
+          <div class="footer-section space-y-3">
             <p
-              class="text-xs font-semibold uppercase tracking-[0.4em] text-ink"
+              class="text-[0.625rem] font-medium uppercase tracking-[0.4em] text-ink"
+              style="letter-spacing: 0.4em; font-weight: 500;"
             >
               Company
             </p>
-            <nav class="space-y-2 text-sm">
-              <a href="#" class="underline-animate block text-muted">About</a>
-              <a href="#" class="underline-animate block text-muted">Blog</a>
-              <a href="#" class="underline-animate block text-muted">Careers</a>
-              <a href="#" class="underline-animate block text-muted"
+            <nav class="space-y-2 text-xs">
+              <a
+                href="#"
+                class="footer-link underline-animate block text-muted"
+                style="line-height: 1.5;"
+                >About</a
+              >
+              <a
+                href="#"
+                class="footer-link underline-animate block text-muted"
+                style="line-height: 1.5;"
+                >Blog</a
+              >
+              <a
+                href="#"
+                class="footer-link underline-animate block text-muted"
+                style="line-height: 1.5;"
+                >Careers</a
+              >
+              <a
+                href="#"
+                class="footer-link underline-animate block text-muted"
+                style="line-height: 1.5;"
                 >Press Kit</a
               >
-              <a href="#" class="underline-animate block text-muted">Contact</a>
+              <a
+                href="#"
+                class="footer-link underline-animate block text-muted"
+                style="line-height: 1.5;"
+                >Contact</a
+              >
             </nav>
           </div>
 
           <!-- Legal Column -->
-          <div class="space-y-4">
+          <div class="footer-section space-y-3">
             <p
-              class="text-xs font-semibold uppercase tracking-[0.4em] text-ink"
+              class="text-[0.625rem] font-medium uppercase tracking-[0.4em] text-ink"
+              style="letter-spacing: 0.4em; font-weight: 500;"
             >
               Legal
             </p>
-            <nav class="space-y-2 text-sm">
-              <a href="#" class="underline-animate block text-muted">Privacy</a>
-              <a href="#" class="underline-animate block text-muted">Terms</a>
-              <a href="#" class="underline-animate block text-muted"
+            <nav class="space-y-2 text-xs">
+              <a
+                href="#"
+                class="footer-link underline-animate block text-muted"
+                style="line-height: 1.5;"
+                >Privacy</a
+              >
+              <a
+                href="#"
+                class="footer-link underline-animate block text-muted"
+                style="line-height: 1.5;"
+                >Terms</a
+              >
+              <a
+                href="#"
+                class="footer-link underline-animate block text-muted"
+                style="line-height: 1.5;"
                 >Security</a
               >
-              <a href="#" class="underline-animate block text-muted">Cookies</a>
-              <a href="#" class="underline-animate block text-muted"
+              <a
+                href="#"
+                class="footer-link underline-animate block text-muted"
+                style="line-height: 1.5;"
+                >Cookies</a
+              >
+              <a
+                href="#"
+                class="footer-link underline-animate block text-muted"
+                style="line-height: 1.5;"
                 >Licenses</a
               >
             </nav>
@@ -1713,14 +1876,21 @@
 
         <!-- Bottom Bar -->
         <div
-          class="mt-12 flex flex-col gap-4 border-t border-border pt-8 md:flex-row md:items-center md:justify-between"
+          class="mt-8 flex flex-col gap-4 border-t border-ink/5 pt-6 md:flex-row md:items-center md:justify-between"
+          style="border-top-width: 0.5px;"
         >
-          <p class="text-xs text-muted">© 2025 Kōsui. All rights reserved.</p>
+          <p
+            class="text-xs text-muted"
+            style="color: #6d7177; font-size: 0.75rem;"
+          >
+            © 2025 Kōsui. All rights reserved.
+          </p>
           <div
-            class="flex items-center gap-6 text-xs uppercase tracking-[0.3em] text-muted"
+            class="flex items-center gap-4 text-xs uppercase tracking-[0.3em] text-muted"
+            style="letter-spacing: 0.3em; color: #6d7177; font-size: 0.75rem;"
           >
             <span>Version 1.0.0</span>
-            <span class="hidden md:inline">·</span>
+            <span class="hidden md:inline" style="opacity: 0.3;">·</span>
             <span>Built with precision</span>
           </div>
         </div>
@@ -1901,14 +2071,13 @@
           <div class="space-y-4">
             <div>
               <label class="mb-2 block text-sm font-semibold text-ink">
-                Booking Number / Confirmation Code <span class="text-red-600">*</span>
+                Booking Number / Confirmation Code
               </label>
               <input
                 type="text"
                 id="bookingNumber"
-                required
                 class="w-full border border-border bg-sheet px-4 py-3 text-ink placeholder:text-muted focus:border-navy focus:outline-none"
-                placeholder="e.g., BA-7K8M2N"
+                placeholder="e.g., BA-7K8M2N (optional)"
               />
             </div>
             <div>
@@ -1924,23 +2093,21 @@
             </div>
             <div>
               <label class="mb-2 block text-sm font-semibold text-ink">
-                Seat Number <span class="text-red-600">*</span>
+                Seat Number
               </label>
               <input
                 type="text"
                 id="seatNumber"
-                required
                 class="w-full border border-border bg-sheet px-4 py-3 text-ink placeholder:text-muted focus:border-navy focus:outline-none"
-                placeholder="e.g., 12A"
+                placeholder="e.g., 12A (optional)"
               />
             </div>
             <div>
               <label class="mb-2 block text-sm font-semibold text-ink">
-                Seat Class <span class="text-red-600">*</span>
+                Seat Class
               </label>
               <select
                 id="seatClass"
-                required
                 class="w-full border border-border bg-sheet px-4 py-3 text-ink focus:border-navy focus:outline-none"
               >
                 <option value="">Select seat class</option>
