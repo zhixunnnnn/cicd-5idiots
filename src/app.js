@@ -7,11 +7,6 @@ const travelDashboardRouter = require('./routers/travelDashboard.router');
 const packingListRouter = require('./routers/packingList.router');
 const tripRouter = require('./routers/trip.router');
 const weatherRouter = require('./routers/weather.router');
-const somethingRouter = require("./routers/Something.router");
-const personRouter = require("./routers/Person.router");
-const travelDashboardRouter = require("./routers/travelDashboard.router");
-const packingListRouter = require("./routers/packingList.router");
-const tripRouter = require("./routers/trip.router");
 const authRouter = require("./routers/Auth.router");
 const userSettingsRouter = require("./routers/UserSettings.router");
 const {
@@ -54,8 +49,6 @@ app.get("/", handleRootRedirect, (req, res) => {
 });
 
 // API routes
-app.use("/somethings", somethingRouter);
-app.use("/persons", personRouter);
 app.use("/travel_dashboard", travelDashboardRouter);
 app.use("/packingList", packingListRouter);
 app.use("/trip", tripRouter);
