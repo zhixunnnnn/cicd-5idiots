@@ -740,6 +740,9 @@ async function loadFlights() {
         });
       }
       renderFlightCards();
+
+      // Refresh flight statuses after initial load
+      await refreshFlightStatuses();
     } else {
       // Fallback to mock data if API fails
       console.warn("Failed to load flights from API, using mock data");
@@ -752,6 +755,112 @@ async function loadFlights() {
     flights = demoFlights;
     renderFlightCards();
   }
+}
+
+/**
+ * Refreshes flight statuses from API for all active flights
+ */
+async function refreshFlightStatuses() {
+  if (!flights || flights.length === 0) {
+    console.log("[Flight Refresh] No flights to refresh");
+    return;
+  }
+
+  console.log(`[Flight Refresh] Refreshing status for ${flights.length} flights...`);
+
+  // Refresh each flight that needs updating
+  const refreshPromises = flights.map(async (flight) => {
+    // Only refresh flights that have an API flight ID and need updates
+    if (!flight.apiFlightId) {
+      console.log(`[Flight Refresh] Skipping ${flight.airlineCode}${flight.flightNumber} - no API ID`);
+      return flight;
+    }
+
+    // Check if flight needs update (similar logic to FlightStatusService)
+    const shouldUpdate = shouldFlightBeUpdated(flight);
+    if (!shouldUpdate) {
+      console.log(`[Flight Refresh] Skipping ${flight.airlineCode}${flight.flightNumber} - no update needed (status: ${flight.status})`);
+      return flight;
+    }
+
+    try {
+      console.log(`[Flight Refresh] Updating ${flight.airlineCode}${flight.flightNumber}...`);
+      const response = await fetch(`/api/flights/${flight.id}/status`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({}), // Empty body - server will fetch from API
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        console.log(`[Flight Refresh] Updated ${flight.airlineCode}${flight.flightNumber} - new status: ${data.flight.status}`);
+        return data.flight;
+      } else {
+        console.warn(`[Flight Refresh] Failed to update ${flight.airlineCode}${flight.flightNumber}`);
+        return flight;
+      }
+    } catch (error) {
+      console.error(`[Flight Refresh] Error updating ${flight.airlineCode}${flight.flightNumber}:`, error);
+      return flight;
+    }
+  });
+
+  const updatedFlights = await Promise.all(refreshPromises);
+
+  // Update local flights array
+  flights = updatedFlights;
+
+  // Re-render flight cards with updated data
+  renderFlightCards();
+
+  console.log(`[Flight Refresh] Refresh complete`);
+}
+
+/**
+ * Determines if a flight should be updated based on its current state
+ */
+function shouldFlightBeUpdated(flight) {
+  // Don't update if flight has already landed and we have actual arrival time
+  if (flight.status === "landed" && flight.actualArrival) {
+    return false;
+  }
+
+  // Don't update if flight was cancelled
+  if (flight.status === "cancelled") {
+    return false;
+  }
+
+  // Don't update if flight is too old (more than 24 hours past scheduled arrival)
+  if (flight.scheduledArrival) {
+    const scheduledArrival = new Date(flight.scheduledArrival);
+    const now = new Date();
+    const hoursSinceScheduledArrival = (now - scheduledArrival) / (1000 * 60 * 60);
+
+    if (hoursSinceScheduledArrival > 24) {
+      return false;
+    }
+  }
+
+  // Update if flight is in active states
+  const activeStatuses = ["scheduled", "boarding", "in_flight", "delayed"];
+  if (activeStatuses.includes(flight.status)) {
+    return true;
+  }
+
+  // Update if flight is within 2 hours of scheduled departure or arrival
+  const now = new Date();
+  if (flight.scheduledDeparture) {
+    const scheduledDeparture = new Date(flight.scheduledDeparture);
+    const hoursUntilDeparture = (scheduledDeparture - now) / (1000 * 60 * 60);
+    if (hoursUntilDeparture >= -2 && hoursUntilDeparture <= 2) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 /**
@@ -904,6 +1013,12 @@ function renderFlightCards() {
         border: "border-emerald-200",
         icon: "plane",
       },
+      in_flight: {
+        bg: "bg-emerald-50",
+        text: "text-emerald-700",
+        border: "border-emerald-200",
+        icon: "plane",
+      },
       boarding: {
         bg: "bg-blue-50",
         text: "text-blue-700",
@@ -915,6 +1030,24 @@ function renderFlightCards() {
         text: "text-slate-700",
         border: "border-slate-200",
         icon: "calendar",
+      },
+      landed: {
+        bg: "bg-green-50",
+        text: "text-green-700",
+        border: "border-green-200",
+        icon: "check-circle",
+      },
+      cancelled: {
+        bg: "bg-red-50",
+        text: "text-red-700",
+        border: "border-red-200",
+        icon: "x-circle",
+      },
+      delayed: {
+        bg: "bg-amber-50",
+        text: "text-amber-700",
+        border: "border-amber-200",
+        icon: "clock",
       },
     };
 
@@ -1164,7 +1297,7 @@ function renderFlightCards() {
           </div>
           <button
             class="flight-details-btn shrink-0"
-            onclick="openFlightDetailsModal('${flight.id}')"
+            data-flight-id="${flight.id}"
           >
             <span>View Details</span>
           </button>
@@ -1187,12 +1320,19 @@ function renderFlightCards() {
 
     activeFlightsList.appendChild(flightCard);
 
-    // Staggered entrance animation
+    // Staggered entrance animation with delay based on index
+    const animationDelay = index * 80; // 80ms stagger between cards
+
     setTimeout(() => {
-      flightCard.style.transition =
-        "opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1)";
-      flightCard.style.opacity = "1";
-      flightCard.style.transform = "translateY(0) scale(1)";
+      requestAnimationFrame(() => {
+        // Force reflow to ensure initial state is rendered
+        void flightCard.offsetHeight;
+
+        requestAnimationFrame(() => {
+          flightCard.style.transition =
+            "opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1), transform 0.5s cubic-bezier(0.16, 1, 0.3, 1)";
+          flightCard.style.opacity = "1";
+          flightCard.style.transform = "translateY(0) scale(1)";
 
       // Animate progress bar and plane after card appears
       setTimeout(() => {
@@ -1231,8 +1371,10 @@ function renderFlightCards() {
             });
           });
         }
-      }, 600);
-    }, index * 120);
+        }, 400); // Reduced from 600ms for faster animation
+        });
+      });
+    }, animationDelay);
   });
 
   if (window.lucide?.createIcons) window.lucide.createIcons();
@@ -1257,6 +1399,12 @@ function openFlightDetailsModal(flightId) {
       border: "border-emerald-200",
       icon: "plane",
     },
+    in_flight: {
+      bg: "bg-emerald-50",
+      text: "text-emerald-700",
+      border: "border-emerald-200",
+      icon: "plane",
+    },
     boarding: {
       bg: "bg-blue-50",
       text: "text-blue-700",
@@ -1268,6 +1416,24 @@ function openFlightDetailsModal(flightId) {
       text: "text-slate-700",
       border: "border-slate-200",
       icon: "calendar",
+    },
+    landed: {
+      bg: "bg-green-50",
+      text: "text-green-700",
+      border: "border-green-200",
+      icon: "check-circle",
+    },
+    cancelled: {
+      bg: "bg-red-50",
+      text: "text-red-700",
+      border: "border-red-200",
+      icon: "x-circle",
+    },
+    delayed: {
+      bg: "bg-amber-50",
+      text: "text-amber-700",
+      border: "border-amber-200",
+      icon: "clock",
     },
   };
 
@@ -1986,23 +2152,8 @@ async function searchFlights() {
   const errorDiv = document.getElementById("flightSearchError");
   const loadingDiv = document.getElementById("flightSearchLoading");
   
-  // Validate date is within free plan limit (1 day ahead)
-  if (date) {
-    const selectedDateObj = new Date(date);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    tomorrow.setHours(23, 59, 59, 999);
-    
-    selectedDateObj.setHours(0, 0, 0, 0);
-    
-    if (selectedDateObj > tomorrow) {
-      errorDiv.textContent = "Free plan limitation: Flight searches are limited to dates up to 1 day ahead. Please select today or tomorrow.";
-      errorDiv.classList.remove("hidden");
-      return;
-    }
-  }
+  // Note: AeroAPI has its own date range limitations (typically 24-48 hours forward)
+  // We'll let the API handle validation and show appropriate errors
   const resultsDiv = document.getElementById("flightSearchResults");
 
   // Hide error, show loading
@@ -2281,7 +2432,7 @@ function initializeCustomDatePicker() {
 
   // Force apply button container padding via JavaScript to ensure it's applied
   if (datePickerButtons) {
-    datePickerButtons.style.setProperty('padding', '1rem', 'important');
+    datePickerButtons.style.setProperty('padding', '0.75rem', 'important');
     datePickerButtons.style.setProperty('box-sizing', 'border-box', 'important');
     datePickerButtons.style.setProperty('margin', '0', 'important');
   }
@@ -2302,103 +2453,60 @@ function initializeCustomDatePicker() {
 
   console.log("Date picker initialized successfully");
   
-  // Fully responsive positioning function - handles all edge cases
+  // Simple, reliable positioning - UX first approach
   function positionDatePicker() {
     if (!dateInput || !datePicker) return;
-    
-    const gap = 8; // 8px gap between input and picker
-    const viewportPadding = 16; // Minimum padding from viewport edges
-    
-    // Get all relevant bounding boxes
+
+    const gap = 8; // Small gap between input and picker
+    const padding = 16; // Safe padding from viewport edges
+
+    // Get dimensions
     const inputRect = dateInput.getBoundingClientRect();
-    const pickerRect = datePicker.getBoundingClientRect();
-    
-    // Get picker dimensions (use actual or calculated)
-    const pickerWidth = pickerRect.width || 340;
-    const pickerHeight = parseFloat(datePicker.style.height) || pickerRect.height || 350;
-    
-    // Get viewport dimensions
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
-    
-    // Find modal content container for reference
-    const modalContent = dateInput.closest('[class*="max-w-2xl"]') || dateInput.closest('.relative');
-    const modalRect = modalContent ? modalContent.getBoundingClientRect() : null;
-    
-    // Calculate preferred position (below input, left-aligned)
-    let preferredTop = inputRect.bottom + gap;
-    let preferredLeft = inputRect.left;
-    
-    // HORIZONTAL POSITIONING - Smart alignment
-    let left = preferredLeft;
-    
-    // Check if it overflows right edge of viewport
-    if (left + pickerWidth > viewportWidth - viewportPadding) {
-      // Try right-aligning to input
-      const rightAligned = inputRect.right - pickerWidth;
-      if (rightAligned >= viewportPadding) {
-        left = rightAligned;
+
+    // Picker dimensions (compact design: 300px wide, ~380px tall)
+    const pickerWidth = 300;
+    const pickerHeight = 380; // Reduced height with compact design
+
+    // HORIZONTAL: Center under input, with viewport bounds
+    let left = inputRect.left + (inputRect.width - pickerWidth) / 2;
+    left = Math.max(padding, Math.min(left, viewportWidth - pickerWidth - padding));
+
+    // VERTICAL: Simple logic - try below, else above, else best fit
+    let top;
+    const spaceBelow = viewportHeight - inputRect.bottom - padding;
+    const spaceAbove = inputRect.top - padding;
+
+    if (spaceBelow >= pickerHeight + gap) {
+      // Fits below - preferred
+      top = inputRect.bottom + gap;
+    } else if (spaceAbove >= pickerHeight + gap) {
+      // Fits above
+      top = inputRect.top - pickerHeight - gap;
+    } else {
+      // Doesn't fit either place - center in largest space
+      if (spaceBelow > spaceAbove) {
+        // Use space below, with scrolling if needed
+        top = inputRect.bottom + gap;
       } else {
-        // Center it if it doesn't fit
-        left = Math.max(viewportPadding, (viewportWidth - pickerWidth) / 2);
+        // Use space above, with scrolling if needed
+        top = padding;
       }
     }
-    
-    // Ensure it doesn't overflow left edge
-    if (left < viewportPadding) {
-      left = viewportPadding;
-    }
-    
-    // Ensure it doesn't overflow right edge (final check)
-    if (left + pickerWidth > viewportWidth - viewportPadding) {
-      left = viewportWidth - pickerWidth - viewportPadding;
-    }
-    
-    // VERTICAL POSITIONING - Smart placement
-    let top = preferredTop;
-    
-    // Check if it fits below input
-    const fitsBelow = (top + pickerHeight <= viewportHeight - viewportPadding);
-    
-    if (!fitsBelow) {
-      // Try above input
-      const aboveTop = inputRect.top - pickerHeight - gap;
-      const fitsAbove = (aboveTop >= viewportPadding);
-      
-      if (fitsAbove) {
-        top = aboveTop;
-      } else {
-        // Doesn't fit above or below - find best position
-        const spaceBelow = viewportHeight - inputRect.bottom - viewportPadding;
-        const spaceAbove = inputRect.top - viewportPadding;
-        
-        if (spaceBelow > spaceAbove) {
-          // More space below - position at bottom of viewport
-          top = viewportHeight - pickerHeight - viewportPadding;
-        } else {
-          // More space above - position at top of viewport
-          top = viewportPadding;
-        }
-      }
-    }
-    
-    // Final bounds checking
-    if (top < viewportPadding) {
-      top = viewportPadding;
-    }
-    if (top + pickerHeight > viewportHeight - viewportPadding) {
-      top = viewportHeight - pickerHeight - viewportPadding;
-    }
-    
-    // Convert to fixed positioning (relative to viewport)
-    // We use fixed positioning to ensure it's always visible regardless of scroll
+
+    // Safety bounds
+    top = Math.max(padding, Math.min(top, viewportHeight - pickerHeight - padding));
+
+    // Apply max-height to ensure it fits
+    const maxHeight = viewportHeight - (2 * padding);
+    datePicker.style.setProperty('max-height', `${maxHeight}px`, 'important');
+
+    // Position it
     datePicker.style.setProperty('position', 'fixed', 'important');
-    datePicker.style.setProperty('top', `${top}px`, 'important');
-    datePicker.style.setProperty('left', `${left}px`, 'important');
-    datePicker.style.setProperty('right', 'auto', 'important');
-    datePicker.style.setProperty('bottom', 'auto', 'important');
-    datePicker.style.setProperty('margin', '0', 'important');
-    datePicker.style.setProperty('transform', 'none', 'important');
+    datePicker.style.setProperty('top', `${Math.round(top)}px`, 'important');
+    datePicker.style.setProperty('left', `${Math.round(left)}px`, 'important');
+    datePicker.style.setProperty('width', `${pickerWidth}px`, 'important');
   }
   
   // Reposition on window resize with debounce
@@ -2489,27 +2597,25 @@ function initializeCustomDatePicker() {
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    tomorrow.setHours(23, 59, 59, 999);
-    
-    // Disable navigation buttons if they would go beyond free plan limits
-    const currentMonthStart = new Date(currentDatePickerYear, currentDatePickerMonth, 1);
-    const prevMonthStart = new Date(currentDatePickerYear, currentDatePickerMonth - 1, 1);
-    const nextMonthStart = new Date(currentDatePickerYear, currentDatePickerMonth + 1, 1);
-    
-    // Disable prev button if previous month is before today
+
+    // Prevent navigating to past months (can't add flights to the past)
+    // Only disable if going back would go to a month entirely before current month
+    const currentMonth = today.getMonth();
+    const currentYear = today.getFullYear();
+    const isPrevMonthInPast = (currentDatePickerYear < currentYear) ||
+                              (currentDatePickerYear === currentYear && currentDatePickerMonth <= currentMonth);
+
     if (prevMonthBtn) {
-      prevMonthBtn.disabled = prevMonthStart < today;
-      prevMonthBtn.style.opacity = prevMonthStart < today ? "0.3" : "1";
-      prevMonthBtn.style.cursor = prevMonthStart < today ? "not-allowed" : "pointer";
+      prevMonthBtn.disabled = isPrevMonthInPast;
+      prevMonthBtn.style.opacity = isPrevMonthInPast ? "0.3" : "1";
+      prevMonthBtn.style.cursor = isPrevMonthInPast ? "not-allowed" : "pointer";
     }
-    
-    // Disable next button if next month is beyond tomorrow
+
+    // Allow navigating to future months
     if (nextMonthBtn) {
-      nextMonthBtn.disabled = nextMonthStart > tomorrow;
-      nextMonthBtn.style.opacity = nextMonthStart > tomorrow ? "0.3" : "1";
-      nextMonthBtn.style.cursor = nextMonthStart > tomorrow ? "not-allowed" : "pointer";
+      nextMonthBtn.disabled = false;
+      nextMonthBtn.style.opacity = "1";
+      nextMonthBtn.style.cursor = "pointer";
     }
 
     for (let i = 0; i < startingDayOfWeek; i++) {
@@ -2521,83 +2627,47 @@ function initializeCustomDatePicker() {
     for (let day = 1; day <= daysInMonth; day++) {
       const dayElement = document.createElement("button");
       dayElement.type = "button";
-      // REMOVE class to avoid CSS conflicts completely
       dayElement.setAttribute("data-day", day);
+      dayElement.textContent = day;
 
       const currentDate = new Date(currentDatePickerYear, currentDatePickerMonth, day);
-      currentDate.setHours(12, 0, 0, 0); // Use noon to avoid timezone issues
+      currentDate.setHours(0, 0, 0, 0);
 
-      const todayAtNoon = new Date(today);
-      todayAtNoon.setHours(12, 0, 0, 0);
-      const isToday = currentDate.getTime() === todayAtNoon.getTime();
-      
-      // Check if date is beyond free plan limit (1 day ahead = tomorrow)
-      const tomorrow = new Date(today);
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      tomorrow.setHours(23, 59, 59, 999);
-      const isBeyondLimit = currentDate > tomorrow;
-      
-      let isSelected = false;
-      if (selectedDate) {
-        const selectedDateObj = new Date(selectedDate);
-        selectedDateObj.setHours(12, 0, 0, 0);
-        isSelected = currentDate.getTime() === selectedDateObj.getTime();
-      }
+      const isToday = currentDate.getTime() === today.getTime();
+      const isSelected = selectedDate && currentDate.getTime() === new Date(selectedDate).setHours(0, 0, 0, 0);
+      const isPast = currentDate < today;
 
-      // Set text content directly - ensure it's visible
-      dayElement.textContent = String(day);
-      dayElement.innerHTML = String(day); // Also set innerHTML as backup
-      dayElement.setAttribute('aria-label', isBeyondLimit ? `Date unavailable (free plan limit)` : `Select day ${day}`);
-      
-      // Disable dates beyond tomorrow
-      if (isBeyondLimit) {
-        dayElement.disabled = true;
-        dayElement.style.opacity = "0.3";
-        dayElement.style.cursor = "not-allowed";
-        dayElement.style.pointerEvents = "none";
-      }
-      
-      // Force text to be visible with inline style
-      dayElement.style.setProperty('color', isSelected ? '#fefdf9' : '#060606', 'important');
-      dayElement.style.setProperty('font-size', '0.875rem', 'important');
+      // Staggered fade-in animation for dates
+      dayElement.style.opacity = "0";
+      dayElement.style.transform = "scale(0.8)";
+      dayElement.style.transition = "none";
 
-      // Use CSS classes with inline style overrides for dynamic values
-      dayElement.className = "date-picker-day";
+      // Add CSS classes for styling (CSS now properly defined in home.html)
       if (isToday) {
         dayElement.classList.add("today");
       }
       if (isSelected) {
         dayElement.classList.add("selected");
       }
-
-      // Set dynamic inline styles (without !important - CSS classes handle the rest)
-      dayElement.style.color = isSelected ? '#fefdf9' : '#060606';
-      dayElement.style.fontWeight = isSelected ? '600' : '500';
-      dayElement.style.backgroundColor = isSelected ? '#1e3a5f' : 'transparent';
-      dayElement.style.border = isToday ? '2px solid #1e3a5f' : '1px solid transparent';
-      dayElement.style.fontSize = '0.875rem';
-      dayElement.style.lineHeight = '1';
-      dayElement.style.textAlign = 'center';
-      if (isToday && isSelected) {
-        dayElement.style.borderColor = '#fefdf9';
+      if (isPast) {
+        dayElement.classList.add("past");
+        dayElement.disabled = true;
+        dayElement.title = "Past dates not available";
+      } else {
+        const dateStr = currentDate.toLocaleDateString("en-US", {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric'
+        });
+        dayElement.title = `Select ${dateStr}`;
       }
-      
-      // Force text to be visible
-      dayElement.style.visibility = 'visible';
-      dayElement.style.opacity = '1';
-      dayElement.style.display = 'flex';
 
       dayElement.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
-        
-        // Prevent selection of dates beyond free plan limit
-        if (isBeyondLimit) {
-          const errorDiv = document.getElementById("flightSearchError");
-          if (errorDiv) {
-            errorDiv.textContent = "Free plan limitation: Flight searches are limited to dates up to 1 day ahead. Please select today or tomorrow.";
-            errorDiv.classList.remove("hidden");
-          }
+
+        if (isPast) {
           return;
         }
         
@@ -2702,6 +2772,19 @@ function initializeCustomDatePicker() {
       content.style.transform = 'translateX(0)';
     }
     
+    // Quick fade-in animation for date cells
+    requestAnimationFrame(() => {
+      const allDayCells = datePickerDays.querySelectorAll('button[data-day]');
+      allDayCells.forEach((cell, index) => {
+        const delay = index * 8; // 8ms stagger - faster
+        setTimeout(() => {
+          cell.style.transition = "opacity 0.2s ease, transform 0.2s ease";
+          cell.style.opacity = "1";
+          cell.style.transform = "scale(1)";
+        }, delay);
+      });
+    });
+
     // Reposition after height change to ensure it stays on screen
     // Use double RAF to ensure height is fully applied
     if (typeof positionDatePicker === 'function' && !datePicker.classList.contains('hidden')) {
@@ -2711,7 +2794,7 @@ function initializeCustomDatePicker() {
         });
       });
     }
-    
+
     if (window.lucide?.createIcons) {
       window.lucide.createIcons();
     }
@@ -2766,17 +2849,7 @@ function initializeCustomDatePicker() {
   nextMonthBtn.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
-    
-    // Check if going forward would go beyond tomorrow (free plan limit)
-    const testDate = new Date(currentDatePickerYear, currentDatePickerMonth + 1, 1);
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    tomorrow.setHours(23, 59, 59, 999);
-    if (testDate > tomorrow) {
-      // Can't go forward beyond tomorrow
-      return;
-    }
-    
+
     // Fade out animation
     const content = datePicker.querySelector('.date-picker-content');
     if (content) {
@@ -2784,7 +2857,7 @@ function initializeCustomDatePicker() {
       content.style.opacity = '0';
       content.style.transform = 'translateX(-10px)';
     }
-    
+
     setTimeout(() => {
       currentDatePickerMonth++;
       if (currentDatePickerMonth > 11) {
@@ -2792,7 +2865,7 @@ function initializeCustomDatePicker() {
         currentDatePickerYear++;
       }
       renderCalendar();
-      
+
       // Fade in animation
       if (content) {
         requestAnimationFrame(() => {
@@ -2846,6 +2919,74 @@ function initializeCustomDatePicker() {
   document.addEventListener("click", (e) => {
     if (!datePicker.contains(e.target) && e.target !== dateInput) {
       datePicker.classList.add("hidden");
+    }
+  });
+
+  // Keyboard navigation support
+  dateInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      datePicker.classList.toggle("hidden");
+      if (!datePicker.classList.contains("hidden")) {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            positionDatePicker();
+            // Focus first available day
+            const firstAvailableDay = datePicker.querySelector('#datePickerDays button:not(:disabled)');
+            if (firstAvailableDay) {
+              firstAvailableDay.focus();
+            }
+          });
+        });
+      }
+    } else if (e.key === "Escape") {
+      datePicker.classList.add("hidden");
+    }
+  });
+
+  // Arrow key navigation within date picker
+  datePicker.addEventListener("keydown", (e) => {
+    if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Escape"].includes(e.key)) {
+      return;
+    }
+
+    if (e.key === "Escape") {
+      e.preventDefault();
+      datePicker.classList.add("hidden");
+      dateInput.focus();
+      return;
+    }
+
+    const focusedElement = document.activeElement;
+    if (!focusedElement || !focusedElement.matches('#datePickerDays button')) {
+      return;
+    }
+
+    e.preventDefault();
+    const allDays = Array.from(datePicker.querySelectorAll('#datePickerDays button:not(:disabled)'));
+    const currentIndex = allDays.indexOf(focusedElement);
+
+    if (currentIndex === -1) return;
+
+    let nextIndex = currentIndex;
+
+    switch (e.key) {
+      case "ArrowLeft":
+        nextIndex = Math.max(0, currentIndex - 1);
+        break;
+      case "ArrowRight":
+        nextIndex = Math.min(allDays.length - 1, currentIndex + 1);
+        break;
+      case "ArrowUp":
+        nextIndex = Math.max(0, currentIndex - 7);
+        break;
+      case "ArrowDown":
+        nextIndex = Math.min(allDays.length - 1, currentIndex + 7);
+        break;
+    }
+
+    if (allDays[nextIndex]) {
+      allDays[nextIndex].focus();
     }
   });
 
@@ -2929,6 +3070,23 @@ function initializeFlightModals() {
       }
     });
   }
+
+  // Event delegation for flight details buttons
+  document.addEventListener("click", (e) => {
+    const button = e.target.closest(".flight-details-btn");
+    if (button) {
+      const flightId = button.getAttribute("data-flight-id");
+      if (flightId) {
+        openFlightDetailsModal(flightId);
+      }
+    }
+  });
+
+  // Periodic flight status refresh (every 2 minutes)
+  setInterval(async () => {
+    console.log("[Auto Refresh] Starting periodic flight status refresh...");
+    await refreshFlightStatuses();
+  }, 2 * 60 * 1000); // 2 minutes
 }
 
 // Expose functions globally for inline handlers

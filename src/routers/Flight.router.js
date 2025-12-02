@@ -166,30 +166,79 @@ router.put("/:id/status", verifyToken, async (req, res, next) => {
     // Verify flight exists and belongs to user
     await getFlightById(id, userId);
 
-    // If apiFlightId exists, fetch latest data from API
+    // Get flight details
     const flight = await getFlightById(id, userId);
     let updatedStatusData = { ...statusData };
 
-    if (flight.apiFlightId) {
+    // Try to fetch latest data from API
+    if (flight.apiFlightId || (flight.airlineCode && flight.flightNumber && flight.scheduledDeparture)) {
       try {
-        const apiFlightData = await getFlightDetails(flight.apiFlightId);
-        // Merge API data with provided statusData (provided data takes precedence)
-        updatedStatusData = {
-          status: apiFlightData.status,
-          actualDeparture: apiFlightData.actualDeparture,
-          estimatedArrival: apiFlightData.estimatedArrival,
-          actualArrival: apiFlightData.actualArrival,
-          departureDelay: apiFlightData.departureDelay,
-          arrivalDelay: apiFlightData.arrivalDelay,
-          progress: apiFlightData.progress,
-          gate: apiFlightData.gate,
-          aircraftType: apiFlightData.aircraftType,
-          aircraftRegistration: apiFlightData.aircraftRegistration,
-          ...statusData, // User-provided data overrides API data
-        };
+        let apiFlightData;
+
+        // First try using the apiFlightId
+        if (flight.apiFlightId) {
+          try {
+            apiFlightData = await getFlightDetails(flight.apiFlightId);
+          } catch (apiError) {
+            // If apiFlightId lookup fails (404), try searching by flight number and date
+            if (apiError.statusCode === 404) {
+              console.log(`[Flight Update] apiFlightId expired for ${flight.airlineCode}${flight.flightNumber}, searching by flight number and date...`);
+
+              // Extract date from scheduled departure
+              const flightDate = new Date(flight.scheduledDeparture);
+              const dateString = flightDate.toISOString().split('T')[0];
+              const flightNumber = `${flight.airlineCode}${flight.flightNumber}`;
+
+              // Search for the flight
+              const searchResults = await searchFlight(flightNumber, dateString);
+
+              if (searchResults && searchResults.length > 0) {
+                // Use the first result
+                apiFlightData = searchResults[0];
+                console.log(`[Flight Update] Found flight via search, new status: ${apiFlightData.status}`);
+              } else {
+                throw new Error('Flight not found in search results');
+              }
+            } else {
+              throw apiError;
+            }
+          }
+        } else {
+          // No apiFlightId, search by flight number and date
+          const flightDate = new Date(flight.scheduledDeparture);
+          const dateString = flightDate.toISOString().split('T')[0];
+          const flightNumber = `${flight.airlineCode}${flight.flightNumber}`;
+
+          const searchResults = await searchFlight(flightNumber, dateString);
+
+          if (searchResults && searchResults.length > 0) {
+            apiFlightData = searchResults[0];
+          }
+        }
+
+        // If we got API data, merge it
+        if (apiFlightData) {
+          updatedStatusData = {
+            status: apiFlightData.status,
+            actualDeparture: apiFlightData.actualDeparture,
+            estimatedArrival: apiFlightData.estimatedArrival,
+            actualArrival: apiFlightData.actualArrival,
+            departureDelay: apiFlightData.departureDelay,
+            arrivalDelay: apiFlightData.arrivalDelay,
+            progress: apiFlightData.progress,
+            gate: apiFlightData.gate,
+            gateArrival: apiFlightData.gateArrival,
+            terminal: apiFlightData.terminal,
+            terminalArrival: apiFlightData.terminalArrival,
+            baggageClaim: apiFlightData.baggageClaim,
+            aircraftType: apiFlightData.aircraftType,
+            aircraftRegistration: apiFlightData.aircraftRegistration,
+            ...statusData, // User-provided data overrides API data
+          };
+        }
       } catch (apiError) {
         // If API call fails, just use the provided statusData
-        console.warn("Failed to fetch flight data from API:", apiError.message);
+        console.warn(`[Flight Update] Failed to fetch flight data from API for ${flight.airlineCode}${flight.flightNumber}:`, apiError.message);
       }
     }
 

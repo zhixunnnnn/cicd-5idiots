@@ -160,81 +160,41 @@
       }
 
       /* ========================================================================
-         COMPONENTS - DATE PICKER
+         DATE PICKER - COMPACT UX-FIRST DESIGN
          ======================================================================== */
+
+      /* Container - Compact & Always Visible */
       #flightDatePicker {
         position: fixed !important;
         z-index: 10000 !important;
-        background-color: var(--sheet) !important;
-        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05) !important;
-        border: 2px solid var(--border) !important;
-        border-radius: 0 !important;
-        transition: height 0.3s cubic-bezier(0.16, 1, 0.3, 1), top 0.2s cubic-bezier(0.16, 1, 0.3, 1), left 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
-        overflow: visible !important;
-        margin: 0 !important;
-        width: 340px !important;
-        max-width: calc(100vw - 2rem) !important;
-        min-width: 280px !important;
-      }
-      
-      @media (max-width: 640px) {
-        #flightDatePicker {
-          width: calc(100vw - 2rem) !important;
-          min-width: calc(100vw - 2rem) !important;
-          max-width: calc(100vw - 2rem) !important;
-        }
-      }
-      
-      @media (max-width: 480px) {
-        #flightDatePicker {
-          width: calc(100vw - 1rem) !important;
-          min-width: calc(100vw - 1rem) !important;
-          max-width: calc(100vw - 1rem) !important;
-        }
-      }
-      
-      @media (min-width: 641px) and (max-width: 768px) {
-        #flightDatePicker {
-          width: 320px !important;
-          min-width: 300px !important;
-          max-width: calc(100vw - 2rem) !important;
-        }
-      }
-      
-      #datePickerButtons {
-        padding: 1rem !important;
-        padding-top: 1rem !important;
-        padding-right: 1rem !important;
-        padding-bottom: 1rem !important;
-        padding-left: 1rem !important;
-        box-sizing: border-box !important;
-        margin: 0 !important;
-      }
-      
-      #datePickerButtons > .flex {
-        gap: 0.5rem !important;
-        width: 100% !important;
-      }
-      
-      #datePickerButtons button {
-        padding: 0.5rem 0.75rem !important;
-        margin: 0 !important;
+        background: #ffffff !important;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.08) !important;
+        border-radius: 12px !important;
+        overflow: auto !important;
+        width: 300px !important;
+        max-width: calc(100vw - 32px) !important;
+        max-height: calc(100vh - 32px) !important;
       }
 
+      /* Animation States */
+      #flightDatePicker.hidden {
+        opacity: 0 !important;
+        transform: scale(0.96) !important;
+        pointer-events: none !important;
+        visibility: hidden !important;
+        transition: opacity 0.15s ease, transform 0.15s ease !important;
+      }
+
+      #flightDatePicker:not(.hidden) {
+        opacity: 1 !important;
+        transform: scale(1) !important;
+        visibility: visible !important;
+        transition: opacity 0.2s ease, transform 0.2s ease !important;
+      }
+
+      /* Content Padding - Compact */
       #flightDatePicker .date-picker-content {
-        transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-                    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
-        overflow: visible !important;
-      }
-
-      #flightDatePicker .date-picker-content.fade-out {
-        opacity: 0;
-        transform: translateX(-10px);
-      }
-
-      #flightDatePicker .date-picker-content.fade-in {
-        opacity: 1;
-        transform: translateX(0);
+        padding: 16px !important;
       }
 
       #flightDatePicker .grid {
@@ -245,9 +205,10 @@
       #datePickerDays {
         display: grid !important;
         grid-template-columns: repeat(7, 1fr) !important;
-        gap: 0.25rem !important;
+        gap: 6px !important;
         width: 100% !important;
         min-height: 0 !important;
+        margin-top: 8px !important;
       }
 
       #datePickerDays button {
@@ -257,120 +218,173 @@
         flex-shrink: 0 !important;
         max-width: 100% !important;
         box-sizing: border-box !important;
-        min-height: 40px !important;
+        min-height: 36px !important;
         height: auto !important;
-        padding: 0 !important;
         margin: 0 !important;
-        border: none !important;
-        background: transparent !important;
-        font-family: inherit !important;
-        font-size: 0.875rem !important;
-        line-height: 1 !important;
-      }
-
-      #datePickerDays .date-picker-day.other-month {
-        aspect-ratio: 1 !important;
-        min-width: 0 !important;
-        width: 100% !important;
-      }
-
-      #datePickerDays button,
-      #datePickerDays .date-picker-day {
-        color: #060606 !important;
-        font-size: 0.875rem !important;
-        visibility: visible !important;
-        opacity: 1 !important;
-        text-align: center !important;
-        line-height: 1 !important;
-      }
-
-      #datePickerDays button::before,
-      #datePickerDays .date-picker-day::before {
-        display: none !important;
-      }
-
-      #datePickerDays button::after,
-      #datePickerDays .date-picker-day::after {
-        display: none !important;
-      }
-
-      .date-picker-day {
-        aspect-ratio: 1 !important;
-        min-height: 40px !important;
-        width: 100% !important;
-        height: auto !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        cursor: pointer !important;
         padding: 0 !important;
-        margin: 0 !important;
-        font-size: 0.875rem !important;
+        border: 1.5px solid transparent !important;
+        border-radius: 8px !important;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
+        font-size: 13px !important;
         font-weight: 500 !important;
-        color: #060606 !important;
-        border-radius: 4px !important;
-        border: 1px solid transparent !important;
+        cursor: pointer !important;
         position: relative !important;
-        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
         user-select: none !important;
-        background-color: transparent !important;
-        visibility: visible !important;
-        opacity: 1 !important;
-        box-sizing: border-box !important;
-        line-height: 1 !important;
-        text-align: center !important;
-        overflow: visible !important;
-        flex-shrink: 0 !important;
-      }
-
-      .date-picker-day button {
-        all: unset;
-        width: 100%;
-        height: 100%;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
-        font-size: 0.875rem !important;
-        color: inherit !important;
+        background-color: transparent !important;
+        color: #1f2937 !important;
+        transition: all 0.15s ease !important;
+        overflow: hidden !important;
       }
 
-      .date-picker-day:not(.other-month):not(.selected):hover {
-        background-color: #f5f3ef !important;
-        transform: scale(1.05);
-        transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+      /* Hover state - simple and clean */
+      #datePickerDays button:not(.other-month):not(:disabled):not(.past):hover {
+        background-color: #f3f4f6 !important;
+        border-color: #d1d5db !important;
+        transform: scale(1.05) !important;
       }
 
-      .date-picker-day.selected {
-        background-color: #1e3a5f !important;
-        color: #fefdf9 !important;
-        font-weight: 600;
-      }
-
-      .date-picker-day.selected:hover {
-        background-color: #2d4f7c !important;
-        transform: scale(1.02);
-        transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-
-      .date-picker-day.today:not(.selected):hover {
-        background-color: #f0f4f8 !important;
-        border-color: #2d4f7c !important;
-      }
-
-      .date-picker-day.today {
-        border: 2px solid #1e3a5f !important;
+      /* Today indicator */
+      #datePickerDays button.today {
+        border-color: #1e3a5f !important;
         font-weight: 600 !important;
+        color: #1e3a5f !important;
       }
 
-      .date-picker-day.today.selected {
-        border-color: #fefdf9 !important;
+      #datePickerDays button.today:not(.selected)::after {
+        content: '' !important;
+        position: absolute !important;
+        bottom: 4px !important;
+        left: 50% !important;
+        transform: translateX(-50%) !important;
+        width: 4px !important;
+        height: 4px !important;
+        border-radius: 50% !important;
+        background-color: #1e3a5f !important;
       }
 
-      .date-picker-day.other-month {
-        color: #999 !important;
-        opacity: 0.3;
-        cursor: default;
-        pointer-events: none;
+      /* Selected state */
+      #datePickerDays button.selected {
+        background: #1e3a5f !important;
+        color: #ffffff !important;
+        font-weight: 600 !important;
+        border-color: #1e3a5f !important;
+        box-shadow: 0 2px 6px rgba(30, 58, 95, 0.3) !important;
+      }
+
+      #datePickerDays button.selected:hover {
+        background: #2a4a70 !important;
+        transform: scale(1.02) !important;
+      }
+
+      /* Disabled/past dates */
+      #datePickerDays button:disabled,
+      #datePickerDays button.past {
+        opacity: 0.25 !important;
+        cursor: not-allowed !important;
+        pointer-events: none !important;
+        color: #9ca3af !important;
+      }
+
+      /* Focus state for accessibility */
+      #datePickerDays button:focus-visible {
+        outline: none !important;
+        box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.3) !important;
+        z-index: 10 !important;
+      }
+
+      /* Active press state */
+      #datePickerDays button:active:not(:disabled):not(.past) {
+        transform: scale(0.95) !important;
+      }
+
+      /* Month/Year header styling */
+      #datePickerMonthYear {
+        font-weight: 600 !important;
+        font-size: 15px !important;
+        letter-spacing: -0.01em !important;
+        color: #111827 !important;
+      }
+
+      /* Navigation buttons - compact */
+      #datePickerPrevMonth,
+      #datePickerNextMonth {
+        width: 32px !important;
+        height: 32px !important;
+        border-radius: 6px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        transition: all 0.15s ease !important;
+        background-color: transparent !important;
+        border: none !important;
+        padding: 0 !important;
+      }
+
+      #datePickerPrevMonth:hover:not(:disabled),
+      #datePickerNextMonth:hover:not(:disabled) {
+        background-color: #f3f4f6 !important;
+      }
+
+      #datePickerPrevMonth:active:not(:disabled),
+      #datePickerNextMonth:active:not(:disabled) {
+        transform: scale(0.9) !important;
+      }
+
+      #datePickerPrevMonth:disabled,
+      #datePickerNextMonth:disabled {
+        opacity: 0.3 !important;
+        cursor: not-allowed !important;
+      }
+
+      /* Day of week headers - compact */
+      #flightDatePicker .grid.grid-cols-7.gap-1.mb-2 > div {
+        font-size: 10px !important;
+        font-weight: 600 !important;
+        color: #6b7280 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.05em !important;
+        padding: 6px 0 !important;
+      }
+
+      /* Today and Tomorrow buttons - compact */
+      #datePickerButtons {
+        background-color: #f9fafb !important;
+        border-top: 1px solid #e5e7eb !important;
+        padding: 12px !important;
+      }
+
+      #flightDateToday,
+      #flightDateTomorrow {
+        flex: 1 !important;
+        border-radius: 6px !important;
+        font-weight: 500 !important;
+        font-size: 13px !important;
+        padding: 8px 12px !important;
+        transition: all 0.15s ease !important;
+        border: 1px solid #d1d5db !important;
+        background-color: #ffffff !important;
+      }
+
+      #flightDateToday:hover,
+      #flightDateTomorrow:hover {
+        background-color: #1e3a5f !important;
+        color: #ffffff !important;
+        border-color: #1e3a5f !important;
+      }
+
+      #flightDateToday:active,
+      #flightDateTomorrow:active {
+        transform: scale(0.96) !important;
+      }
+
+      /* Other month dates styling */
+      #datePickerDays button.other-month {
+        opacity: 0.3 !important;
+        cursor: default !important;
+        pointer-events: none !important;
       }
 
       .flight-result-item {
@@ -1762,8 +1776,8 @@
                   id="flightDatePicker"
                   class="hidden border border-border bg-sheet shadow-lg"
                 >
-                  <div class="date-picker-content p-4">
-                    <div class="flex items-center justify-between mb-4">
+                  <div class="date-picker-content">
+                    <div class="flex items-center justify-between mb-3">
                       <button
                         type="button"
                         id="datePickerPrevMonth"
@@ -1808,7 +1822,7 @@
                     </div>
                     <div id="datePickerDays" class="grid grid-cols-7 gap-1"></div>
                   </div>
-                  <div class="border-t border-border" id="datePickerButtons" style="padding: 1rem !important; box-sizing: border-box !important;">
+                  <div class="border-t border-border" id="datePickerButtons" style="padding: 0.75rem !important; box-sizing: border-box !important;">
                     <div class="flex gap-2" style="gap: 0.5rem !important;">
                       <button
                         type="button"
@@ -1836,7 +1850,7 @@
             <div class="flex items-start gap-2">
               <i data-lucide="info" class="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0"></i>
               <p class="text-xs text-amber-800">
-                <span class="font-semibold">Free Plan Limitation:</span> Flight searches are limited to dates up to 1 day ahead. For searches beyond tomorrow, please upgrade to a premium plan.
+                <span class="font-semibold">Note:</span> AeroAPI typically supports flight searches up to 24-48 hours in advance. For dates beyond this range, results may be limited. Historical flight data is available for dates in the past.
               </p>
             </div>
           </div>

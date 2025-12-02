@@ -329,6 +329,29 @@ function formatFlightData(apiFlight) {
   const flightNumberMatch = ident.match(/\d+$/); // Extract trailing numbers
   const flightNumberOnly = flightNumberMatch ? flightNumberMatch[0] : "";
 
+  // Intelligent status detection
+  // Sometimes AeroAPI returns "Scheduled" even when the flight has landed
+  // We need to infer the actual status from the flight data
+  let flightStatus = mapFlightStatus(apiFlight.status);
+  const progress = apiFlight.progress_percent || 0;
+
+  // Override status based on actual flight state
+  if (actualArrival) {
+    // If we have actual arrival time, flight has definitely landed
+    flightStatus = "landed";
+  } else if (progress >= 100) {
+    // If progress is 100%, flight should have landed
+    flightStatus = "landed";
+  } else if (actualDeparture && progress > 0) {
+    // If departed and in progress, it's in flight
+    flightStatus = "in_flight";
+  } else if (actualDeparture) {
+    // If departed but no progress, might be recently departed
+    flightStatus = "in_flight";
+  }
+
+  console.log(`[AeroAPI] Status determination: API="${apiFlight.status}", progress=${progress}%, actualDeparture=${!!actualDeparture}, actualArrival=${!!actualArrival}, final="${flightStatus}"`);
+
   return {
     // Basic Flight Info
     airline: airlineName,
@@ -350,10 +373,10 @@ function formatFlightData(apiFlight) {
     actualArrival,
 
     // Status
-    status: mapFlightStatus(apiFlight.status),
+    status: flightStatus,
     departureDelay: calculateDelay(scheduledDeparture, actualDeparture),
     arrivalDelay: calculateDelay(scheduledArrival, actualArrival || estimatedArrival),
-    progress: apiFlight.progress_percent || null,
+    progress: progress,
 
     // Gate & Terminal Info
     gate: apiFlight.gate_origin || null,
@@ -392,19 +415,63 @@ async function searchFlight(flightNumber, date) {
       );
     }
 
+    // Extract airline code from flight number (first 2-3 letters)
+    const airlineMatch = normalizedFlightNumber.match(/^([A-Z]{2,3})/);
+    const airlineCode = airlineMatch ? airlineMatch[1] : null;
+
     // Calculate end date (next day) to limit results to only the specified date
     const searchDate = new Date(date);
     const endDate = new Date(searchDate);
     endDate.setDate(endDate.getDate() + 1);
     const endDateString = endDate.toISOString().split('T')[0];
 
+    // Check if date is beyond 48 hours (AeroAPI's typical forward window)
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const daysAhead = Math.floor((searchDate - today) / (1000 * 60 * 60 * 24));
+    const isBeyond48Hours = daysAhead > 2;
+
     // AeroAPI expects date in YYYY-MM-DD format for 'start' and 'end' parameters
-    console.log(`[AeroAPI] Searching for flight ${normalizedFlightNumber} on date ${date}`);
-    const response = await makeAeroAPIRequest(`/flights/${normalizedFlightNumber}`, {
-      start: date, // Format: YYYY-MM-DD
-      end: endDateString, // Format: YYYY-MM-DD (exclusive - flights before this date)
-    });
-    console.log(`[AeroAPI] Response received:`, JSON.stringify(response).substring(0, 200));
+    console.log(`[AeroAPI] Searching for flight ${normalizedFlightNumber} on date ${date} (${daysAhead} days ahead)`);
+    
+    let response;
+    let error = null;
+
+    // Try primary endpoint first (/flights/{ident})
+    try {
+      response = await makeAeroAPIRequest(`/flights/${normalizedFlightNumber}`, {
+        start: date,
+        end: endDateString,
+      });
+      console.log(`[AeroAPI] Response received from /flights endpoint:`, JSON.stringify(response).substring(0, 200));
+    } catch (primaryError) {
+      error = primaryError;
+      
+      // If date is beyond 48 hours and we have airline code, try alternative endpoint
+      if (isBeyond48Hours && airlineCode) {
+        console.log(`[AeroAPI] Primary endpoint failed, trying /operators endpoint for dates beyond 48h`);
+        try {
+          // Try /operators/{airline}/flights endpoint which may have different time limits
+          response = await makeAeroAPIRequest(`/operators/${airlineCode}/flights`, {
+            start: date,
+            end: endDateString,
+            ident: normalizedFlightNumber, // Filter by specific flight number
+          });
+          console.log(`[AeroAPI] Response received from /operators endpoint:`, JSON.stringify(response).substring(0, 200));
+          error = null; // Clear error if this works
+        } catch (operatorError) {
+          // If both fail, throw a helpful error
+          throw new AppError(
+            `Unable to search for flights ${daysAhead} days ahead. AeroAPI limits forward searches to 24-48 hours. For dates beyond this, please try searching closer to your travel date, or consider upgrading to a premium AeroAPI plan that may support extended date ranges.`,
+            400,
+            "DATE_RANGE_EXCEEDED"
+          );
+        }
+      } else {
+        // Re-throw the original error if we can't try alternative
+        throw primaryError;
+      }
+    }
 
     // AeroAPI can return different response structures
     // Check if it's an array of flights
