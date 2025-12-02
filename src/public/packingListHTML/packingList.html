@@ -11,16 +11,23 @@
 
   <button id="addItemButton">Add Item</button>
 
+  <!-- 🔍 Search bar -->
+  <input 
+    type="text" 
+    id="searchInput" 
+    placeholder="Search items..." 
+    style="margin: 10px 0; width: 250px;"
+  >
+
   <table>
     <thead>
       <tr>
         <th>Id</th>
         <th>Name</th>
-        <th>Action</th> <!-- New column for Delete -->
+        <th>Action</th>
       </tr>
     </thead>
     <tbody id="itemsTableBody">
-      <!-- Rows will be populated by JavaScript -->
     </tbody>
   </table>
 

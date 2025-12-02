@@ -1,5 +1,5 @@
 const express = require('express');
-const { getAllPackingList, addPackingItem, deletePackingItem  } = require('../models/packingList.model'); // <-- import both
+const { getAllPackingList, addPackingItem, deletePackingItem, updatePackingItem  } = require('../models/packingList.model'); // <-- import both
 const { verifyToken } = require('../middleware/auth.middleware');
 const router = express.Router();
 
@@ -11,6 +11,13 @@ router.get('/:id', (req, res, next) => {
     .then((items) => res.status(200).json(items))
     .catch(next);
 });
+
+router.put("/:id", verifyToken, (req, res, next) => {
+  updatePackingItem(req.params.id, req.user.userId, req.body.customName)
+    .then(updated => res.json(updated))
+    .catch(next);
+});
+
 
 // POST a new packing item
 router.post('/', verifyToken,(req, res, next) => {

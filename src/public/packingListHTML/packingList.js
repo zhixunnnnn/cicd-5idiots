@@ -4,6 +4,10 @@ const apiUrl = 'http://localhost:3000';
 const urlParams = new URLSearchParams(window.location.search);
 const tripId = urlParams.get("tripId");
 let token = localStorage.getItem("token");
+
+// store items for searching
+let packingItems = [];
+
 window.onload = () => {
   if (!tripId) {
     console.error("Invalid or missing tripId in URL");
@@ -11,8 +15,12 @@ window.onload = () => {
       '<tr><td colspan="2">Invalid trip selected.</td></tr>';
     return;
   }
+
   fetchTripInformation(tripId);
   fetchPackingList(tripId);
+
+  // 🔍 activate search box
+  document.getElementById("searchInput").addEventListener("input", filterPackingList);
 };
 
 function fetchTripInformation(id) {
@@ -22,26 +30,28 @@ function fetchTripInformation(id) {
       return res.json();
     })
     .then((items) => {
-      console.log(items);
-        document.getElementById("TripName").innerHTML =
+      document.getElementById("TripName").innerHTML =
           `Packing List for Trip: ${items[0].tripName}`;
     })
     .catch((err) => {
-      console.error("Error fetching packing list:", err);
-
+      console.error("Error fetching trip:", err);
     });
 }
+
 function fetchPackingList(id) {
   fetch(`${apiUrl}/packingList/${id}`)
     .then((res) => {
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
       return res.json();
     })
-    .then((items) => renderPackingList(items))
+    .then((items) => {
+      packingItems = items; // store globally
+      renderPackingList(items);
+    })
     .catch((err) => {
       console.error("Error fetching packing list:", err);
       document.getElementById("itemsTableBody").innerHTML =
-        `<tr><td colspan="2">Failed to load packing list.</td></tr>`;
+        `<tr><td colspan="3">Failed to load packing list.</td></tr>`;
     });
 }
 
@@ -49,22 +59,46 @@ function renderPackingList(items) {
   const tableBody = document.getElementById("itemsTableBody");
   tableBody.innerHTML = "";
 
-    if (!items || items.length === 0) {
-    tableBody.innerHTML = '<tr><td colspan="2">No items in packing list.</td></tr>';
+  if (!items || items.length === 0) {
+    tableBody.innerHTML = '<tr><td colspan="3">No items in packing list.</td></tr>';
     return;
   }
 
   items.forEach(item => {
     const row = document.createElement("tr");
+    const itemName = item.customName || (item.template ? item.template.name : "");
+
+    row.setAttribute("id", `row-${item.id}`);
 
     row.innerHTML = `
       <td>${item.id}</td>
-      <td>${item.customName || (item.template ? item.template.name : "")}</td>
-      <td><button onclick="deleteItem('${item.id}')">Delete</button></td>
+      <td id="name-${item.id}">${itemName}</td>
+      <td>
+        ${
+          item.customName
+            ? `<button onclick="editItem('${item.id}')">Edit</button>`
+            : ``
+        }
+        <button onclick="deleteItem('${item.id}')">Delete</button>
+      </td>
     `;
 
     tableBody.appendChild(row);
   });
+}
+
+
+// 🔍 Filter items when typing
+function filterPackingList() {
+  const query = document.getElementById("searchInput").value.toLowerCase();
+
+  const filtered = packingItems.filter(item =>
+    (item.customName || (item.template ? item.template.name : ""))
+      .toLowerCase()
+      .includes(query)
+  );
+
+  renderPackingList(filtered);
 }
 
 function deleteItem(itemId) {
@@ -76,14 +110,59 @@ function deleteItem(itemId) {
   })
     .then(res => {
       if (!res.ok) throw new Error("Failed to delete item");
-      fetchPackingList(tripId); // Refresh table after deletion
+      fetchPackingList(tripId); // Refresh table
     })
     .catch(err => console.error("Error deleting item:", err));
 }
 
-    document.getElementById("addItemButton").onclick = () => {
-      const urlParams = new URLSearchParams(window.location.search);
-      const tripId = urlParams.get("tripId");
-      if (!tripId) return alert("No trip selected");
-      window.location.href = `addItemToPackingList.html?tripId=${tripId}`;
-    };
+function saveItem(itemId) {
+  const newName = document.getElementById(`edit-${itemId}`).value.trim();
+  if (!newName) return alert("Name cannot be empty");
+
+  fetch(`${apiUrl}/packingList/${itemId}`, {
+    method: "PUT",
+    headers: {
+      "Authorization": `Bearer ${token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ customName: newName })
+  })
+    .then(res => {
+      if (!res.ok) throw new Error("Failed to update item");
+      fetchPackingList(tripId);
+    })
+    .catch(err => console.error("Error updating item:", err));
+}
+
+function editItem(itemId) {
+  const nameCell = document.getElementById(`name-${itemId}`);
+  const originalName = nameCell.textContent;
+
+  // Replace with input box
+  nameCell.innerHTML = `
+    <input type="text" id="edit-${itemId}" value="${originalName}" style="width: 150px;">
+  `;
+
+  // Replace action buttons
+  const row = document.getElementById(`row-${itemId}`);
+  row.children[2].innerHTML = `
+    <button onclick="saveItem('${itemId}')">Save</button>
+    <button onclick="cancelEdit('${itemId}', '${originalName}')">Cancel</button>
+  `;
+}
+
+
+document.getElementById("addItemButton").onclick = () => {
+  window.location.href = `addItemToPackingList.html?tripId=${tripId}`;
+};
+
+function cancelEdit(itemId, originalName) {
+  const nameCell = document.getElementById(`name-${itemId}`);
+  nameCell.textContent = originalName;
+
+  const row = document.getElementById(`row-${itemId}`);
+  row.children[2].innerHTML = `
+    <button onclick="editItem('${itemId}')">Edit</button>
+    <button onclick="deleteItem('${itemId}')">Delete</button>
+  `;
+}
