@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Travel Dashboard</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+      crossorigin="anonymous"
+    />
+    <style>
+      :root {
+        --bg: #030711;
+        --card-bg: rgba(15, 23, 42, 0.85); /* Slightly darker, more opaque */
+        --accent: #38bdf8; /* Sky Blue */
+        --accent-soft: rgba(56, 189, 248, 0.2);
+        --text-primary: #f8fafc; /* Lighter text for contrast */
+        --text-secondary: #cbd5e1; /* Much brighter for better visibility */
+        --text-muted: #e2e8f0; /* Even brighter for small text */
+      }
+
+      body {
+        /* Kept the radial gradient and dark background */
+        background: radial-gradient(circle at top, rgba(56, 189, 248, 0.34), transparent 45%),
+          var(--bg);
+        color: var(--text-primary);
+        min-height: 100vh;
+        /* Added a fallback font stack */
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+      }
+
+      /* --- Glass Card Enhancements --- */
+      .glass-card {
+        background: var(--card-bg);
+        /* Slightly more transparent border */
+        border: 1px solid rgba(148, 163, 184, 0.15); 
+        border-radius: 20px; /* Slightly adjusted radius */
+        /* More pronounced, but softer shadow for 'floating' look */
+        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4), 0 0 10px rgba(56, 189, 248, 0.1); 
+        transition: all 0.3s ease;
+      }
+
+      .glass-card:hover {
+          /* Subtle hover effect */
+          box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), 0 0 15px rgba(56, 189, 248, 0.2);
+      }
+
+      .glass-card .card-body {
+        padding: 1.75rem;
+      }
+
+      /* --- Typography & Colors --- */
+      .text-secondary {
+          color: var(--text-secondary) !important;
+      }
+
+      /* Ensure all small text is readable */
+      .small, small {
+          color: var(--text-muted) !important;
+      }
+
+      /* Make sure paragraph text is visible */
+      p {
+          color: var(--text-primary);
+      }
+
+      /* Card body text should be bright */
+      .glass-card, .glass-card * {
+          color: var(--text-primary);
+      }
+
+      .glass-card .text-secondary {
+          color: var(--text-secondary) !important;
+      }
+
+      .glass-card .small, .glass-card small {
+          color: var(--text-muted) !important;
+      }
+
+      .highlight-value {
+        font-size: 2.2rem; /* A bit larger for impact */
+        font-weight: 700;
+        color: var(--accent); /* Highlight key numbers with the accent color */
+      }
+
+      .card-title {
+          font-size: 1.25rem;
+          font-weight: 600;
+          color: var(--text-primary);
+          border-bottom: 1px solid rgba(148, 163, 184, 0.1); /* Subtle separator */
+          padding-bottom: 0.5rem;
+          margin-bottom: 1rem;
+      }
+      
+      .key-total-value {
+          color: var(--accent);
+          font-size: 1.65rem;
+          font-weight: 600;
+          line-height: 1.2;
+      }
+
+      /* --- Bootstrap Overrides --- */
+      .badge-soft {
+        border-radius: 999px;
+        padding: 4px 12px;
+        border: 1px solid rgba(56, 189, 248, 0.4);
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 0.7rem; /* Slightly smaller for cleaner badge */
+        font-weight: 500;
+        text-transform: uppercase;
+      }
+
+      .list-group-item {
+        background: rgba(15, 23, 42, 0.65);
+        color: var(--text-primary) !important;
+        border-color: rgba(148, 163, 184, 0.1); /* Lighter border color for list items */
+      }
+
+      .list-group-item .text-secondary {
+        color: var(--text-secondary) !important;
+      }
+
+      .list-group-item small, .list-group-item .small {
+        color: var(--text-muted) !important;
+      }
+
+      /* Custom list group style for a flatter look */
+      .list-group-flush .list-group-item:first-child {
+          border-top-left-radius: 0;
+          border-top-right-radius: 0;
+      }
+      .list-group-flush .list-group-item:last-child {
+          border-bottom: 0;
+      }
+
+
+      /* Table improvements */
+      .table-dark {
+          --bs-table-bg: transparent;
+          --bs-table-color: var(--text-primary);
+          --bs-table-border-color: rgba(148, 163, 184, 0.15);
+      }
+      .table-dark th {
+        background-color: rgba(15, 23, 42, 0.9);
+        color: var(--accent) !important; /* Accent color for headers */
+        font-weight: 600;
+      }
+      .table-dark td {
+        color: var(--text-primary) !important;
+      }
+      .table-dark .text-secondary {
+        color: var(--text-secondary) !important;
+      }
+      .table-striped > tbody > tr:nth-of-type(odd) > * {
+          background-color: rgba(15, 23, 42, 0.4); /* Subtle stripe effect */
+      }
+
+      /* Pill for Green highlight */
+      .pill {
+        border-radius: 999px;
+        padding: 6px 14px;
+        background: rgba(34, 197, 94, 0.18);
+        border: 1px solid rgba(34, 197, 94, 0.45);
+        color: #bbf7d0; /* Soft green */
+        font-size: 0.85rem;
+      }
+
+      /* Form Control Styling */
+      .form-control {
+          background-color: var(--card-bg);
+          border: 1px solid rgba(148, 163, 184, 0.15);
+          color: var(--text-primary) !important;
+      }
+      .form-control::placeholder {
+          color: var(--text-secondary) !important;
+          opacity: 0.8;
+      }
+      .form-control:focus {
+          background-color: rgba(15, 23, 42, 0.95);
+          border-color: var(--accent);
+          box-shadow: 0 0 0 0.25rem var(--accent-soft);
+          color: var(--text-primary) !important;
+      }
+
+      /* Headings should be bright */
+      h1, h2, h3, h4, h5, h6 {
+          color: var(--text-primary) !important;
+      }
+
+      /* Inline elements should be visible */
+      strong, b {
+          color: var(--text-primary);
+          font-weight: 600;
+      }
+
+      /* Ensure all text in cards is readable (but respect text-secondary class) */
+      .card-body p:not(.text-secondary), 
+      .card-body span:not(.text-secondary), 
+      .card-body div:not(.text-secondary) {
+          color: var(--text-primary);
+      }
+
+      /* Primary Button Styling */
+      .btn-primary {
+          --bs-btn-bg: var(--accent);
+          --bs-btn-border-color: var(--accent);
+          --bs-btn-hover-bg: #0ea5e9;
+          --bs-btn-hover-border-color: #0ea5e9;
+          --bs-btn-focus-shadow-rgb: 56, 189, 248;
+      }
+
+      /* Adjusting the Display for Trip Score */
+      #tripScoreValue {
+          font-size: 3.5rem !important;
+          color: var(--accent);
+      }
+
+      @media (max-width: 768px) {
+        .glass-card .card-body {
+          padding: 1.25rem;
+        }
+        #tripScoreValue {
+            font-size: 2.5rem !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container py-5">
+      <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+        <div>
+          <h1 class="mb-0">Travel Dashboard</h1>
+        </div>
+        <form class="d-flex gap-2" id="tripForm">
+          <input
+            type="text"
+            class="form-control"
+            id="tripNameInput"
+            placeholder="Enter trip name"
+            aria-label="Trip name"
+          />
+          <button class="btn btn-primary" type="submit">Load Trip</button>
+        </form>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <div class="card glass-card h-100">
+            <div class="card-body">
+              <h5 class="card-title">Trip Overview</h5>
+              <p class="mb-1 fs-5" id="tripTitle">—</p>
+              <p class="small text-secondary mb-0" id="tripDetails">Select a trip to begin.</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card glass-card h-100">
+            <div class="card-body">
+              <h5 class="card-title">Key Totals</h5>
+              <div class="row">
+                <div class="col-6">
+                  <p class="text-secondary small mb-1">Total Cost</p>
+                  <p class="key-total-value mb-0" id="totalCost">—</p>
+                </div>
+                <div class="col-6">
+                  <p class="text-secondary small mb-1">Hours Travelling</p>
+                  <p class="key-total-value mb-0" id="hoursTravelling">—</p>
+                </div>
+                <div class="col-6 mt-3">
+                  <p class="text-secondary small mb-1">Distance Covered</p>
+                  <p class="key-total-value mb-0" id="distanceTravelled">—</p>
+                </div>
+                <div class="col-6 mt-3">
+                  <p class="text-secondary small mb-1">Trip Duration</p>
+                  <p class="key-total-value mb-0" id="tripDuration">—</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-lg-6">
+          <div class="card glass-card h-100">
+            <div class="card-body">
+              <h5 class="card-title">Category Costs</h5>
+              <div class="table-responsive">
+                <table class="table table-sm table-dark table-striped align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Category</th>
+                      <th>Actual</th>
+                      <th>Allocated</th>
+                    </tr>
+                  </thead>
+                  <tbody id="categoryTableBody">
+                    <tr>
+                      <td colspan="3" class="text-center text-secondary">No data</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="card glass-card h-100">
+            <div class="card-body">
+              <h5 class="card-title">Daily Steps</h5>
+              <ul class="list-group list-group-flush" id="stepsList">
+                <li class="list-group-item text-secondary">No steps tracked.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <div class="card glass-card h-100">
+            <div class="card-body">
+              <h5 class="card-title">Weather Overview</h5>
+              <p class="mb-1 fs-5" id="weatherCurrent">No data.</p>
+              <div id="weatherOutlook" class="small text-secondary"></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card glass-card h-100">
+            <div class="card-body">
+              <h5 class="card-title">Personality Summary</h5>
+              <p class="mb-1 fs-5" id="personalitySummary">No profile.</p>
+              <p class="small text-secondary mb-1"><strong>Highlights:</strong></p>
+              <div class="d-flex flex-wrap gap-2" id="personalityHighlights"></div>
+              <p class="small text-secondary mt-3 mb-1"><strong>Growth Ideas:</strong></p>
+              <div class="d-flex flex-wrap gap-2" id="personalityGrowth"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-lg-4">
+          <div class="card glass-card h-100">
+            <div class="card-body">
+              <h5 class="card-title">Smart Insights</h5>
+              <ul class="list-group list-group-flush" id="insightsList">
+                <li class="list-group-item text-secondary">None available.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="card glass-card h-100">
+            <div class="card-body">
+              <h5 class="card-title">Alerts</h5>
+              <ul class="list-group list-group-flush" id="alertsList">
+                <li class="list-group-item text-secondary">No alerts.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="card glass-card h-100">
+            <div class="card-body">
+              <h5 class="card-title">Fun Extras</h5>
+              <ul class="list-group list-group-flush" id="funStatsList">
+                <li class="list-group-item text-secondary">No fun stats yet.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3 mt-1">
+        <div class="col-lg-6">
+          <div class="card glass-card h-100">
+            <div class="card-body">
+              <h5 class="card-title">Trip Score</h5>
+              <div class="d-flex align-items-center gap-3">
+                <span class="display-4 fw-bold" id="tripScoreValue">—</span>
+                <div>
+                  <p class="mb-1 fs-5" id="tripScoreTier">No score.</p>
+                  <p class="small text-secondary mb-1">Drivers</p>
+                  <div class="d-flex flex-wrap gap-2" id="tripScoreDrivers"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="card glass-card h-100">
+            <div class="card-body">
+              <h5 class="card-title">Top Attractions</h5>
+              <ul class="list-group list-group-flush" id="attractionsList">
+                <li class="list-group-item text-secondary">No recommendations yet.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+      integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+      crossorigin="anonymous"
+    ></script>
+    <script src="./travelDashboard.js"></script>
+  </body>
+</html>
