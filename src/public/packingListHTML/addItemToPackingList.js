@@ -2,48 +2,73 @@ const apiUrl = "http://localhost:3000";
 const urlParams = new URLSearchParams(window.location.search);
 const tripId = urlParams.get("tripId");
 
-const token = localStorage.getItem("token"); // <-- GET TOKEN
+const token = localStorage.getItem("token");
+
+// Will hold all catalog items for searching
+let catalogItems = [];
 
 window.onload = () => {
   if (!tripId) return alert("No trip selected");
-
   if (!token) return alert("You must log in first");
 
   fetchCatalog();
+
+  // 🔍 Attach search filter
+  document.getElementById("searchInput").addEventListener("input", filterCatalog);
 };
 
 // Fetch catalog items
 function fetchCatalog() {
   fetch(`${apiUrl}/packingItemTemplate`, {
-    headers: {
-      "Authorization": `Bearer ${token}` // <-- SEND TOKEN
-    }
+    headers: { "Authorization": `Bearer ${token}` }
   })
     .then(res => res.json())
     .then(items => {
-      const catalogList = document.getElementById("catalogList");
-
-      if (!items || items.length === 0) {
-        document.getElementById("noCatalogMsg").style.display = "block";
-        return;
-      }
-
-      items.forEach(item => {
-        const li = document.createElement("li");
-        li.textContent = item.name;
-
-        const addBtn = document.createElement("button");
-        addBtn.textContent = "Add to Trip";
-        addBtn.onclick = () => addItemToTrip(item.id, null);
-
-        li.appendChild(addBtn);
-        catalogList.appendChild(li);
-      });
+      catalogItems = items; // store for searching
+      renderCatalog(items); // display all
     })
     .catch(err => {
       console.error("Error fetching catalog:", err);
       document.getElementById("noCatalogMsg").style.display = "block";
     });
+}
+
+// Render items into the list
+function renderCatalog(items) {
+  const catalogList = document.getElementById("catalogList");
+  const noMsg = document.getElementById("noCatalogMsg");
+
+  catalogList.innerHTML = ""; // Clear list first
+
+  if (!items || items.length === 0) {
+    noMsg.style.display = "block";
+    return;
+  }
+
+  noMsg.style.display = "none";
+
+  items.forEach(item => {
+    const li = document.createElement("li");
+    li.textContent = item.name;
+
+    const addBtn = document.createElement("button");
+    addBtn.textContent = "Add to Trip";
+    addBtn.onclick = () => addItemToTrip(item.id, null);
+
+    li.appendChild(addBtn);
+    catalogList.appendChild(li);
+  });
+}
+
+// 🔍 Filter catalog on search input
+function filterCatalog() {
+  const query = document.getElementById("searchInput").value.toLowerCase();
+
+  const filtered = catalogItems.filter(item =>
+    item.name.toLowerCase().includes(query)
+  );
+
+  renderCatalog(filtered);
 }
 
 // Add item to trip
@@ -52,23 +77,23 @@ function addItemToTrip(templateId = null, customName = null) {
     method: "POST",
     headers: { 
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}` // <-- SEND TOKEN
+      "Authorization": `Bearer ${token}`
     },
     body: JSON.stringify({
-      tripId: tripId,
+      tripId,
       templateId,
       customName
     })
   })
   .then(res => res.json())
-  .then(data => {
+  .then(() => {
     alert("Item added!");
     window.location.href = `packingList.html?tripId=${tripId}`;
   })
   .catch(err => console.error("Error adding item:", err));
 }
 
-// Handle custom item form submission
+// Handle custom item submission
 document.getElementById("addItemForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const name = document.getElementById("customName").value.trim();

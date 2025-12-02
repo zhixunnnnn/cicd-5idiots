@@ -9,10 +9,20 @@
 <body>
   <h1>Add Packing Item</h1>
   <div id="catalogContainer">
-    <h2>Catalog Items</h2>
-    <ul id="catalogList"></ul>
-    <p id="noCatalogMsg" style="display:none;">No catalog items found. You can add a custom item below.</p>
-  </div>
+  <h2>Catalog Items</h2>
+
+  <!-- 🔍 Search Bar -->
+  <input 
+    type="text" 
+    id="searchInput" 
+    placeholder="Search items..."
+    style="margin-bottom: 10px; width: 200px;"
+  >
+
+  <ul id="catalogList"></ul>
+  <p id="noCatalogMsg" style="display:none;">No catalog items found.</p>
+</div>
+
 
   <div id="customItemForm">
     <h2>Custom Item</h2>
