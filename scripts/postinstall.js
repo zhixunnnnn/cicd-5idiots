@@ -1,3 +1,4 @@
+n
 #!/usr/bin/env node
 
 /**

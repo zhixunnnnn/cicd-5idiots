@@ -9,6 +9,7 @@ const packingListRouter = require("./routers/packingList.router");
 const tripRouter = require("./routers/trip.router");
 const authRouter = require("./routers/Auth.router");
 const userSettingsRouter = require("./routers/UserSettings.router");
+const mainDashboardRouter = require("./routers/mainDashboard.router");
 const {
   requireAuth,
   redirectIfAuth,
@@ -38,6 +39,7 @@ app.use("/travel_dashboard", travelDashboardRouter);
 app.use("/packingList", packingListRouter);
 app.use("/trip", tripRouter);
 app.use("/api/user", userSettingsRouter);
+app.use("/api/main_dashboard", mainDashboardRouter);
 
 // Route for /auth to serve auth.html
 // Uses redirectIfAuth middleware to redirect already-authenticated users to /home
@@ -59,6 +61,12 @@ app.get("/home", requireAuth, (req, res) => {
 // Uses requireAuth middleware to ensure only authenticated users can access
 app.get("/settings", requireAuth, (req, res) => {
   res.sendFile(path.join(__dirname, "public", "settings.html"));
+});
+
+// Route for /main_dashboard to serve mainDashboard.html - Protected route
+// Users can select trips to view and create new trips
+app.get("/main_dashboard", requireAuth, (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "mainDashboard.html"));
 });
 
 // Serve static files (CSS, JS, images, etc.)
