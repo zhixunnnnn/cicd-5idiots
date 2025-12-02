@@ -26,6 +26,11 @@ app.get("/favicon.ico", (req, res) => {
   res.status(204).end();
 });
 
+// Handle Chrome DevTools requests gracefully
+app.get("/.well-known/*", (req, res) => {
+  res.status(204).end();
+});
+
 // Route for root path - Redirect based on auth status
 // IMPORTANT: This must come BEFORE express.static to prevent static serving of index.html
 app.get("/", handleRootRedirect, (req, res) => {

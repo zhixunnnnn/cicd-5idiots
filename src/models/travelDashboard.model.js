@@ -1,5 +1,6 @@
 const createError = require('http-errors');
 const prisma = require('./prismaClient');
+const { getWeatherForTrip } = require('../services/weatherService');
 
 function formatDateRange(startDate, endDate) {
   const fmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
@@ -121,9 +122,26 @@ module.exports.getTravelDashboard = async function getTravelDashboard(tripName) 
   );
   const distanceKm = distanceEvent?.eventData?.totalKm || 0;
 
-  const weatherEvent = trip.analyticsEvents.find(
-    (event) => event.eventType === 'weather_snapshot'
-  );
+  // Fetch weather dynamically based on destinations
+  let weather = null;
+  let weatherMessage = null;
+  
+  if (trip.destinations && trip.destinations.length > 0) {
+    try {
+      const weatherResult = await getWeatherForTrip(
+        trip.destinations,
+        trip.startDate,
+        trip.endDate
+      );
+      weather = weatherResult.weather;
+      weatherMessage = weatherResult.message;
+    } catch (error) {
+      console.error('Failed to fetch weather:', error);
+      weatherMessage = 'Unable to fetch weather data at this time';
+    }
+  } else {
+    weatherMessage = 'No destinations added to this trip - add a destination to see weather forecast';
+  }
 
   const tripScoreEvent = trip.analyticsEvents.find((event) => event.eventType === 'trip_score');
 
@@ -167,7 +185,8 @@ module.exports.getTravelDashboard = async function getTravelDashboard(tripName) 
     },
     steps: stepSeries,
     categoryCosts,
-    weather: weatherEvent?.eventData || null,
+    weather,
+    weatherMessage,
     personality: summarizePersonality(trip.creator.personalityProfile),
     attractions,
     alerts: notifications.map((notification) => ({
