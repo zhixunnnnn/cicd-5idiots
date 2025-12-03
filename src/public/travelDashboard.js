@@ -95,7 +95,7 @@ function renderCategoryTable(categories) {
   if (!categories || !categories.length) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="4" class="text-center text-secondary">No data</td>
+        <td colspan="4" class="py-4 text-center text-muted">No budget data</td>
       </tr>`;
     return;
   }
@@ -103,28 +103,20 @@ function renderCategoryTable(categories) {
   tbody.innerHTML = '';
   categories.forEach((category) => {
     const row = document.createElement('tr');
+    const allocated = Number(category.allocated) || 0;
+    const actual = Number(category.actual) || 0;
+    const percentage = allocated > 0 ? ((actual / allocated) * 100).toFixed(0) : 0;
+    const statusClass = actual > allocated ? 'text-red-600' : actual > allocated * 0.8 ? 'text-yellow-600' : 'text-green-600';
+    
+    row.className = 'border-b border-border';
     row.innerHTML = `
-      <td><input type="checkbox" class="cat-checkbox" data-category="${category.category}" checked></td>
-      <td class="text-capitalize">${category.category}</td>
-      <td>${formatCurrency(category.actual)}</td>
-      <td>${formatCurrency(category.allocated)}</td>
+      <td class="py-3">${category.category}</td>
+      <td class="py-3 text-right">${formatCurrency(allocated)}</td>
+      <td class="py-3 text-right">${formatCurrency(actual)}</td>
+      <td class="py-3 text-right ${statusClass}">${percentage}%</td>
     `;
     tbody.appendChild(row);
-    // wire checkbox to update chart filter
-    const checkbox = row.querySelector('.cat-checkbox');
-    if (checkbox) {
-      checkbox.addEventListener('change', () => {
-        updateCategoryChartSelection();
-        // when any checkbox toggled, ensure selectAll checkbox updates
-        const all = Array.from(document.querySelectorAll('.cat-checkbox'));
-        const selectAll = document.getElementById('categorySelectAll');
-        if (selectAll) selectAll.checked = all.every((c) => c.checked);
-      });
-    }
   });
-  // ensure selectAll reflects current state (all checked by default)
-  const selectAll = document.getElementById('categorySelectAll');
-  if (selectAll) selectAll.checked = true;
 }
 
 function renderList(listId, items, emptyText, formatter) {
@@ -132,14 +124,14 @@ function renderList(listId, items, emptyText, formatter) {
   if (!list) return;
 
   if (!items || !items.length) {
-    list.innerHTML = `<li class="list-group-item text-secondary">${emptyText}</li>`;
+    list.innerHTML = `<li class="text-sm text-muted">${emptyText}</li>`;
     return;
   }
 
   list.innerHTML = '';
   items.forEach((item) => {
     const li = document.createElement('li');
-    li.className = 'list-group-item bg-dark text-light border-secondary';
+    li.className = 'text-sm py-2 border-b border-border last:border-0';
     li.innerHTML = formatter(item);
     list.appendChild(li);
   });
@@ -151,13 +143,13 @@ function renderBadges(containerId, values) {
   container.innerHTML = '';
 
   if (!values || !values.length) {
-    container.innerHTML = '<span class="text-secondary small">None</span>';
+    container.innerHTML = '<span class="text-xs text-muted">None yet</span>';
     return;
   }
 
   values.forEach((value) => {
     const span = document.createElement('span');
-    span.className = 'badge text-bg-primary';
+    span.className = 'px-3 py-1 bg-navy text-white text-xs rounded-full';
     span.textContent = value;
     container.appendChild(span);
   });
@@ -180,49 +172,67 @@ function renderWeather(weather, weatherMessage = null) {
 
   // Show message if weather is unavailable or partial
   if (weatherMessage) {
-    const messageHtml = `<div style="color: #fbbf24; margin-bottom: 0.75rem; padding: 0.5rem; background: rgba(251, 191, 36, 0.1); border-radius: 0.375rem; font-size: 0.875rem;">⚠️ ${weatherMessage}</div>`;
+    const messageHtml = `<div class="bg-yellow-50 border-l-4 border-yellow-500 p-3 rounded text-sm text-yellow-800 mb-4">⚠️ ${weatherMessage}</div>`;
     if (currentEl) {
       currentEl.innerHTML = messageHtml;
     }
     if (!weather || !weather.current) {
-      if (outlookEl) outlookEl.textContent = '';
+      if (outlookEl) outlookEl.innerHTML = '';
       return;
     }
   }
 
   if (!weather || !weather.current) {
-    if (currentEl) currentEl.textContent = 'No data.';
-    if (outlookEl) outlookEl.textContent = '';
+    if (currentEl) {
+      currentEl.innerHTML = `
+        <div class="text-center py-8">
+          <i data-lucide="cloud" class="w-12 h-12 mx-auto mb-2 text-muted"></i>
+          <p class="text-muted">No weather data</p>
+        </div>`;
+      lucide.createIcons();
+    }
+    if (outlookEl) outlookEl.innerHTML = '';
     return;
   }
 
   if (currentEl) {
     const current = weather.current;
-    let html = `${current.condition} · ${current.temperatureC}°C (Feels like ${current.feelsLikeC}°C) · Humidity ${current.humidityPercent}%`;
+    let html = `
+      <div class="text-center mb-4">
+        <div class="text-5xl font-bold text-navy mb-2">${current.temperatureC}°C</div>
+        <div class="text-muted mb-1">${current.condition}</div>
+        <div class="text-sm text-muted">Feels like ${current.feelsLikeC}°C · Humidity ${current.humidityPercent}%</div>
+      </div>`;
     if (weatherMessage) {
-      html = `<div style="color: #fbbf24; margin-bottom: 0.5rem; font-size: 0.875rem;">⚠️ ${weatherMessage}</div>` + html;
+      html = `<div class="bg-yellow-50 border-l-4 border-yellow-500 p-3 rounded text-sm text-yellow-800 mb-4">⚠️ ${weatherMessage}</div>` + html;
     }
     currentEl.innerHTML = html;
   }
 
-  if (outlookEl) {
-    outlookEl.innerHTML = (weather.outlook || [])
-      .map(
-        (day) =>
-          `<div>${day.icon || ''} <strong>${day.day}</strong> · ${day.summary} · ${day.min}° / ${day.max}°</div>`
-      )
-      .join('');
+  if (outlookEl && weather.outlook && weather.outlook.length > 0) {
+    outlookEl.innerHTML = `
+      <div class="space-y-2">
+        <p class="text-sm font-medium mb-3">Forecast</p>
+        ${weather.outlook.map(day => `
+          <div class="flex items-center justify-between text-sm py-2 border-b border-border last:border-0">
+            <span class="font-medium">${day.day}</span>
+            <span class="text-muted">${day.summary}</span>
+            <span>${day.min}° / ${day.max}°</span>
+          </div>
+        `).join('')}
+      </div>`;
   }
 }
 
 function handleDashboardResponse(data) {
   setText('tripTitle', data.tripMeta?.title || 'Unknown Trip');
-  const details = data.tripMeta
-    ? `${data.tripMeta.dateRange} • ${data.tripMeta.cities.join(', ') || 'No cities'}`
-    : '—';
-  setText('tripDetails', details);
+  const dateRange = data.tripMeta?.dateRange || '—';
+  setText('tripDetails', dateRange);
+  const cities = data.tripMeta?.cities?.join(', ') || '—';
+  setText('tripCities', cities);
+  
   setText('totalCost', formatCurrency(data.totals?.totalCost));
-  setText('hoursTravelling', data.totals?.hoursTraveling ? `${data.totals.hoursTraveling} h` : '—');
+  setText('hoursTravelling', data.totals?.hoursTraveling ? `${data.totals.hoursTraveling}h` : '—');
   setText('distanceTravelled', data.totals?.distanceKm ? `${data.totals.distanceKm} km` : '—');
   setText('tripDuration', data.tripMeta?.days ? `${data.tripMeta.days} days` : '—');
 
@@ -259,13 +269,6 @@ function handleDashboardResponse(data) {
     data.alerts,
     'No alerts.',
     (alert) => `<strong class="text-uppercase">${alert.level}</strong> · ${alert.title} – ${alert.detail}`
-  );
-
-  renderList(
-    'funStatsList',
-    data.funStats,
-    'No fun stats yet.',
-    (stat) => `<span>${stat}</span>`
   );
 
   renderList(
@@ -309,36 +312,13 @@ function loadDashboard(tripName) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-
   initCharts();
-  // wire up select-all checkbox for category filters
-  const selectAll = document.getElementById('categorySelectAll');
-  if (selectAll) {
-    selectAll.addEventListener('change', (e) => {
-      const all = Array.from(document.querySelectorAll('.cat-checkbox'));
-      all.forEach((cb) => { cb.checked = e.target.checked; });
-      updateCategoryChartSelection();
-    });
-  }
-  const tripForm = document.getElementById('tripForm');
-  const tripNameInput = document.getElementById('tripNameInput');
+  
   const initialTripName = getTripNameFromQuery();
 
-  if (tripNameInput && initialTripName) {
-    tripNameInput.value = decodeURIComponent(initialTripName);
+  if (initialTripName) {
     loadDashboard(initialTripName);
-  }
-
-  if (tripForm) {
-    tripForm.addEventListener('submit', (event) => {
-      event.preventDefault();
-      const tripName = tripNameInput ? tripNameInput.value.trim() : '';
-      if (tripName) {
-        updateQueryString(tripName);
-        loadDashboard(tripName);
-      } else {
-        alert('Please enter a trip name.');
-      }
-    });
+  } else {
+    console.warn('No trip name provided in URL');
   }
 });

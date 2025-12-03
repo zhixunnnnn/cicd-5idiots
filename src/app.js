@@ -6,11 +6,6 @@ const travelDashboardRouter = require('./routers/travelDashboard.router');
 const packingListRouter = require('./routers/packingList.router');
 const tripRouter = require('./routers/trip.router');
 const weatherRouter = require('./routers/weather.router');
-const somethingRouter = require("./routers/Something.router");
-const personRouter = require("./routers/Person.router");
-const travelDashboardRouter = require("./routers/travelDashboard.router");
-const packingListRouter = require("./routers/packingList.router");
-const tripRouter = require("./routers/trip.router");
 const authRouter = require("./routers/Auth.router");
 const userSettingsRouter = require("./routers/UserSettings.router");
 const {
@@ -24,14 +19,7 @@ const app = express();
 app.use(express.json());
 app.use(cookieParser(process.env.COOKIE_SECRET));
 
-app.use(express.static(path.join(__dirname, 'public')));
-app.use('/travel_dashboard', travelDashboardRouter);
-app.use('/packingList', packingListRouter);
-app.use('/trip', tripRouter);
-app.use('/weather', weatherRouter);
-
 // Handle favicon requests gracefully (before static middleware)
-// Handle favicon requests gracefully
 app.get("/favicon.ico", (req, res) => {
   res.status(204).end();
 });
@@ -43,12 +31,11 @@ app.get("/", handleRootRedirect, (req, res) => {
 });
 
 // API routes
-app.use("/somethings", somethingRouter);
-app.use("/persons", personRouter);
 app.use("/travel_dashboard", travelDashboardRouter);
 app.use("/packingList", packingListRouter);
 app.use("/trip", tripRouter);
 app.use("/api/user", userSettingsRouter);
+app.use("/weather", weatherRouter);
 
 // Route for /auth to serve auth.html
 // Uses redirectIfAuth middleware to redirect already-authenticated users to /home
@@ -75,6 +62,15 @@ app.get("/settings", requireAuth, (req, res) => {
 // Serve static files (CSS, JS, images, etc.)
 // IMPORTANT: This comes AFTER specific routes to prevent serving index.html at /
 app.use(express.static(path.join(__dirname, "public")));
+
+// Handle Chrome DevTools and source map requests silently
+app.get("/.well-known/*", (req, res) => {
+  res.status(204).end();
+});
+
+app.get("*.map", (req, res) => {
+  res.status(204).end();
+});
 
 app.use((req, res, next) => {
   next(createError(404, `Unknown resource ${req.method} ${req.originalUrl}`));
