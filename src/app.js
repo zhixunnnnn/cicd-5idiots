@@ -50,8 +50,10 @@ app.get("/", handleRootRedirect, (req, res) => {
 app.use("/travel_dashboard", travelDashboardRouter);
 app.use("/packingList", packingListRouter);
 app.use("/trip", tripRouter);
+app.use("/packingItemTemplate", packingItemTemplateRouter);
 app.use("/api/user", userSettingsRouter);
 app.use("/api/main_dashboard", mainDashboardRouter);
+
 
 // Route for /auth to serve auth.html
 // Uses redirectIfAuth middleware to redirect already-authenticated users to /home
