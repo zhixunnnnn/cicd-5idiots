@@ -113,11 +113,24 @@ module.exports.getTravelDashboard = async function getTravelDashboard(tripName) 
 
   const stepsEvents = trip.analyticsEvents.filter((event) => event.eventType === 'daily_steps');
   const stepSeries = stepsEvents
-    .map((event) => ({
-      day: event.eventData?.label || event.eventData?.day || event.eventData?.date || 'Unknown',
-      steps: event.eventData?.steps || 0,
-    }))
-    .filter((entry) => entry.steps);
+    .map((event) => {
+      const date = event.eventData?.date;
+      const day = event.eventData?.day;
+      // Format as "Day DD" (e.g., "Mon 22")
+      let displayLabel = day || 'Unknown';
+      if (date) {
+        const dateObj = new Date(date);
+        const fmt = new Intl.DateTimeFormat('en-US', { weekday: 'short', day: 'numeric' });
+        displayLabel = fmt.format(dateObj);
+      }
+      return {
+        day: displayLabel,
+        date: date,
+        steps: event.eventData?.steps || 0,
+      };
+    })
+    .filter((entry) => entry.steps)
+    .sort((a, b) => new Date(a.date) - new Date(b.date));
 
   const distanceEvent = trip.analyticsEvents.find(
     (event) => event.eventType === 'distance_travelled'
@@ -269,6 +282,8 @@ module.exports.getTravelDashboard = async function getTravelDashboard(tripName) 
     tripMeta: {
       title: trip.tripName,
       dateRange: formatDateRange(trip.startDate, trip.endDate),
+      startDate: trip.startDate.toISOString().split('T')[0],
+      endDate: trip.endDate.toISOString().split('T')[0],
       days: Math.max(
         1,
         Math.ceil((trip.endDate.getTime() - trip.startDate.getTime()) / (1000 * 60 * 60 * 24))

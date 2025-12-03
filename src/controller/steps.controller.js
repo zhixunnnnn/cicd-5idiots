@@ -4,9 +4,9 @@ async function saveStepsController(req, res) {
   try {
     const { tripName } = req.params;
     const { date, steps } = req.body;
-    const userId = req.session.userId;
+    const userId = req.user.userId;
 
-    console.log('Saving steps:', { tripName, date, steps, userId });
+    console.log('💾 Saving steps:', { tripName, date, steps, userId });
 
     // Validate input
     if (!date || steps === undefined || steps === null) {
@@ -23,7 +23,7 @@ async function saveStepsController(req, res) {
       });
     }
 
-    // Save the steps data
+    // Save the steps data with date validation
     const result = await saveSteps(userId, tripName, date, parseInt(steps, 10));
 
     console.log('✅ Steps saved successfully:', result);
