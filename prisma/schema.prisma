@@ -288,9 +288,13 @@ model Flight {
   seatClass          String?
   seatAmenities      String?      // JSON array or comma-separated
   
-  // Gate (may come from API, but user can override)
+  // Gate & Terminal Info (may come from API, but user can override)
   gate               String?
-  
+  gateArrival        String?
+  terminal           String?
+  terminalArrival    String?
+  baggageClaim       String?
+
   // Aircraft Info (from AeroAPI)
   aircraftType       String?
   aircraftRegistration String?

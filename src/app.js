@@ -1,25 +1,43 @@
 const express = require("express");
 const createError = require("http-errors");
 const cookieParser = require("cookie-parser");
+const path = require('path');
 
-const somethingRouter = require("./routers/Something.router");
-const personRouter = require("./routers/Person.router");
-const travelDashboardRouter = require("./routers/travelDashboard.router");
-const packingListRouter = require("./routers/packingList.router");
-const tripRouter = require("./routers/trip.router");
+const travelDashboardRouter = require('./routers/travelDashboard.router');
+const packingListRouter = require('./routers/packingList.router');
+const tripRouter = require('./routers/trip.router');
+const weatherRouter = require('./routers/weather.router');
 const authRouter = require("./routers/Auth.router");
 const userSettingsRouter = require("./routers/UserSettings.router");
+const mainDashboardRouter = require("./routers/mainDashboard.router");
 const {
   requireAuth,
   redirectIfAuth,
   handleRootRedirect,
 } = require("./middleware/auth.middleware");
-const path = require("path");
+
+
+// --- added: pg + dotenv + pool for Neon ---
+const { Pool } = require('pg');
+require('dotenv').config({ path: '.env.development' });
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false },
+});
+// ------------------------------------------
 
 const app = express();
 app.use(express.json());
 app.use(cookieParser(process.env.COOKIE_SECRET));
 
+app.use(express.static(path.join(__dirname, 'public')));
+app.use('/travel_dashboard', travelDashboardRouter);
+app.use('/packingList', packingListRouter);
+app.use('/trip', tripRouter);
+app.use('/weather', weatherRouter);
+
+// Handle favicon requests gracefully (before static middleware)
 // Handle favicon requests gracefully
 app.get("/favicon.ico", (req, res) => {
   res.status(204).end();
@@ -32,12 +50,11 @@ app.get("/", handleRootRedirect, (req, res) => {
 });
 
 // API routes
-app.use("/somethings", somethingRouter);
-app.use("/persons", personRouter);
 app.use("/travel_dashboard", travelDashboardRouter);
 app.use("/packingList", packingListRouter);
 app.use("/trip", tripRouter);
 app.use("/api/user", userSettingsRouter);
+app.use("/api/main_dashboard", mainDashboardRouter);
 
 // Route for /auth to serve auth.html
 // Uses redirectIfAuth middleware to redirect already-authenticated users to /home
@@ -71,14 +88,34 @@ app.get("/profile/:userId", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "profile.html"));
 });
 
+// Route for /main_dashboard to serve mainDashboard.html - Protected route
+// Users can select trips to view and create new trips
+app.get("/main_dashboard", requireAuth, (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "mainDashboard.html"));
+});
+
 // Serve static files (CSS, JS, images, etc.)
 // IMPORTANT: This comes AFTER specific routes to prevent serving index.html at /
 app.use(express.static(path.join(__dirname, "public")));
 
+// --- added: places API for explore page ---
+app.get('/api/places', async (req, res) => {
+  try {
+    const { rows } = await pool.query('SELECT * FROM places ORDER BY id');
+    res.json(rows);
+  } catch (err) {
+    console.error('Error fetching places:', err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+// ------------------------------------------
+
+// 404
 app.use((req, res, next) => {
   next(createError(404, `Unknown resource ${req.method} ${req.originalUrl}`));
 });
 
+// error handler
 // eslint-disable-next-line no-unused-vars
 app.use((error, req, res, next) => {
   console.error(error);
