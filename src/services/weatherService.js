@@ -41,10 +41,10 @@ function fetchUrl(urlString) {
   });
 }
 
-// Convert city name to coordinates
-async function geocodeCity(city) {
+// Convert city name to coordinates with country validation
+async function geocodeCity(city, expectedCountry = null) {
   try {
-    const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`;
+    const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=5&language=en&format=json`;
     const response = await fetchUrl(geoUrl);
     if (!response.ok) {
       throw new Error(`Geocoding error: ${response.status}`);
@@ -55,10 +55,30 @@ async function geocodeCity(city) {
       throw new Error(`City not found: ${city}`);
     }
     
+    // If country specified, find matching result
+    if (expectedCountry) {
+      const match = data.results.find(result => 
+        result.country && result.country.toLowerCase() === expectedCountry.toLowerCase()
+      );
+      
+      if (!match) {
+        return null; // City exists but not in specified country
+      }
+      
+      return {
+        latitude: match.latitude,
+        longitude: match.longitude,
+        name: match.name,
+        country: match.country
+      };
+    }
+    
+    // No country specified, return first result
     return {
       latitude: data.results[0].latitude,
       longitude: data.results[0].longitude,
-      name: data.results[0].name
+      name: data.results[0].name,
+      country: data.results[0].country
     };
   } catch (error) {
     console.error(`Error geocoding ${city}:`, error.message);
@@ -306,8 +326,73 @@ function formatDate(date) {
   return fmt.format(date);
 }
 
+// Get weather for all destinations in a trip
+async function getWeatherForTrip(destinations, startDate, endDate) {
+  if (!destinations || destinations.length === 0) {
+    return {
+      weather: null,
+      message: 'No destinations added to this trip'
+    };
+  }
+
+  // Convert dates to Date objects if they're strings
+  const tripStart = typeof startDate === 'string' ? new Date(startDate) : startDate;
+  const tripEnd = typeof endDate === 'string' ? new Date(endDate) : endDate;
+  
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  
+  const daysFromNow = Math.ceil((tripStart - today) / (1000 * 60 * 60 * 24));
+  const tripDuration = Math.ceil((tripEnd - tripStart) / (1000 * 60 * 60 * 24)) + 1;
+  
+  let weatherMessage = null;
+  
+  // Check if trip is too far in the past
+  if (daysFromNow < -90) {
+    return {
+      weather: null,
+      message: 'Weather data not available for trips more than 90 days in the past'
+    };
+  }
+  
+  // Check forecast availability (16-day limit)
+  if (daysFromNow > 0 && daysFromNow >= 16) {
+    return {
+      weather: null,
+      message: 'Weather forecast not yet available (trip starts beyond 16-day forecast window)'
+    };
+  }
+  
+  if (daysFromNow > 0 && daysFromNow + tripDuration > 16) {
+    const availableDays = Math.max(0, 16 - daysFromNow);
+    weatherMessage = `Partial weather forecast (showing ${availableDays} of ${tripDuration} days due to 16-day API limit)`;
+  }
+
+  // Fetch weather for the first destination
+  const firstCity = destinations[0].city;
+  
+  try {
+    const startDateStr = tripStart.toISOString().split('T')[0];
+    const endDateStr = tripEnd.toISOString().split('T')[0];
+    
+    const weatherData = await getWeatherByCity(firstCity, startDateStr, endDateStr);
+    
+    return {
+      weather: weatherData,
+      message: weatherMessage
+    };
+  } catch (error) {
+    console.error('Weather fetch error:', error);
+    return {
+      weather: null,
+      message: 'Unable to fetch weather data'
+    };
+  }
+}
+
 module.exports = {
   getWeatherByCity,
   getWeatherByCoordinates,
   geocodeCity,
+  getWeatherForTrip,
 };

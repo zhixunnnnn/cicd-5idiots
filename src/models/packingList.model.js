@@ -2,17 +2,22 @@ const prisma = require('./prismaClient');
 
 module.exports.getAllPackingList = async function getAllPackingList(tripId) {
   return prisma.packingSelection.findMany({
-    where: tripId ? { tripId } : {},
-    include: {
-      Trip: true,                 // capital T
-      PackingItemTemplate: true,  // capital P & I & T
-      User: true                  // capital U
+    where: {
+      tripId: tripId
+    },
+    include:{
+      template: true
     }
   });
 };
 
-module.exports.addPackingItem = async function addPackingItem(tripId, userId, templateId = null, customName = null) {
-  if (!tripId || !userId) throw new Error('tripId and userId are required');
+module.exports.addPackingItem = async function addPackingItem(
+  tripId,
+  userId,
+  templateId,
+  customName
+) {
+  if (!tripId || !userId) throw new Error("tripId and userId are required");
 
   return prisma.packingSelection.create({
     data: {
@@ -24,9 +29,41 @@ module.exports.addPackingItem = async function addPackingItem(tripId, userId, te
     },
     include: {
       trip: true,
-      template: true,
-      user: true
+      user: true,
+      template: true
     }
   });
 };
+
+module.exports.deletePackingItem = async function deletePackingItem(
+  itemId,
+  userId) {
+  const item = await prisma.packingSelection.findUnique({
+    where: { id: itemId },
+  });
+
+  if (!item) throw new Error("Packing item not found");
+
+  if (item.userId !== userId) throw new Error("Unauthorized");
+
+  // Delete the item
+  await prisma.packingSelection.delete({
+    where: { id: itemId },
+  });
+
+  return; // success
+};
+
+module.exports.updatePackingItem = async function updatePackingItem(id, userId, data) {
+  const existing = await prisma.packingSelection.findUnique({ where: { id } });
+  if (!existing) throw new Error("Item not found");
+  if (existing.userId !== userId) throw new Error("Not authorized");
+
+  return prisma.packingSelection.update({
+    where: { id },
+    data
+  });
+};
+
+
 
