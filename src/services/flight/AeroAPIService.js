@@ -105,7 +105,9 @@ function makeAeroAPIRequest(path, queryParams = {}) {
 
           reject(
             new AppError(
-              `${errorMessage}${errorDetails ? `: ${errorDetails.substring(0, 100)}` : ""}`,
+              `${errorMessage}${
+                errorDetails ? `: ${errorDetails.substring(0, 100)}` : ""
+              }`,
               res.statusCode || 500,
               "AEROAPI_REQUEST_ERROR"
             )
@@ -299,7 +301,11 @@ function formatFlightData(apiFlight) {
   // AeroAPI uses different field names - try all possibilities
   // Fields: operator_iata, operator_icao, airline_iata, airline_icao, operator, airline
   const airlineIATA = apiFlight.operator_iata || apiFlight.airline_iata || "";
-  const airlineICAO = apiFlight.operator_icao || apiFlight.airline_icao || apiFlight.operator || "";
+  const airlineICAO =
+    apiFlight.operator_icao ||
+    apiFlight.airline_icao ||
+    apiFlight.operator ||
+    "";
   const airlineFromAPI = apiFlight.operator_name || apiFlight.airline || "";
 
   // Prefer IATA, but use ICAO if IATA not available
@@ -321,7 +327,7 @@ function formatFlightData(apiFlight) {
     extracted_airlineFromAPI: airlineFromAPI,
     computed_airlineCode: airlineCode,
     computed_airlineName: airlineName,
-    mappingFound: AIRLINE_NAMES[airlineCode] || 'NOT_FOUND'
+    mappingFound: AIRLINE_NAMES[airlineCode] || "NOT_FOUND",
   });
 
   // Extract flight number from ident (e.g., "SIA638" -> "638", "SQ638" -> "638")
@@ -350,7 +356,11 @@ function formatFlightData(apiFlight) {
     flightStatus = "in_flight";
   }
 
-  console.log(`[AeroAPI] Status determination: API="${apiFlight.status}", progress=${progress}%, actualDeparture=${!!actualDeparture}, actualArrival=${!!actualArrival}, final="${flightStatus}"`);
+  console.log(
+    `[AeroAPI] Status determination: API="${
+      apiFlight.status
+    }", progress=${progress}%, actualDeparture=${!!actualDeparture}, actualArrival=${!!actualArrival}, final="${flightStatus}"`
+  );
 
   return {
     // Basic Flight Info
@@ -375,7 +385,10 @@ function formatFlightData(apiFlight) {
     // Status
     status: flightStatus,
     departureDelay: calculateDelay(scheduledDeparture, actualDeparture),
-    arrivalDelay: calculateDelay(scheduledArrival, actualArrival || estimatedArrival),
+    arrivalDelay: calculateDelay(
+      scheduledArrival,
+      actualArrival || estimatedArrival
+    ),
     progress: progress,
 
     // Gate & Terminal Info
@@ -388,6 +401,9 @@ function formatFlightData(apiFlight) {
     // Aircraft Info
     aircraftType: apiFlight.aircraft_type || null,
     aircraftRegistration: apiFlight.registration || null,
+    aircraftAge: apiFlight.aircraft_age || apiFlight.age || null,
+    seatConfiguration:
+      apiFlight.seat_configuration || apiFlight.seat_config || null,
 
     // API Metadata
     apiFlightId: apiFlight.fa_flight_id || null,
@@ -404,7 +420,9 @@ function formatFlightData(apiFlight) {
 async function searchFlight(flightNumber, date) {
   try {
     // Normalize flight number (remove spaces, ensure uppercase)
-    const normalizedFlightNumber = flightNumber.replace(/\s+/g, "").toUpperCase();
+    const normalizedFlightNumber = flightNumber
+      .replace(/\s+/g, "")
+      .toUpperCase();
 
     // Validate date format
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
@@ -423,7 +441,7 @@ async function searchFlight(flightNumber, date) {
     const searchDate = new Date(date);
     const endDate = new Date(searchDate);
     endDate.setDate(endDate.getDate() + 1);
-    const endDateString = endDate.toISOString().split('T')[0];
+    const endDateString = endDate.toISOString().split("T")[0];
 
     // Check if date is beyond 48 hours (AeroAPI's typical forward window)
     const today = new Date();
@@ -432,32 +450,48 @@ async function searchFlight(flightNumber, date) {
     const isBeyond48Hours = daysAhead > 2;
 
     // AeroAPI expects date in YYYY-MM-DD format for 'start' and 'end' parameters
-    console.log(`[AeroAPI] Searching for flight ${normalizedFlightNumber} on date ${date} (${daysAhead} days ahead)`);
-    
+    console.log(
+      `[AeroAPI] Searching for flight ${normalizedFlightNumber} on date ${date} (${daysAhead} days ahead)`
+    );
+
     let response;
     let error = null;
 
     // Try primary endpoint first (/flights/{ident})
     try {
-      response = await makeAeroAPIRequest(`/flights/${normalizedFlightNumber}`, {
-        start: date,
-        end: endDateString,
-      });
-      console.log(`[AeroAPI] Response received from /flights endpoint:`, JSON.stringify(response).substring(0, 200));
+      response = await makeAeroAPIRequest(
+        `/flights/${normalizedFlightNumber}`,
+        {
+          start: date,
+          end: endDateString,
+        }
+      );
+      console.log(
+        `[AeroAPI] Response received from /flights endpoint:`,
+        JSON.stringify(response).substring(0, 200)
+      );
     } catch (primaryError) {
       error = primaryError;
-      
+
       // If date is beyond 48 hours and we have airline code, try alternative endpoint
       if (isBeyond48Hours && airlineCode) {
-        console.log(`[AeroAPI] Primary endpoint failed, trying /operators endpoint for dates beyond 48h`);
+        console.log(
+          `[AeroAPI] Primary endpoint failed, trying /operators endpoint for dates beyond 48h`
+        );
         try {
           // Try /operators/{airline}/flights endpoint which may have different time limits
-          response = await makeAeroAPIRequest(`/operators/${airlineCode}/flights`, {
-            start: date,
-            end: endDateString,
-            ident: normalizedFlightNumber, // Filter by specific flight number
-          });
-          console.log(`[AeroAPI] Response received from /operators endpoint:`, JSON.stringify(response).substring(0, 200));
+          response = await makeAeroAPIRequest(
+            `/operators/${airlineCode}/flights`,
+            {
+              start: date,
+              end: endDateString,
+              ident: normalizedFlightNumber, // Filter by specific flight number
+            }
+          );
+          console.log(
+            `[AeroAPI] Response received from /operators endpoint:`,
+            JSON.stringify(response).substring(0, 200)
+          );
           error = null; // Clear error if this works
         } catch (operatorError) {
           // If both fail, throw a helpful error
@@ -480,9 +514,11 @@ async function searchFlight(flightNumber, date) {
         return [];
       }
       // Filter flights to only include those scheduled for the specific date
-      const filteredFlights = response.filter(flight => {
+      const filteredFlights = response.filter((flight) => {
         if (!flight.scheduled_out) return false;
-        const flightDate = new Date(flight.scheduled_out).toISOString().split('T')[0];
+        const flightDate = new Date(flight.scheduled_out)
+          .toISOString()
+          .split("T")[0];
         return flightDate === date;
       });
       return filteredFlights.map(formatFlightData);
@@ -492,7 +528,9 @@ async function searchFlight(flightNumber, date) {
     if (response && response.fa_flight_id) {
       // Verify the flight is for the requested date
       if (response.scheduled_out) {
-        const flightDate = new Date(response.scheduled_out).toISOString().split('T')[0];
+        const flightDate = new Date(response.scheduled_out)
+          .toISOString()
+          .split("T")[0];
         if (flightDate === date) {
           return [formatFlightData(response)];
         }
@@ -502,9 +540,11 @@ async function searchFlight(flightNumber, date) {
 
     // Check if response has a 'flights' property (some API versions)
     if (response && Array.isArray(response.flights)) {
-      const filteredFlights = response.flights.filter(flight => {
+      const filteredFlights = response.flights.filter((flight) => {
         if (!flight.scheduled_out) return false;
-        const flightDate = new Date(flight.scheduled_out).toISOString().split('T')[0];
+        const flightDate = new Date(flight.scheduled_out)
+          .toISOString()
+          .split("T")[0];
         return flightDate === date;
       });
       return filteredFlights.map(formatFlightData);
@@ -534,11 +574,7 @@ async function searchFlight(flightNumber, date) {
 async function getFlightDetails(faFlightId) {
   try {
     if (!faFlightId) {
-      throw new AppError(
-        "Flight ID is required",
-        400,
-        "MISSING_FLIGHT_ID"
-      );
+      throw new AppError("Flight ID is required", 400, "MISSING_FLIGHT_ID");
     }
 
     const response = await makeAeroAPIRequest(`/flights/${faFlightId}`);
@@ -565,4 +601,3 @@ module.exports = {
   getFlightDetails,
   formatFlightData,
 };
-

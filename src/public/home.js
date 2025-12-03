@@ -2138,46 +2138,81 @@ function openFlightDetailsModal(flightId) {
 
       <!-- Aircraft Information -->
       ${
-        flight.aircraftType || flight.aircraftRegistration
+        flight.aircraftType ||
+        flight.aircraftRegistration ||
+        flight.aircraftAge ||
+        flight.seatConfiguration ||
+        (flight.aircraft &&
+          (flight.aircraft.type ||
+            flight.aircraft.age ||
+            flight.aircraft.registration)) ||
+        (flight.seatMap && flight.seatMap.configuration)
           ? `
       <div class="border-b border-border pb-8">
         <div class="flex items-center gap-2 mb-6">
           <i data-lucide="plane" class="h-5 w-5 text-muted"></i>
           <h4 class="text-lg font-semibold">Aircraft Information</h4>
         </div>
-        ${
-          flight.aircraftType
-            ? `
-        <div class="bg-canvas border border-border p-4 mb-6">
-          <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Aircraft Model</p>
-          <p class="text-lg font-semibold">${escapeHtml(
-            getAircraftModel(flight.aircraftType)
-          )}</p>
+        <div class="grid grid-cols-2 gap-4">
           ${
-            getAircraftModel(flight.aircraftType) !== flight.aircraftType
+            flight.aircraftType || (flight.aircraft && flight.aircraft.type)
               ? `
-          <p class="text-sm text-muted mt-1 font-mono">ICAO Code: ${escapeHtml(
-            flight.aircraftType
-          )}</p>
+          <div class="bg-canvas border border-border p-4">
+            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Aircraft Type</p>
+            <p class="text-base font-semibold">${escapeHtml(
+              getAircraftModel(
+                flight.aircraftType || (flight.aircraft && flight.aircraft.type)
+              )
+            )}</p>
+          </div>
+          `
+              : ""
+          }
+          ${
+            flight.aircraftAge || (flight.aircraft && flight.aircraft.age)
+              ? `
+          <div class="bg-canvas border border-border p-4">
+            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Aircraft Age</p>
+            <p class="text-base font-semibold">${escapeHtml(
+              flight.aircraftAge ||
+                (flight.aircraft && flight.aircraft.age) ||
+                "N/A"
+            )}</p>
+          </div>
+          `
+              : ""
+          }
+          ${
+            flight.aircraftRegistration ||
+            (flight.aircraft && flight.aircraft.registration)
+              ? `
+          <div class="bg-canvas border border-border p-4">
+            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Registration</p>
+            <p class="text-base font-mono font-semibold">${escapeHtml(
+              flight.aircraftRegistration ||
+                (flight.aircraft && flight.aircraft.registration) ||
+                "N/A"
+            )}</p>
+          </div>
+          `
+              : ""
+          }
+          ${
+            flight.seatConfiguration ||
+            (flight.seatMap && flight.seatMap.configuration)
+              ? `
+          <div class="bg-canvas border border-border p-4">
+            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Seat Configuration</p>
+            <p class="text-base font-semibold">${escapeHtml(
+              flight.seatConfiguration ||
+                (flight.seatMap && flight.seatMap.configuration) ||
+                "N/A"
+            )}</p>
+          </div>
           `
               : ""
           }
         </div>
-        `
-            : ""
-        }
-        ${
-          flight.aircraftRegistration
-            ? `
-        <div class="bg-canvas border border-border p-4">
-          <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Registration Number</p>
-          <p class="text-lg font-mono font-semibold">${escapeHtml(
-            flight.aircraftRegistration
-          )}</p>
-        </div>
-        `
-            : ""
-        }
       </div>
       `
           : ""
