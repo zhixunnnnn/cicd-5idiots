@@ -60,7 +60,7 @@ function renderPackingList(items) {
   tableBody.innerHTML = "";
 
   if (!items || items.length === 0) {
-    tableBody.innerHTML = '<tr><td colspan="3">No items in packing list.</td></tr>';
+    tableBody.innerHTML = '<tr><td colspan="4">No items in packing list.</td></tr>';
     return;
   }
 
@@ -73,12 +73,18 @@ function renderPackingList(items) {
     row.innerHTML = `
       <td>${item.id}</td>
       <td id="name-${item.id}">${itemName}</td>
+
+      <!-- ⭐ NEW CHECKBOX COLUMN -->
       <td>
-        ${
-          item.customName
-            ? `<button onclick="editItem('${item.id}')">Edit</button>`
-            : ``
-        }
+        <input 
+          type="checkbox" 
+          ${item.isChecked ? "checked" : ""}
+          onchange="toggleCheck('${item.id}', this.checked)"
+        >
+      </td>
+
+      <td>
+        ${item.customName ? `<button onclick="editItem('${item.id}')">Edit</button>` : ``}
         <button onclick="deleteItem('${item.id}')">Delete</button>
       </td>
     `;
@@ -86,6 +92,7 @@ function renderPackingList(items) {
     tableBody.appendChild(row);
   });
 }
+
 
 
 // 🔍 Filter items when typing
@@ -165,4 +172,19 @@ function cancelEdit(itemId, originalName) {
     <button onclick="editItem('${itemId}')">Edit</button>
     <button onclick="deleteItem('${itemId}')">Delete</button>
   `;
+}
+
+function toggleCheck(itemId, isChecked) {
+  fetch(`${apiUrl}/packingList/${itemId}`, {
+    method: "PUT",
+    headers: {
+      "Authorization": `Bearer ${token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ isChecked })
+  })
+  .then(res => {
+    if (!res.ok) throw new Error("Failed to update checkbox");
+  })
+  .catch(err => console.error("Error updating isChecked:", err));
 }

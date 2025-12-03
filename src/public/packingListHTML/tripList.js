@@ -27,12 +27,16 @@ function populateTripList() {
       trips.forEach((trip) => {
         const row = document.createElement("tr");
 
-        row.innerHTML = `
-          <td>${trip.tripName}</td>
-          <td>
-            <button onclick="goToPackingList('${trip.id}')">View</button>
-          </td>
-        `;
+       row.innerHTML = `
+  <td>${trip.tripName}</td>
+  <td>
+      <button onclick="goToPackingList('${trip.id}')">View</button>
+  </td>
+  <td>
+      <button onclick="manageMembers('${trip.id}')">Members</button>
+  </td>
+`;
+
 
         tableBody.appendChild(row);
       });
@@ -42,4 +46,8 @@ function populateTripList() {
 
 function goToPackingList(id) {
   window.location.href = `packingList.html?tripId=${id}`;
+}
+
+function manageMembers(tripId) {
+  window.location.href = `memberList.html?tripId=${tripId}`;
 }

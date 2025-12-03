@@ -54,13 +54,16 @@ module.exports.deletePackingItem = async function deletePackingItem(
   return; // success
 };
 
-module.exports.updatePackingItem = async function updatePackingItem(id, userId, customName) {
+module.exports.updatePackingItem = async function updatePackingItem(id, userId, data) {
   const existing = await prisma.packingSelection.findUnique({ where: { id } });
   if (!existing) throw new Error("Item not found");
   if (existing.userId !== userId) throw new Error("Not authorized");
 
   return prisma.packingSelection.update({
     where: { id },
-    data: { customName }
+    data
   });
 };
+
+
+

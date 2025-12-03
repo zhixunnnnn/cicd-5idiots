@@ -13,8 +13,13 @@ router.get('/:id', (req, res, next) => {
 });
 
 router.put("/:id", verifyToken, (req, res, next) => {
-  updatePackingItem(req.params.id, req.user.userId, req.body.customName)
-    .then(updated => res.json(updated))
+  const itemId = req.params.id;
+  const userId = req.user.userId;
+
+  const { customName, isChecked } = req.body;
+
+  updatePackingItem(itemId, userId, { customName, isChecked })
+    .then(updated => res.status(200).json(updated))
     .catch(next);
 });
 
@@ -42,3 +47,5 @@ router.delete('/:id', verifyToken, (req, res, next) => {
     });
 });
 module.exports = router;
+
+
