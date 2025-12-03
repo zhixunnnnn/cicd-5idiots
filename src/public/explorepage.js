@@ -1,7 +1,6 @@
 // ---------- DARK/LIGHT TOGGLE ----------
 const themeBtn = document.getElementById('themeToggle');
 
-// ensure default light theme on load
 document.body.classList.add('light-theme');
 document.body.classList.remove('dark-theme');
 themeBtn.textContent = 'Dark Theme';
@@ -17,12 +16,12 @@ let SAMPLE_PLACES = [];
 
 async function loadPlaces() {
   try {
-    const res = await fetch('/api/places'); // served by app.js
+    const res = await fetch('/api/activities');
     const data = await res.json();
     SAMPLE_PLACES = data;
     initializeFiltersAndRender();
   } catch (e) {
-    console.error('Failed to load places', e);
+    console.error('Failed to load activities', e);
   }
 }
 
@@ -36,26 +35,29 @@ const PERSONALITY_PRESETS = [
 
 let currentPreset = "balanced";
 
-function priceToDollar(level) { return "💲".repeat(level || 1); }
-
-function badge(label, active) { 
-  if (!active) return ""; 
-  return `<span class="px-2 py-0.5 text-[10px] rounded-full border border-emerald-400/60 bg-emerald-500/10 text-emerald-300">${label}</span>`;
+function priceToDollar(amount) {
+  if (amount == null) return "💲";
+  let lvl;
+  if (amount <= 0) lvl = 1;
+  else if (amount <= 50) lvl = 1;
+  else if (amount <= 100) lvl = 2;
+  else if (amount <= 500) lvl = 3;
+  else lvl = 4;
+  return "💲".repeat(lvl);
 }
 
 function friendlyPriorityBadges(contrib) {
   let badges = [];
   if (!contrib) return "";
   if (contrib["Price"]) badges.push(`<span class="px-2 py-0.5 text-[10px] rounded-full border border-green-400/60 bg-green-500/10 text-green-200">Price: ${contrib["PriceValue"]}</span>`);
-  if (contrib["Halal"]) badges.push(`<span class="px-2 py-0.5 text-[10px] rounded-full border border-purple-400/60 bg-purple-500/10 text-purple-200">Halal</span>`);
-  if (contrib["Vegan"]) badges.push(`<span class="px-2 py-0.5 text-[10px] rounded-full border border-purple-400/60 bg-purple-500/10 text-purple-200">Vegan</span>`);
-  if (contrib["Wheelchair"]) badges.push(`<span class="px-2 py-0.5 text-[10px] rounded-full border border-purple-400/60 bg-purple-500/10 text-purple-200">Wheelchair</span>`);
   if (contrib["Luxury preset"]) badges.push(`<span class="px-2 py-0.5 text-[10px] rounded-full border border-sky-400/60 bg-sky-500/10 text-sky-200">Preset: Luxury</span>`);
   if (contrib["Adventure preset"]) badges.push(`<span class="px-2 py-0.5 text-[10px] rounded-full border border-sky-400/60 bg-sky-500/10 text-sky-200">Preset: Adventure</span>`);
   if (contrib["Foodie preset"]) badges.push(`<span class="px-2 py-0.5 text-[10px] rounded-full border border-sky-400/60 bg-sky-500/10 text-sky-200">Preset: Foodie</span>`);
   if (contrib["TagMatches"]) badges.push(...contrib["TagMatches"].map(t=>`<span class="px-2 py-0.5 text-[10px] rounded-full border border-amber-400/60 bg-amber-500/10 text-amber-200">${t}</span>`));
   if (contrib["Region"]) badges.push(`<span class="px-2 py-0.5 text-[10px] rounded-full border border-slate-400/60 bg-slate-500/10 text-slate-200">Region match</span>`);
   if (contrib["Type"]) badges.push(`<span class="px-2 py-0.5 text-[10px] rounded-full border border-slate-400/60 bg-slate-500/10 text-slate-200">Type match</span>`);
+  if (contrib["Indoor"]) badges.push(`<span class="px-2 py-0.5 text-[10px] rounded-full border border-slate-400/60 bg-slate-500/10 text-slate-200">Indoor</span>`);
+  if (contrib["Outdoor"]) badges.push(`<span class="px-2 py-0.5 text-[10px] rounded-full border border-slate-400/60 bg-slate-500/10 text-slate-200">Outdoor</span>`);
   return badges.join(" ");
 }
 
@@ -64,6 +66,7 @@ function scorePlace(p, filters) {
   let s = p.rating * 10;
   let contrib = {};
 
+  // price prefs
   contrib["Price"]=true;
   contrib["PriceValue"]=filters.price.charAt(0).toUpperCase()+filters.price.slice(1);
 
@@ -78,23 +81,30 @@ function scorePlace(p, filters) {
   }
 
   if (filters.price === "expensive") {
-    if (p.price_level >= 3) s += 25;
-    else s -= 10;
+    if (p.price_level >= 3) {
+      s += 25;
+      if (p.price_level > 500) s += 15; // big spenders like Skytree
+    } else {
+      s -= 10;
+    }
   }
 
+  // presets
   if (currentPreset === "luxury" && (p.tags.includes("luxury") || p.price_level >= 4)) { s += 30; contrib["Luxury preset"]=true; }
   if (currentPreset === "adventure" && (p.tags.includes("hiking") || p.tags.includes("nature"))) { s += 30; contrib["Adventure preset"]=true; }
-  if (currentPreset === "foodie" && p.type === "restaurant") { s += 35; contrib["Foodie preset"]=true; }
+  if (currentPreset === "foodie" && p.type === "food") { s += 35; contrib["Foodie preset"]=true; }
 
-  if (filters.halal && p.halal) { s += 20; contrib["Halal"]=true; }
-  if (filters.vegan && p.vegan) { s += 15; contrib["Vegan"]=true; }
-  if (filters.wheelchair && p.wheelchair) { s += 10; contrib["Wheelchair"]=true; }
-
+  // tags
   const matchedTags = filters.tags.filter(t => p.tags.includes(t));
   if (matchedTags.length > 0) contrib["TagMatches"]=matchedTags;
 
-  if (filters.region !== "All" && p.region === filters.region) { s += 12; contrib["Region"]=true; }
-  if (filters.type !== "any" && p.type === filters.type) { s += 10; contrib["Type"]=true; }
+  // region/type
+  if (filters.region !== "All" && p.region === filters.region) { s += 15; contrib["Region"]=true; }
+  if (filters.type !== "any" && p.type === filters.type) { s += 15; contrib["Type"]=true; }
+
+  // indoor “preference” nudge (filtering happens separately)
+  if (filters.indoor === "indoor" && p.indoor) { s += 5; contrib["Indoor"]=true; }
+  if (filters.indoor === "outdoor" && !p.indoor) { s += 5; contrib["Outdoor"]=true; }
 
   return { _score: s, contrib };
 }
@@ -105,9 +115,7 @@ function render() {
     region: document.getElementById("region").value,
     type: document.getElementById("typeFilter").value,
     price: document.querySelector('.priceBtn.chip-active')?.dataset.price || "balanced",
-    halal: document.getElementById("halal").checked,
-    vegan: document.getElementById("vegan").checked,
-    wheelchair: document.getElementById("wheelchair").checked,
+    indoor: document.querySelector('.indoorBtn.chip-active')?.dataset.indoor || "any",
     tags: [...document.querySelectorAll(".tagBtn.chip-active")].map(b => b.dataset.tag),
     query: document.getElementById("searchBox").value.toLowerCase()
   };
@@ -118,11 +126,22 @@ function render() {
       return {...p, _score: scored._score, contrib: scored.contrib};
     })
     .filter(p => {
-      const matchesQuery = !filters.query || p.name.toLowerCase().includes(filters.query);
+      const matchesQuery = !filters.query ||
+        p.name.toLowerCase().includes(filters.query) ||
+        p.region.toLowerCase().includes(filters.query) ||
+        p.tags.some(t => t.toLowerCase().includes(filters.query)) ||
+        p.type.toLowerCase().includes(filters.query);
+
       const matchesTags =
         filters.tags.length === 0 ||
         filters.tags.every(tag => p.tags.includes(tag));
-      return matchesQuery && matchesTags;
+
+      const matchesIndoor =
+        filters.indoor === "any" ||
+        (filters.indoor === "indoor" && p.indoor) ||
+        (filters.indoor === "outdoor" && !p.indoor);
+
+      return matchesQuery && matchesTags && matchesIndoor;
     });
 
   results.sort((a,b)=>b._score - a._score);
@@ -136,9 +155,6 @@ function render() {
         <div class="place-card-meta text-[11px] text-slate-400">${p.region} • ${p.tags.join(', ')}</div>
         <div class="flex items-center gap-2 text-[11px] text-slate-300">
           <span>${priceToDollar(p.price_level)}</span>
-          ${badge("Halal", p.halal)}
-          ${badge("Vegan", p.vegan)}
-          ${badge("Wheelchair", p.wheelchair)}
         </div>
         <p class="place-card-rating text-xs text-slate-300">⭐ ${p.rating}</p>
         <div class="flex flex-wrap gap-1 mt-1 text-[10px]">${friendlyPriorityBadges(p.contrib)}</div>
@@ -161,9 +177,6 @@ function render() {
         <div class="place-card-meta text-[11px] text-slate-400 mt-1">${p.tags.join(' • ')}</div>
         <div class="flex gap-2 mt-2 text-[11px] text-slate-200 items-center">
           <span>${priceToDollar(p.price_level)}</span>
-          ${badge("Halal", p.halal)}
-          ${badge("Vegan", p.vegan)}
-          ${badge("Wheelchair", p.wheelchair)}
         </div>
         <div class="flex flex-wrap gap-1 mt-1 text-[10px]">${friendlyPriorityBadges(p.contrib)}</div>
       </div>
@@ -173,11 +186,13 @@ function render() {
 
 // ---------------------------- FILTER INIT AFTER DATA ----------------------------
 function initializeFiltersAndRender() {
+  // region options
   const regions = ["All", ...new Set(SAMPLE_PLACES.map(p => p.region))];
   const regionSel = document.getElementById("region");
   regionSel.innerHTML = "";
   regions.forEach(r => regionSel.innerHTML += `<option value="${r}">${r}</option>`);
 
+  // presets (sidebar personalityContainer)
   const personalityDiv = document.getElementById("personalityContainer");
   personalityDiv.innerHTML = PERSONALITY_PRESETS
     .map(p => `<button data-preset="${p.id}" class="presetBtn chip">${p.label}</button>`)
@@ -185,6 +200,7 @@ function initializeFiltersAndRender() {
   document.querySelector('[data-preset="balanced"]').classList.add("chip-active");
   currentPreset = "balanced";
 
+  // city tags from data
   const allTags = [...new Set(SAMPLE_PLACES.flatMap(p => p.tags))];
   const tagsContainer = document.getElementById("tagsContainer");
   tagsContainer.innerHTML = "";
@@ -192,6 +208,7 @@ function initializeFiltersAndRender() {
     tagsContainer.innerHTML += `<button data-tag="${t}" class="tagBtn chip">${t}</button>`; 
   });
 
+  // preset chip handlers
   document.querySelectorAll('.presetBtn').forEach(btn => {
     btn.onclick = () => {
       document.querySelectorAll('.presetBtn').forEach(b=>b.classList.remove('chip-active'));
@@ -201,6 +218,7 @@ function initializeFiltersAndRender() {
     }
   });
 
+  // price chip handlers
   document.querySelectorAll('.priceBtn').forEach(btn => {
     btn.onclick = () => {
       document.querySelectorAll('.priceBtn').forEach(b => b.classList.remove('chip-active'));
@@ -209,6 +227,16 @@ function initializeFiltersAndRender() {
     };
   });
 
+  // indoor chip handlers (radio-style)
+  document.querySelectorAll('.indoorBtn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.indoorBtn').forEach(b => b.classList.remove('chip-active'));
+      btn.classList.add('chip-active');
+      render();
+    };
+  });
+
+  // tag chips (multi-select)
   Array.from(document.getElementsByClassName('tagBtn')).forEach(btn => {
     btn.onclick = () => { 
       btn.classList.toggle('chip-active'); 
@@ -216,8 +244,11 @@ function initializeFiltersAndRender() {
     }
   });
 
-  ['region','typeFilter','halal','vegan','wheelchair','searchBox'].forEach(id => {
-    document.getElementById(id).oninput = render;
+  // dropdowns + search
+  ['region','typeFilter','searchBox'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.oninput = render;
   });
 
   render();

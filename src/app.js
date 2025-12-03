@@ -46,17 +46,54 @@ app.get("/home", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "home.html"));
 });
 
-// --- added: places API for explore page ---
-app.get('/api/places', async (req, res) => {
+// after pool is defined
+app.get('/api/activities', async (req, res) => {
   try {
-    const { rows } = await pool.query('SELECT * FROM places ORDER BY id');
-    res.json(rows);
+    const { rows } = await pool.query(`
+      SELECT
+        id,
+        name,
+        type,
+        city,
+        country,
+        "priceEstimate",
+        indoor,
+        rating,
+        description,
+        latitude,
+        longitude
+      FROM "Activity"
+      ORDER BY id
+    `);
+
+    const mapped = rows.map(row => ({
+      id: row.id,
+      name: row.name,
+      type: row.type,
+      region: row.country,
+      // tags are just city for now, so "City tags" filter makes sense
+      tags: [row.city].filter(Boolean),
+      price_level: row.priceEstimate ?? 0,
+      halal: false,
+      vegan: false,
+      wheelchair: false,
+      rating: Number(row.rating) || 0,
+      img: 'default-activity.jpg',
+      description: row.description,
+      indoor: row.indoor,
+      latitude: row.latitude,
+      longitude: row.longitude
+    }));
+
+    res.json(mapped);
   } catch (err) {
-    console.error('Error fetching places:', err);
+    console.error('Error fetching activities:', err);
     res.status(500).json({ error: 'Database error' });
   }
 });
-// ------------------------------------------
+
+
+
 
 // 404
 app.use((req, res, next) => {
