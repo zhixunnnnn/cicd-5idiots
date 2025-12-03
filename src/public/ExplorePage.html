@@ -40,7 +40,7 @@
     <div class="grid grid-cols-12 gap-6">
       <!-- SIDEBAR -->
       <aside class="col-span-3 sidebar rounded-3xl border shadow-xl p-4 sticky top-6 h-fit space-y-4">
-        <!-- Price -->
+        <!-- Price preference -->
         <div>
           <label class="block text-[10px] uppercase tracking-[0.16em] text-slate-500 mb-1">
             Price preference
@@ -51,6 +51,28 @@
             <button data-price="expensive" class="priceBtn chip">Expensive</button>
           </div>
         </div>
+
+        <!-- Max price (single slider) -->
+        <div>
+          <label class="block text-[10px] uppercase tracking-[0.16em] text-slate-500 mb-1">
+            Max price (estimate)
+          </label>
+          <div class="mt-2 flex items-center gap-2 text-xs">
+            <input 
+              id="maxPrice" 
+              type="range" 
+              min="0" 
+              max="2000" 
+              step="25" 
+              value="2000"
+              class="w-full"
+            />
+            <span id="maxPriceLabel" class="text-slate-300 whitespace-nowrap">
+              Any
+            </span>
+          </div>
+        </div>
+
     
         <!-- Indoor / outdoor -->
         <div>

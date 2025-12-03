@@ -111,13 +111,18 @@ function scorePlace(p, filters) {
 
 // ---------------------------- RENDER ----------------------------
 function render() {
+  const minPriceEl = document.getElementById("minPrice");
+  const maxPriceEl = document.getElementById("maxPrice");
+
   const filters = {
     region: document.getElementById("region").value,
     type: document.getElementById("typeFilter").value,
     price: document.querySelector('.priceBtn.chip-active')?.dataset.price || "balanced",
     indoor: document.querySelector('.indoorBtn.chip-active')?.dataset.indoor || "any",
     tags: [...document.querySelectorAll(".tagBtn.chip-active")].map(b => b.dataset.tag),
-    query: document.getElementById("searchBox").value.toLowerCase()
+    query: document.getElementById("searchBox").value.toLowerCase(),
+    minPrice: minPriceEl ? Number(minPriceEl.value) : 0,
+    maxPrice: maxPriceEl ? Number(maxPriceEl.value) : 2000
   };
 
   const results = SAMPLE_PLACES
@@ -141,7 +146,12 @@ function render() {
         (filters.indoor === "indoor" && p.indoor) ||
         (filters.indoor === "outdoor" && !p.indoor);
 
-      return matchesQuery && matchesTags && matchesIndoor;
+      const price = p.price_level ?? 0;
+      const matchesRange =
+        price >= filters.minPrice &&
+        price <= filters.maxPrice;
+
+      return matchesQuery && matchesTags && matchesIndoor && matchesRange;
     });
 
   results.sort((a,b)=>b._score - a._score);
@@ -150,15 +160,16 @@ function render() {
   top.innerHTML = results.slice(0,6).map(p => `
     <div class="place-card">
       <img 
-      src="${p.img}" 
-      onerror="this.onerror=null;this.src='/images/activity-placeholder.jpg';" 
-      class="w-full h-40 object-cover" 
+        src="${p.img}" 
+        onerror="this.onerror=null;this.src='/images/activity-placeholder.jpg';" 
+        class="w-full h-40 object-cover" 
       />
       <div class="p-4 space-y-2">
         <h3 class="place-card-title font-semibold text-slate-50 text-sm line-clamp-1">${p.name}</h3>
         <div class="place-card-meta text-[11px] text-slate-400">${p.region} • ${p.tags.join(', ')}</div>
         <div class="flex items-center gap-2 text-[11px] text-slate-300">
           <span>${priceToDollar(p.price_level)}</span>
+          <span class="text-slate-400">· ~${p.price_level}</span>
         </div>
         <p class="place-card-rating text-xs text-slate-300">⭐ ${p.rating}</p>
         <div class="flex flex-wrap gap-1 mt-1 text-[10px]">${friendlyPriorityBadges(p.contrib)}</div>
@@ -170,10 +181,10 @@ function render() {
   list.innerHTML = results.map(p => `
     <div class="place-card flex items-center gap-4 p-4">
       <img 
-      src="${p.img}" 
-      onerror="this.onerror=null;this.src='/images/activity-placeholder.jpg';" 
-      class="w-28 h-20 object-cover rounded-xl" 
-    />
+        src="${p.img}" 
+        onerror="this.onerror=null;this.src='/images/activity-placeholder.jpg';" 
+        class="w-28 h-20 object-cover rounded-xl" 
+      />
       <div class="flex-1">
         <div class="flex justify-between gap-4">
           <div>
@@ -185,6 +196,7 @@ function render() {
         <div class="place-card-meta text-[11px] text-slate-400 mt-1">${p.tags.join(' • ')}</div>
         <div class="flex gap-2 mt-2 text-[11px] text-slate-200 items-center">
           <span>${priceToDollar(p.price_level)}</span>
+          <span class="text-slate-400">· ~${p.price_level}</span>
         </div>
         <div class="flex flex-wrap gap-1 mt-1 text-[10px]">${friendlyPriorityBadges(p.contrib)}</div>
       </div>
@@ -200,7 +212,7 @@ function initializeFiltersAndRender() {
   regionSel.innerHTML = "";
   regions.forEach(r => regionSel.innerHTML += `<option value="${r}">${r}</option>`);
 
-  // presets (sidebar personalityContainer)
+  // presets
   const personalityDiv = document.getElementById("personalityContainer");
   personalityDiv.innerHTML = PERSONALITY_PRESETS
     .map(p => `<button data-preset="${p.id}" class="presetBtn chip">${p.label}</button>`)
@@ -259,7 +271,23 @@ function initializeFiltersAndRender() {
     el.oninput = render;
   });
 
-  render();
+  // price range sliders
+  const maxPriceInput = document.getElementById('maxPrice');
+  const maxPriceLabel = document.getElementById('maxPriceLabel');
+
+  if (maxPriceInput && maxPriceLabel) {
+    const updateMaxPrice = () => {
+      const val = Number(maxPriceInput.value);
+      if (val >= 2000) {
+        maxPriceLabel.textContent = 'Any';
+      } else {
+        maxPriceLabel.textContent = `≤ ${val}`;
+      }
+      render();
+    };
+    maxPriceInput.oninput = updateMaxPrice;
+    updateMaxPrice();
+  }
 }
 
 // INITIAL LOAD
