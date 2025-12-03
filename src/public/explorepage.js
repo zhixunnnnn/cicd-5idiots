@@ -1,14 +1,22 @@
 // ---------- DARK/LIGHT TOGGLE ----------
 const themeBtn = document.getElementById('themeToggle');
 
-document.body.classList.add('light-theme');
-document.body.classList.remove('dark-theme');
-themeBtn.textContent = 'Dark Theme';
+// light default
+// document.body.classList.add('light-theme');
+// document.body.classList.remove('dark-theme');
+// themeBtn.textContent = 'Dark Theme';
+
+// dark default
+document.body.classList.add('dark-theme');
+document.body.classList.remove('light-theme');
+themeBtn.textContent = 'Light Theme';
 
 themeBtn.onclick = () => {
   document.body.classList.toggle('light-theme');
   document.body.classList.toggle('dark-theme');
-  themeBtn.textContent = document.body.classList.contains('light-theme') ? 'Dark Theme' : 'Light Theme';
+  themeBtn.textContent = document.body.classList.contains('light-theme')
+    ? 'Dark Theme'
+    : 'Light Theme';
 };
 
 // ---------------------------- DATA FROM API ----------------------------
@@ -22,6 +30,15 @@ async function loadPlaces() {
     initializeFiltersAndRender();
   } catch (e) {
     console.error('Failed to load activities', e);
+  } finally {
+    // hide loader, show app
+    const loader = document.getElementById('appLoader');
+    const shell = document.getElementById('appShell');
+    if (loader) loader.style.display = 'none';
+    if (shell) {
+      shell.style.opacity = '1';
+      shell.style.pointerEvents = 'auto';
+    }
   }
 }
 
@@ -49,7 +66,7 @@ function priceToDollar(amount) {
 function friendlyPriorityBadges(contrib) {
   let badges = [];
   if (!contrib) return "";
-  if (contrib["Price"]) badges.push(`<span class="px-2 py-0.5 text-[10px] rounded-full border border-green-400/60 bg-green-500/10 text-green-200">Price: ${contrib["PriceValue"]}</span>`);
+  if (contrib["Price"]) badges.push(`<span class="px-2 py-0.5 text-[10px] rounded-full border border-green-400/60 bg-green-500/10 text-green-200">Price preference: ${contrib["PriceValue"]}</span>`);
   if (contrib["Luxury preset"]) badges.push(`<span class="px-2 py-0.5 text-[10px] rounded-full border border-sky-400/60 bg-sky-500/10 text-sky-200">Preset: Luxury</span>`);
   if (contrib["Adventure preset"]) badges.push(`<span class="px-2 py-0.5 text-[10px] rounded-full border border-sky-400/60 bg-sky-500/10 text-sky-200">Preset: Adventure</span>`);
   if (contrib["Foodie preset"]) badges.push(`<span class="px-2 py-0.5 text-[10px] rounded-full border border-sky-400/60 bg-sky-500/10 text-sky-200">Preset: Foodie</span>`);
@@ -83,7 +100,7 @@ function scorePlace(p, filters) {
   if (filters.price === "expensive") {
     if (p.price_level >= 3) {
       s += 25;
-      if (p.price_level > 500) s += 15; // big spenders like Skytree
+      if (p.price_level > 500) s += 15;
     } else {
       s -= 10;
     }
@@ -102,7 +119,7 @@ function scorePlace(p, filters) {
   if (filters.region !== "All" && p.region === filters.region) { s += 15; contrib["Region"]=true; }
   if (filters.type !== "any" && p.type === filters.type) { s += 15; contrib["Type"]=true; }
 
-  // indoor “preference” nudge (filtering happens separately)
+  // indoor “preference” nudge
   if (filters.indoor === "indoor" && p.indoor) { s += 5; contrib["Indoor"]=true; }
   if (filters.indoor === "outdoor" && !p.indoor) { s += 5; contrib["Outdoor"]=true; }
 
@@ -247,7 +264,7 @@ function initializeFiltersAndRender() {
     };
   });
 
-  // indoor chip handlers (radio-style)
+  // indoor chip handlers
   document.querySelectorAll('.indoorBtn').forEach(btn => {
     btn.onclick = () => {
       document.querySelectorAll('.indoorBtn').forEach(b => b.classList.remove('chip-active'));
@@ -256,7 +273,7 @@ function initializeFiltersAndRender() {
     };
   });
 
-  // tag chips (multi-select)
+  // tag chips
   Array.from(document.getElementsByClassName('tagBtn')).forEach(btn => {
     btn.onclick = () => { 
       btn.classList.toggle('chip-active'); 
@@ -271,7 +288,7 @@ function initializeFiltersAndRender() {
     el.oninput = render;
   });
 
-  // price range sliders
+  // price slider
   const maxPriceInput = document.getElementById('maxPrice');
   const maxPriceLabel = document.getElementById('maxPriceLabel');
 
