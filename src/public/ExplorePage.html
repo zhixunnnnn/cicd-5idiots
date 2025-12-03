@@ -30,31 +30,21 @@
         <p class="text-sm text-slate-400">Restaurant &amp; Attraction recommender</p>
       </div>
       <div class="flex items-center gap-3">
-        <div id="personalityContainer" class="flex gap-2 text-xs"></div>
+        <div class="flex flex-col items-end gap-1">
+          <div id="personalityContainer" class="flex flex-wrap gap-1.5 text-xs"></div>
+        </div>
         <button id="themeToggle">Dark Theme</button>
       </div>
     </header>
-
+    
     <div class="grid grid-cols-12 gap-6">
       <!-- SIDEBAR -->
       <aside class="col-span-3 sidebar rounded-3xl border shadow-xl p-4 sticky top-6 h-fit space-y-4">
+        <!-- Price preference -->
         <div>
-          <label class="block text-[10px] uppercase tracking-[0.16em] text-slate-500 mb-1">Region</label>
-          <select id="region" class="w-full mt-1 rounded-md"></select>
-        </div>
-
-        <div>
-          <label class="block text-[10px] uppercase tracking-[0.16em] text-slate-500 mb-1">Type</label>
-          <select id="typeFilter" class="w-full mt-1 rounded-md">
-            <option value="any">any</option>
-            <option value="restaurant">restaurant</option>
-            <option value="attraction">attraction</option>
-            <option value="resort">resort</option>
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-[10px] uppercase tracking-[0.16em] text-slate-500 mb-1">Price preference</label>
+          <label class="block text-[10px] uppercase tracking-[0.16em] text-slate-500 mb-1">
+            Price preference
+          </label>
           <div class="mt-2 flex flex-wrap gap-1.5 text-xs">
             <button data-price="cheap" class="priceBtn chip">Cheap</button>
             <button data-price="balanced" class="priceBtn chip chip-active">Balanced</button>
@@ -62,14 +52,68 @@
           </div>
         </div>
 
-        <div class="text-xs space-y-2 text-slate-300">
-          <label class="flex items-center gap-2 filter-label"><input id="halal" type="checkbox" class="h-3 w-3 rounded border-slate-600 bg-slate-900 text-sky-400"> <span>Halal</span></label>
-          <label class="flex items-center gap-2 filter-label"><input id="vegan" type="checkbox" class="h-3 w-3 rounded border-slate-600 bg-slate-900 text-sky-400"> <span>Vegan friendly</span></label>
-          <label class="flex items-center gap-2 filter-label"><input id="wheelchair" type="checkbox" class="h-3 w-3 rounded border-slate-600 bg-slate-900 text-sky-400"> <span>Wheelchair accessible</span></label>
+        <!-- Max price (single slider) -->
+        <div>
+          <label class="block text-[10px] uppercase tracking-[0.16em] text-slate-500 mb-1">
+            Max price (estimate)
+          </label>
+          <div class="mt-2 flex items-center gap-2 text-xs">
+            <input 
+              id="maxPrice" 
+              type="range" 
+              min="0" 
+              max="2000" 
+              step="25" 
+              value="2000"
+              class="w-full"
+            />
+            <span id="maxPriceLabel" class="text-slate-300 whitespace-nowrap">
+              Any
+            </span>
+          </div>
         </div>
 
+    
+        <!-- Indoor / outdoor -->
         <div>
-          <label class="block text-[10px] uppercase tracking-[0.16em] text-slate-500 mb-1">Tags</label>
+          <label class="block text-[10px] uppercase tracking-[0.16em] text-slate-500 mb-1">
+            Indoor / Outdoor
+          </label>
+          <div class="mt-2 flex flex-wrap gap-1.5 text-xs">
+            <button data-indoor="any" class="indoorBtn chip chip-active">Any</button>
+            <button data-indoor="indoor" class="indoorBtn chip">Indoor</button>
+            <button data-indoor="outdoor" class="indoorBtn chip">Outdoor</button>
+          </div>
+        </div>
+    
+        <!-- Type -->
+        <div>
+          <label class="block text-[10px] uppercase tracking-[0.16em] text-slate-500 mb-1">
+            Activity type
+          </label>
+          <select id="typeFilter" class="w-full mt-1 rounded-md">
+            <option value="any">any</option>
+            <option value="food">food</option>
+            <option value="culture">culture</option>
+            <option value="nature">nature</option>
+            <option value="shopping">shopping</option>
+            <option value="event">event</option>
+          </select>
+        </div>
+    
+        <!-- Region -->
+        <div>
+          <label class="block text-[10px] uppercase tracking-[0.16em] text-slate-500 mb-1">
+            Country / Region
+          </label>
+          <select id="region" class="w-full mt-1 rounded-md"></select>
+        </div>
+    
+        <!-- Tags -->
+        <div>
+          <label class="block text-[10px] uppercase tracking-[0.16em] text-slate-500 mb-1">
+            City tags
+          </label>
           <div id="tagsContainer" class="mt-2 flex flex-wrap gap-1.5"></div>
         </div>
       </aside>
@@ -77,7 +121,7 @@
       <!-- MAIN -->
       <main class="col-span-9 space-y-6">
         <div class="panel rounded-3xl border shadow-xl p-4 flex items-center gap-4">
-          <input id="searchBox" placeholder="Search places, cities, or vibes..." />
+          <input id="searchBox" placeholder="Search by name, city, country, or type..." />
         </div>
 
         <section>

@@ -15,17 +15,8 @@ const {
   redirectIfAuth,
   handleRootRedirect,
 } = require("./middleware/auth.middleware");
+const activityRouter = require("./routers/activity.router");
 
-
-// --- added: pg + dotenv + pool for Neon ---
-const { Pool } = require('pg');
-require('dotenv').config({ path: '.env.development' });
-
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: false },
-});
-// ------------------------------------------
 
 const app = express();
 app.use(express.json());
@@ -36,6 +27,7 @@ app.use('/travel_dashboard', travelDashboardRouter);
 app.use('/packingList', packingListRouter);
 app.use('/trip', tripRouter);
 app.use('/weather', weatherRouter);
+app.use("/api/activities", activityRouter);
 
 // Handle favicon requests gracefully (before static middleware)
 // Handle favicon requests gracefully
@@ -88,17 +80,6 @@ app.get("/main_dashboard", requireAuth, (req, res) => {
 // IMPORTANT: This comes AFTER specific routes to prevent serving index.html at /
 app.use(express.static(path.join(__dirname, "public")));
 
-// --- added: places API for explore page ---
-app.get('/api/places', async (req, res) => {
-  try {
-    const { rows } = await pool.query('SELECT * FROM places ORDER BY id');
-    res.json(rows);
-  } catch (err) {
-    console.error('Error fetching places:', err);
-    res.status(500).json({ error: 'Database error' });
-  }
-});
-// ------------------------------------------
 
 // 404
 app.use((req, res, next) => {
