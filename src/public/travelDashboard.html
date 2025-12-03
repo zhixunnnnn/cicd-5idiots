@@ -174,7 +174,13 @@
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         <!-- Steps Chart -->
         <div class="bg-sheet border border-border rounded-lg p-6">
-          <h3 class="text-xl font-semibold mb-4">Daily Activity</h3>
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-semibold">Daily Activity</h3>
+            <button id="addStepsBtn" class="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors flex items-center gap-2">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              Add Steps
+            </button>
+          </div>
           <div class="chart-container mb-4">
             <canvas id="stepsChart"></canvas>
           </div>
@@ -238,6 +244,36 @@
             <li class="text-muted">No attractions saved</li>
           </ul>
         </div>
+      </div>
+    </div>
+
+    <!-- Add Steps Modal -->
+    <div id="stepsModal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+      <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 p-6 w-full max-w-sm mx-4">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Add Daily Steps</h3>
+          <button id="closeModalBtn" class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <form id="stepsForm" class="space-y-4">
+          <div>
+            <label for="stepDate" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date</label>
+            <input type="date" id="stepDate" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label for="stepCount" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Steps</label>
+            <input type="number" id="stepCount" min="0" required placeholder="Enter step count" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div class="flex gap-3 justify-end">
+            <button type="button" id="cancelModalBtn" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors">
+              Cancel
+            </button>
+            <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors">
+              Save Steps
+            </button>
+          </div>
+        </form>
       </div>
     </div>
 

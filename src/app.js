@@ -9,6 +9,7 @@ const tripRouter = require('./routers/trip.router');
 const weatherRouter = require('./routers/weather.router');
 const authRouter = require("./routers/Auth.router");
 const userSettingsRouter = require("./routers/UserSettings.router");
+const stepsRouter = require('./routers/steps.router');
 const mainDashboardRouter = require("./routers/mainDashboard.router");
 const {
   requireAuth,
@@ -30,7 +31,6 @@ app.use('/weather', weatherRouter);
 app.use("/api/activities", activityRouter);
 
 // Handle favicon requests gracefully (before static middleware)
-// Handle favicon requests gracefully
 app.get("/favicon.ico", (req, res) => {
   res.status(204).end();
 });
@@ -48,10 +48,12 @@ app.get("/", handleRootRedirect, (req, res) => {
 
 // API routes
 app.use("/travel_dashboard", travelDashboardRouter);
+app.use("/travel_dashboard", stepsRouter);
 app.use("/packingList", packingListRouter);
 app.use("/trip", tripRouter);
 app.use("/packingItemTemplate", packingItemTemplateRouter);
 app.use("/api/user", userSettingsRouter);
+app.use("/weather", weatherRouter);
 app.use("/api/main_dashboard", mainDashboardRouter);
 
 
@@ -86,6 +88,15 @@ app.get("/main_dashboard", requireAuth, (req, res) => {
 // Serve static files (CSS, JS, images, etc.)
 // IMPORTANT: This comes AFTER specific routes to prevent serving index.html at /
 app.use(express.static(path.join(__dirname, "public")));
+
+// Handle Chrome DevTools and source map requests silently
+app.get("/.well-known/*", (req, res) => {
+  res.status(204).end();
+});
+
+app.get("*.map", (req, res) => {
+  res.status(204).end();
+});
 
 
 // 404
