@@ -8,6 +8,7 @@ const tripRouter = require('./routers/trip.router');
 const weatherRouter = require('./routers/weather.router');
 const authRouter = require("./routers/Auth.router");
 const userSettingsRouter = require("./routers/UserSettings.router");
+const stepsRouter = require('./routers/steps.router');
 const {
   requireAuth,
   redirectIfAuth,
@@ -32,6 +33,7 @@ app.get("/", handleRootRedirect, (req, res) => {
 
 // API routes
 app.use("/travel_dashboard", travelDashboardRouter);
+app.use("/travel_dashboard", stepsRouter);
 app.use("/packingList", packingListRouter);
 app.use("/trip", tripRouter);
 app.use("/api/user", userSettingsRouter);

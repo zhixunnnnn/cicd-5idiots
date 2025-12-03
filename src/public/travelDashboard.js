@@ -313,6 +313,7 @@ function loadDashboard(tripName) {
 
 document.addEventListener('DOMContentLoaded', () => {
   initCharts();
+  initializeStepsModal();
   
   const initialTripName = getTripNameFromQuery();
 
@@ -322,3 +323,79 @@ document.addEventListener('DOMContentLoaded', () => {
     console.warn('No trip name provided in URL');
   }
 });
+
+// Steps Modal Functionality
+function initializeStepsModal() {
+  const modal = document.getElementById('stepsModal');
+  const addBtn = document.getElementById('addStepsBtn');
+  const closeBtn = document.getElementById('closeModalBtn');
+  const cancelBtn = document.getElementById('cancelModalBtn');
+  const form = document.getElementById('stepsForm');
+
+  if (addBtn) {
+    addBtn.addEventListener('click', () => {
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+    });
+  }
+
+  if (closeBtn) {
+    closeBtn.addEventListener('click', () => {
+      modal.classList.add('hidden');
+      form.reset();
+    });
+  }
+
+  if (cancelBtn) {
+    cancelBtn.addEventListener('click', () => {
+      modal.classList.add('hidden');
+      form.reset();
+    });
+  }
+
+  if (form) {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await saveSteps();
+    });
+  }
+}
+
+async function saveSteps() {
+  const tripName = getTripNameFromQuery();
+  const date = document.getElementById('stepDate').value;
+  const steps = parseInt(document.getElementById('stepCount').value, 10);
+
+  if (!tripName || !date || isNaN(steps)) {
+    alert('Please fill in all fields correctly.');
+    return;
+  }
+
+  try {
+    const response = await fetch(`${apiUrl}/travel_dashboard/${encodeURIComponent(tripName)}/steps`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ date, steps }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || 'Failed to save steps');
+    }
+
+    const result = await response.json();
+    console.log('✅ Steps saved:', result);
+
+    // Close modal and reset form
+    document.getElementById('stepsModal').classList.add('hidden');
+    document.getElementById('stepsForm').reset();
+
+    // Reload dashboard to show updated data
+    await loadDashboard(tripName);
+  } catch (error) {
+    console.error('❌ Error saving steps:', error);
+    alert(`Failed to save steps: ${error.message}`);
+  }
+}
