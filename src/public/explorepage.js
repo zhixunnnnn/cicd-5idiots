@@ -1,14 +1,22 @@
 // ---------- DARK/LIGHT TOGGLE ----------
 const themeBtn = document.getElementById('themeToggle');
 
-document.body.classList.add('light-theme');
-document.body.classList.remove('dark-theme');
-themeBtn.textContent = 'Dark Theme';
+// light default
+// document.body.classList.add('light-theme');
+// document.body.classList.remove('dark-theme');
+// themeBtn.textContent = 'Dark Theme';
+
+// dark default
+document.body.classList.add('dark-theme');
+document.body.classList.remove('light-theme');
+themeBtn.textContent = 'Light Theme';
 
 themeBtn.onclick = () => {
   document.body.classList.toggle('light-theme');
   document.body.classList.toggle('dark-theme');
-  themeBtn.textContent = document.body.classList.contains('light-theme') ? 'Dark Theme' : 'Light Theme';
+  themeBtn.textContent = document.body.classList.contains('light-theme')
+    ? 'Dark Theme'
+    : 'Light Theme';
 };
 
 // ---------------------------- DATA FROM API ----------------------------
@@ -49,7 +57,7 @@ function priceToDollar(amount) {
 function friendlyPriorityBadges(contrib) {
   let badges = [];
   if (!contrib) return "";
-  if (contrib["Price"]) badges.push(`<span class="px-2 py-0.5 text-[10px] rounded-full border border-green-400/60 bg-green-500/10 text-green-200">Price: ${contrib["PriceValue"]}</span>`);
+  if (contrib["Price"]) badges.push(`<span class="px-2 py-0.5 text-[10px] rounded-full border border-green-400/60 bg-green-500/10 text-green-200">Price preference: ${contrib["PriceValue"]}</span>`);
   if (contrib["Luxury preset"]) badges.push(`<span class="px-2 py-0.5 text-[10px] rounded-full border border-sky-400/60 bg-sky-500/10 text-sky-200">Preset: Luxury</span>`);
   if (contrib["Adventure preset"]) badges.push(`<span class="px-2 py-0.5 text-[10px] rounded-full border border-sky-400/60 bg-sky-500/10 text-sky-200">Preset: Adventure</span>`);
   if (contrib["Foodie preset"]) badges.push(`<span class="px-2 py-0.5 text-[10px] rounded-full border border-sky-400/60 bg-sky-500/10 text-sky-200">Preset: Foodie</span>`);
