@@ -2,6 +2,8 @@ const apiUrl = "http://localhost:3000";
 const urlParams = new URLSearchParams(window.location.search);
 const tripId = urlParams.get("tripId");
 const token = localStorage.getItem("token");
+const user = JSON.parse(localStorage.getItem("user"));
+console.log(user.id); // ✅ works
 
 let allMembers = [];
 
@@ -34,18 +36,30 @@ function renderMembers(members) {
   }
 
   members.forEach(member => {
-    const row = document.createElement("tr");
+    console.log(member);
+    const userId = member.user.id;         // always use related user.id
+    const email = member.user.email;
 
+    const isSelf = (userId === user.id);
+    console.log("userId:", userId);
+    console.log("currentUserId:", user.id);
+    console.log("isSelf:", isSelf);
+
+    const row = document.createElement("tr");
     row.innerHTML = `
-      <td>${member.email}</td>
+      <td>${email}</td>
       <td>
-        <button onclick="removeMember('${member.userId}')">Remove</button>
+        ${
+          isSelf
+            ? `<button disabled>You</button>`
+            : `<button onclick="removeMember('${userId}')">Remove</button>`
+        }
       </td>
     `;
-
     tableBody.appendChild(row);
   });
 }
+
 
 function filterMembers() {
   const query = document.getElementById("searchInput").value.toLowerCase();

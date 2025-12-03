@@ -1,5 +1,5 @@
 const express = require('express');
-const { getAllTrip, getTripById, addTrip} = require('../models/trip.model');
+const { getAllTrip, getTripById, addTrip, addTripMember, deleteTripMember, getTripMembers } = require('../models/trip.model');
 const { verifyToken } = require("../middleware/auth.middleware");
 const router = express.Router();
 
@@ -34,4 +34,39 @@ router.post("/", verifyToken, (req, res, next) => {
     next(err);
   }
 });
+
+// GET all members in a trip
+router.get("/:tripId/members", verifyToken, (req, res, next) => {
+  getTripMembers(req.params.tripId)
+    .then(members =>{ 
+      res.status(200).json(members)
+    })
+    .catch(next);
+});
+
+// ADD a member to a trip
+router.post("/:tripId/members", verifyToken, (req, res, next) => {
+  try {
+    const data = {
+      tripId: req.body.tripId,
+      userId: req.body.userId,
+      role: req.body.role || "member"
+    };
+
+    addTripMember(data)
+      .then(newMember => res.status(201).json(newMember))
+      .catch(next);
+
+  } catch (err) {
+    next(err);
+  }
+});
+
+// DELETE trip member
+router.delete("/:id", verifyToken, (req, res, next) => {
+  deleteTripMember(req.params.id)
+    .then(() => res.status(204).end())
+    .catch(next);
+});
+
 module.exports = router;
