@@ -149,7 +149,11 @@ function render() {
   const top = document.getElementById("topPicks");
   top.innerHTML = results.slice(0,6).map(p => `
     <div class="place-card">
-      <img src="${p.img}" class="w-full h-40 object-cover" />
+      <img 
+      src="${p.img}" 
+      onerror="this.onerror=null;this.src='/images/activity-placeholder.jpg';" 
+      class="w-full h-40 object-cover" 
+      />
       <div class="p-4 space-y-2">
         <h3 class="place-card-title font-semibold text-slate-50 text-sm line-clamp-1">${p.name}</h3>
         <div class="place-card-meta text-[11px] text-slate-400">${p.region} • ${p.tags.join(', ')}</div>
@@ -165,7 +169,11 @@ function render() {
   const list = document.getElementById("allMatches");
   list.innerHTML = results.map(p => `
     <div class="place-card flex items-center gap-4 p-4">
-      <img src="${p.img}" class="w-28 h-20 object-cover rounded-xl" />
+      <img 
+      src="${p.img}" 
+      onerror="this.onerror=null;this.src='/images/activity-placeholder.jpg';" 
+      class="w-28 h-20 object-cover rounded-xl" 
+    />
       <div class="flex-1">
         <div class="flex justify-between gap-4">
           <div>
