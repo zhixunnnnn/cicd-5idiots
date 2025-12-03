@@ -3,137 +3,272 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Budget Planner Core</title>
-    <link rel="stylesheet" href="budget.css"> 
+    <title>Travel Budget Planner — Kōsui</title>
+    <link rel="stylesheet" href="budget.css">
+    <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
 </head>
 <body>
-
-    <main>
-        <div class="container">
-        <div class="header">
-            <h1>✈️ Travel Budget Planner</h1>
-            <p>Plan your perfect trip with smart budget allocation</p>
+    <!-- Header -->
+    <header class="fade-in-initial border-b-2 border-ink/10 pb-5 px-4 sm:px-6 md:px-8 lg:px-12">
+        <div class="flex items-baseline justify-between gap-3 mb-4">
+            <p class="font-display text-2xl font-medium tracking-tight">Kōsui</p>
+            <a href="../index.html" class="border border-navy bg-navy px-4 py-2 text-xs uppercase tracking-[0.3em] text-white transition hover:bg-navy/90">← Back to Home</a>
         </div>
+        <nav class="flex items-center justify-center gap-2 text-[0.65rem] font-medium uppercase tracking-[0.4em]">
+            <a href="../index.html" class="px-5 py-2.5 text-muted transition-all duration-300 hover:text-ink">Home</a>
+            <a href="#" class="px-5 py-2.5 text-ink transition-all duration-300">Budget Planner</a>
+        </nav>
+    </header>
 
-        <div class="content">
-            <div class="budget-input-section">
-                <label for="totalBudget">What's your total budget for the trip?</label>
-                <div class="input-group">
-                    <select class="currency-select" id="currency">
-                        <option value="SGD" selected>SGD (S$)</option>
-                        <option value="USD">USD ($)</option>
-                        <option value="EUR">EUR (€)</option>
-                        <option value="GBP">GBP (£)</option>
-                        <option value="JPY">JPY (¥)</option>
-                        <option value="AUD">AUD (A$)</option>
-                        <option value="CNY">CNY (¥)</option>
-                        <option value="MYR">MYR (RM)</option>
-                    </select>
-                    <input type="number" id="totalBudget" class="budget-input" placeholder="5000" min="0" step="100">
+    <main class="min-h-screen">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 lg:px-12 py-12">
+            <!-- Hero Section -->
+            <section class="text-center mb-16 scroll-reveal">
+                <div class="inline-block px-4 py-2 bg-sheet border border-border text-[0.6875rem] font-semibold uppercase tracking-[0.15em] text-muted mb-6">
+                    Smart Budget Planning
                 </div>
+                <h1 class="text-4xl md:text-6xl font-display font-medium tracking-tight mb-4">
+                    Your Journey,<br>Perfectly Budgeted
+                </h1>
+                <p class="text-lg text-muted max-w-2xl mx-auto">
+                    Plan your perfect trip with intelligent budget allocation, expense tracking, and smart recommendations.
+                </p>
+            </section>
+
+            <!-- Trip Details Section -->
+            <section class="bg-sheet border border-border rounded-lg p-8 mb-12 scroll-reveal">
+                <h2 class="text-2xl font-display font-medium tracking-tight mb-6">Trip Details</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div>
+                        <label for="tripDays" class="block text-sm font-semibold uppercase tracking-wide text-muted mb-2">Number of Days</label>
+                        <input type="number" id="tripDays" class="w-full px-4 py-3 border border-border rounded bg-canvas text-ink focus:outline-none focus:border-navy transition-colors" placeholder="7" min="1">
+                    </div>
+                    <div>
+                        <label for="destination" class="block text-sm font-semibold uppercase tracking-wide text-muted mb-2">Destination</label>
+                        <select id="destination" class="w-full px-4 py-3 border border-border rounded bg-canvas text-ink focus:outline-none focus:border-navy transition-colors">
+                            <option value="">Select Destination</option>
+                            <option value="tokyo">Tokyo, Japan</option>
+                            <option value="paris">Paris, France</option>
+                            <option value="nyc">New York City, USA</option>
+                            <option value="bali">Bali, Indonesia</option>
+                            <option value="london">London, UK</option>
+                            <option value="singapore">Singapore</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="travelers" class="block text-sm font-semibold uppercase tracking-wide text-muted mb-2">Number of Travelers</label>
+                        <input type="number" id="travelers" class="w-full px-4 py-3 border border-border rounded bg-canvas text-ink focus:outline-none focus:border-navy transition-colors" placeholder="2" min="1">
+                    </div>
+                    <div>
+                        <label for="travelStyle" class="block text-sm font-semibold uppercase tracking-wide text-muted mb-2">Travel Style</label>
+                        <select id="travelStyle" class="w-full px-4 py-3 border border-border rounded bg-canvas text-ink focus:outline-none focus:border-navy transition-colors">
+                            <option value="budget">Budget</option>
+                            <option value="normal" selected>Normal</option>
+                            <option value="luxury">Luxury</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label for="totalBudget" class="block text-sm font-semibold uppercase tracking-wide text-muted mb-2">Total Budget</label>
+                        <div class="flex gap-4">
+                            <select id="currency" class="px-4 py-3 border border-border rounded bg-canvas text-ink focus:outline-none focus:border-navy transition-colors">
+                                <option value="SGD" selected>SGD (S$)</option>
+                                <option value="USD">USD ($)</option>
+                                <option value="EUR">EUR (€)</option>
+                                <option value="GBP">GBP (£)</option>
+                                <option value="JPY">JPY (¥)</option>
+                                <option value="AUD">AUD (A$)</option>
+                                <option value="CNY">CNY (¥)</option>
+                                <option value="MYR">MYR (RM)</option>
+                            </select>
+                            <input type="number" id="totalBudget" class="flex-1 px-4 py-3 border border-border rounded bg-canvas text-ink focus:outline-none focus:border-navy transition-colors" placeholder="5000" min="0" step="100">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Daily Budget Overview -->
+            <section class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
+                <div class="bg-sheet border border-border rounded-lg p-6 scroll-reveal">
+                    <h3 class="text-lg font-semibold mb-4">Daily Budget</h3>
+                    <div class="text-3xl font-display font-medium text-navy mb-2" id="dailyBudget">S$ 0</div>
+                    <p class="text-sm text-muted">Recommended per day</p>
+                </div>
+                <div class="bg-sheet border border-border rounded-lg p-6 scroll-reveal">
+                    <h3 class="text-lg font-semibold mb-4">Spent Today</h3>
+                    <div class="text-3xl font-display font-medium text-navy mb-2" id="spentToday">S$ 0</div>
+                    <p class="text-sm text-muted">Track your daily expenses</p>
+                </div>
+                <div class="bg-sheet border border-border rounded-lg p-6 scroll-reveal">
+                    <h3 class="text-lg font-semibold mb-4">Total Spent</h3>
+                    <div class="text-3xl font-display font-medium text-navy mb-2" id="totalSpent">S$ 0</div>
+                    <p class="text-sm text-muted" id="remainingBudget">S$ 0 remaining</p>
+                </div>
+            </section>
+
+            <!-- Main Content Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-12">
+                <!-- Budget Allocation -->
+                <section class="bg-sheet border border-border rounded-lg p-8 scroll-reveal">
+                    <h2 class="text-2xl font-display font-medium tracking-tight mb-6">Budget Allocation</h2>
+                    <div class="chart-container mb-8">
+                        <canvas id="budgetChart"></canvas>
+                    </div>
+                </section>
+
+                <!-- Category Sliders -->
+                <section class="bg-sheet border border-border rounded-lg p-8 scroll-reveal">
+                    <h2 class="text-2xl font-display font-medium tracking-tight mb-6">Category Breakdown</h2>
+                    <div class="space-y-6">
+                        <div class="bg-canvas border border-border rounded-lg p-4">
+                            <div class="flex justify-between items-center mb-3">
+                                <span class="font-semibold text-navy">🏨 Accommodation</span>
+                                <span class="text-navy font-bold" id="accomValue">30%</span>
+                            </div>
+                            <input type="range" min="0" max="100" value="30" class="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer slider" id="accomSlider">
+                            <div class="text-sm text-muted mt-2" id="accomAmount">S$ 0</div>
+                        </div>
+
+                        <div class="bg-canvas border border-border rounded-lg p-4">
+                            <div class="flex justify-between items-center mb-3">
+                                <span class="font-semibold text-navy">🍽️ Food</span>
+                                <span class="text-navy font-bold" id="foodValue">25%</span>
+                            </div>
+                            <input type="range" min="0" max="100" value="25" class="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer slider" id="foodSlider">
+                            <div class="text-sm text-muted mt-2" id="foodAmount">S$ 0</div>
+                        </div>
+
+                        <div class="bg-canvas border border-border rounded-lg p-4">
+                            <div class="flex justify-between items-center mb-3">
+                                <span class="font-semibold text-navy">🛍️ Shopping</span>
+                                <span class="text-navy font-bold" id="shopValue">15%</span>
+                            </div>
+                            <input type="range" min="0" max="100" value="15" class="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer slider" id="shopSlider">
+                            <div class="text-sm text-muted mt-2" id="shopAmount">S$ 0</div>
+                        </div>
+
+                        <div class="bg-canvas border border-border rounded-lg p-4">
+                            <div class="flex justify-between items-center mb-3">
+                                <span class="font-semibold text-navy">🎡 Attractions</span>
+                                <span class="text-navy font-bold" id="attrValue">15%</span>
+                            </div>
+                            <input type="range" min="0" max="100" value="15" class="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer slider" id="attrSlider">
+                            <div class="text-sm text-muted mt-2" id="attrAmount">S$ 0</div>
+                        </div>
+
+                        <div class="bg-canvas border border-border rounded-lg p-4">
+                            <div class="flex justify-between items-center mb-3">
+                                <span class="font-semibold text-navy">🚕 Transport</span>
+                                <span class="text-navy font-bold" id="transValue">10%</span>
+                            </div>
+                            <input type="range" min="0" max="100" value="10" class="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer slider" id="transSlider">
+                            <div class="text-sm text-muted mt-2" id="transAmount">S$ 0</div>
+                        </div>
+
+                        <div class="bg-canvas border border-border rounded-lg p-4">
+                            <div class="flex justify-between items-center mb-3">
+                                <span class="font-semibold text-navy">💰 Emergency Buffer</span>
+                                <span class="text-navy font-bold" id="bufferValue">15%</span>
+                            </div>
+                            <input type="range" min="10" max="100" value="15" class="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer slider" id="bufferSlider">
+                            <div class="text-sm text-muted mt-2">Recommended: 15% (minimum 10%)</div>
+                            <div class="text-sm text-muted mt-1" id="bufferAmount">S$ 0</div>
+                        </div>
+                    </div>
+                </section>
             </div>
 
-            <div class="chart-section">
-                <div class="chart-container">
-                    <canvas id="budgetChart"></canvas>
+            <!-- Expense Tracking Section -->
+            <section class="bg-sheet border border-border rounded-lg p-8 mb-12 scroll-reveal">
+                <h2 class="text-2xl font-display font-medium tracking-tight mb-6">Expense Tracking</h2>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Add New Expense</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-semibold uppercase tracking-wide text-muted mb-2">Description</label>
+                                <input type="text" id="expenseDescription" class="w-full px-4 py-3 border border-border rounded bg-canvas text-ink focus:outline-none focus:border-navy transition-colors" placeholder="e.g., Lunch at restaurant">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold uppercase tracking-wide text-muted mb-2">Amount</label>
+                                <input type="number" id="expenseAmount" class="w-full px-4 py-3 border border-border rounded bg-canvas text-ink focus:outline-none focus:border-navy transition-colors" placeholder="50" min="0" step="0.01">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold uppercase tracking-wide text-muted mb-2">Category</label>
+                                <select id="expenseCategory" class="w-full px-4 py-3 border border-border rounded bg-canvas text-ink focus:outline-none focus:border-navy transition-colors">
+                                    <option value="">Auto-detect</option>
+                                    <option value="accommodation">Accommodation</option>
+                                    <option value="food">Food</option>
+                                    <option value="shopping">Shopping</option>
+                                    <option value="attractions">Attractions</option>
+                                    <option value="transport">Transport</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                            <button id="addExpenseBtn" class="w-full bg-navy text-sheet px-6 py-3 rounded font-semibold uppercase tracking-wide text-sm hover:bg-navy/90 transition-colors">Add Expense</button>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Recent Expenses</h3>
+                        <div id="expensesList" class="space-y-3 max-h-64 overflow-y-auto">
+                            <!-- Expenses will be added here -->
+                        </div>
+                    </div>
                 </div>
-            </div>
+            </section>
 
-            <div class="sliders-section">
-                <div class="slider-item">
-                    <div class="slider-header">
-                        <span class="slider-label">
-                            <span class="color-indicator" style="background: #4299e1;"></span>
-                            🏨 Accommodation
-                        </span>
-                        <span class="slider-value" id="accomValue">30%</span>
+            <!-- Activities Section -->
+            <section class="bg-sheet border border-border rounded-lg p-8 mb-12 scroll-reveal">
+                <h2 class="text-2xl font-display font-medium tracking-tight mb-6">Activity Planner</h2>
+                <div class="mb-6">
+                    <p class="text-muted mb-4">Select activities that fit your attractions budget. Our algorithm will help you choose the best combination!</p>
+                    <div class="flex flex-wrap gap-2 mb-4" id="activityFilters">
+                        <button class="px-4 py-2 bg-navy text-sheet rounded-full text-sm font-semibold uppercase tracking-wide activity-filter active" data-filter="all">All</button>
+                        <button class="px-4 py-2 bg-border text-ink rounded-full text-sm font-semibold uppercase tracking-wide activity-filter" data-filter="free">Free</button>
+                        <button class="px-4 py-2 bg-border text-ink rounded-full text-sm font-semibold uppercase tracking-wide activity-filter" data-filter="budget">Budget</button>
+                        <button class="px-4 py-2 bg-border text-ink rounded-full text-sm font-semibold uppercase tracking-wide activity-filter" data-filter="premium">Premium</button>
                     </div>
-                    <input type="range" min="0" max="100" value="30" class="slider" id="accomSlider">
-                    <div class="amount-display" id="accomAmount">S$ 0</div>
                 </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6" id="activitiesGrid">
+                    <!-- Activities will be populated here -->
+                </div>
+                <div class="flex justify-between items-center">
+                    <div class="text-sm text-muted">
+                        Selected: <span id="selectedCount">0</span> activities |
+                        Total Cost: <span id="selectedCost">S$ 0</span> |
+                        Budget Remaining: <span id="budgetRemaining">S$ 0</span>
+                    </div>
+                    <button id="optimizeActivitiesBtn" class="bg-navy text-sheet px-6 py-3 rounded font-semibold uppercase tracking-wide text-sm hover:bg-navy/90 transition-colors">Optimize Selection</button>
+                </div>
+            </section>
 
-                <div class="slider-item">
-                    <div class="slider-header">
-                        <span class="slider-label">
-                            <span class="color-indicator" style="background: #f6ad55;"></span>
-                            🍽️ Food
-                        </span>
-                        <span class="slider-value" id="foodValue">25%</span>
-                    </div>
-                    <input type="range" min="0" max="100" value="25" class="slider" id="foodSlider">
-                    <div class="amount-display" id="foodAmount">S$ 0</div>
+            <!-- Alerts Section -->
+            <section class="bg-sheet border border-border rounded-lg p-8 mb-12 scroll-reveal">
+                <h2 class="text-2xl font-display font-medium tracking-tight mb-6">Budget Alerts</h2>
+                <div id="alertsContainer" class="space-y-4">
+                    <!-- Alerts will be shown here -->
                 </div>
+            </section>
 
-                <div class="slider-item">
-                    <div class="slider-header">
-                        <span class="slider-label">
-                            <span class="color-indicator" style="background: #9f7aea;"></span>
-                            🛍️ Shopping
-                        </span>
-                        <span class="slider-value" id="shopValue">15%</span>
+            <!-- Budget Summary -->
+            <section class="bg-navy text-sheet rounded-lg p-8 scroll-reveal">
+                <h2 class="text-2xl font-display font-medium tracking-tight mb-6">Budget Summary</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div class="text-center">
+                        <h3 class="text-lg font-semibold opacity-90 mb-2">Total Budget</h3>
+                        <p class="text-3xl font-display font-medium" id="summaryTotal">S$ 0</p>
                     </div>
-                    <input type="range" min="0" max="100" value="15" class="slider" id="shopSlider">
-                    <div class="amount-display" id="shopAmount">S$ 0</div>
-                </div>
-
-                <div class="slider-item">
-                    <div class="slider-header">
-                        <span class="slider-label">
-                            <span class="color-indicator" style="background: #fc8181;"></span>
-                            🎡 Attractions
-                        </span>
-                        <span class="slider-value" id="attrValue">15%</span>
+                    <div class="text-center">
+                        <h3 class="text-lg font-semibold opacity-90 mb-2">Allocated</h3>
+                        <p class="text-3xl font-display font-medium" id="summaryAllocated">S$ 0</p>
                     </div>
-                    <input type="range" min="0" max="100" value="15" class="slider" id="attrSlider">
-                    <div class="amount-display" id="attrAmount">S$ 0</div>
-                </div>
-
-                <div class="slider-item">
-                    <div class="slider-header">
-                        <span class="slider-label">
-                            <span class="color-indicator" style="background: #48bb78;"></span>
-                            🚕 Transport
-                        </span>
-                        <span class="slider-value" id="transValue">10%</span>
-                    </div>
-                    <input type="range" min="0" max="100" value="10" class="slider" id="transSlider">
-                    <div class="amount-display" id="transAmount">S$ 0</div>
-                </div>
-
-                <div class="slider-item">
-                    <div class="slider-header">
-                        <span class="slider-label">
-                            <span class="color-indicator" style="background: #cbd5e0;"></span>
-                            💰 Emergency Buffer
-                        </span>
-                        <span class="slider-value" id="bufferValue">15%</span>
-                    </div>
-                    <input type="range" min="10" max="100" value="15" class="slider" id="bufferSlider">
-                    <div style="margin-top:6px;font-size:0.9em;color:#555;">Recommended: <strong>15%</strong> (minimum <strong>10%</strong>)</div>
-                    <div class="amount-display" id="bufferAmount">S$ 0</div>
-                </div>
-            </div>
-
-            <div class="summary-section">
-                <h2>📊 Budget Summary</h2>
-                <div class="summary-grid">
-                    <div class="summary-item">
-                        <h3>Total Budget</h3>
-                        <p id="summaryTotal">S$ 0</p>
-                    </div>
-                    <div class="summary-item">
-                        <h3>Allocated</h3>
-                        <p id="summaryAllocated">S$ 0</p>
-                    </div>
-                    <div class="summary-item">
-                        <h3>Emergency Fund</h3>
-                        <p id="summaryBuffer">S$ 0</p>
+                    <div class="text-center">
+                        <h3 class="text-lg font-semibold opacity-90 mb-2">Emergency Fund</h3>
+                        <p class="text-3xl font-display font-medium" id="summaryBuffer">S$ 0</p>
                     </div>
                 </div>
-            </div>
+            </section>
         </div>
-    </div>
     </main>
 
     <script src="budget.js"></script>
