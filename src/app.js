@@ -51,7 +51,7 @@ app.use("/travel_dashboard", travelDashboardRouter);
 app.use("/travel_dashboard", stepsRouter);
 app.use("/packingList", packingListRouter);
 app.use("/trip", tripRouter);
-app.use("/packingItemTemplate", packingItemTemplateRouter);
+//app.use("/packingItemTemplate", packingItemTemplateRouter);
 app.use("/api/user", userSettingsRouter);
 app.use("/weather", weatherRouter);
 app.use("/api/main_dashboard", mainDashboardRouter);

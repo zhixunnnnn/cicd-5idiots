@@ -231,6 +231,14 @@ function handleDashboardResponse(data) {
   const cities = data.tripMeta?.cities?.join(', ') || '—';
   setText('tripCities', cities);
   
+  // Store trip dates for date validation in modal
+  if (data.tripMeta?.startDate && data.tripMeta?.endDate) {
+    window.tripDateRange = {
+      start: data.tripMeta.startDate,
+      end: data.tripMeta.endDate
+    };
+  }
+  
   setText('totalCost', formatCurrency(data.totals?.totalCost));
   setText('hoursTravelling', data.totals?.hoursTraveling ? `${data.totals.hoursTraveling}h` : '—');
   setText('distanceTravelled', data.totals?.distanceKm ? `${data.totals.distanceKm} km` : '—');
@@ -335,6 +343,14 @@ function initializeStepsModal() {
   if (addBtn) {
     addBtn.addEventListener('click', () => {
       modal.classList.remove('hidden');
+      
+      // Set date picker min/max based on trip dates
+      const dateInput = document.getElementById('stepDate');
+      if (dateInput && window.tripDateRange) {
+        dateInput.min = window.tripDateRange.start;
+        dateInput.max = window.tripDateRange.end;
+      }
+      
       lucide.createIcons();
     });
   }

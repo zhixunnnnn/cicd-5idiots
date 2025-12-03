@@ -5,13 +5,27 @@ async function saveSteps(userId, tripName, date, steps) {
     // First, find the trip
     const trip = await prisma.trip.findFirst({
       where: {
-        userId: userId,
+        createdBy: userId,
         tripName: tripName,
       },
     });
 
     if (!trip) {
       throw new Error(`Trip '${tripName}' not found for user`);
+    }
+
+    // Validate that the date is within the trip's date range
+    const inputDate = new Date(date);
+    const tripStart = new Date(trip.startDate);
+    const tripEnd = new Date(trip.endDate);
+    
+    // Set times to midnight for accurate date comparison
+    inputDate.setHours(0, 0, 0, 0);
+    tripStart.setHours(0, 0, 0, 0);
+    tripEnd.setHours(0, 0, 0, 0);
+    
+    if (inputDate < tripStart || inputDate > tripEnd) {
+      throw new Error(`Date must be within trip dates (${trip.startDate.toISOString().split('T')[0]} to ${trip.endDate.toISOString().split('T')[0]})`);
     }
 
     // Parse the date string to Date object
@@ -26,15 +40,16 @@ async function saveSteps(userId, tripName, date, steps) {
     const dayName = daysOfWeek[dayOfWeek];
 
     // Check if an analytics event for this date already exists
-    const existingEvent = await prisma.analyticsEvent.findFirst({
+    // Get all daily_steps events for this trip and filter in JavaScript
+    const allStepsEvents = await prisma.analyticsEvent.findMany({
       where: {
-        tripId: trip.tripId,
+        tripId: trip.id,
         eventType: 'daily_steps',
-        eventData: {
-          path: ['date'],
-          equals: date,
-        },
       },
+    });
+    
+    const existingEvent = allStepsEvents.find(event => {
+      return event.eventData && event.eventData.date === date;
     });
 
     let result;
@@ -43,7 +58,7 @@ async function saveSteps(userId, tripName, date, steps) {
       // Update existing event
       result = await prisma.analyticsEvent.update({
         where: {
-          eventId: existingEvent.eventId,
+          id: existingEvent.id,
         },
         data: {
           eventData: {
@@ -51,29 +66,27 @@ async function saveSteps(userId, tripName, date, steps) {
             date: date,
             steps: steps,
           },
-          timestamp: new Date(),
         },
       });
-      console.log('✏️ Updated existing steps event:', result.eventId);
+      console.log('✏️ Updated existing steps event:', result.id);
     } else {
       // Create new event
       result = await prisma.analyticsEvent.create({
         data: {
-          tripId: trip.tripId,
+          tripId: trip.id,
           eventType: 'daily_steps',
           eventData: {
             day: dayName,
             date: date,
             steps: steps,
           },
-          timestamp: new Date(),
         },
       });
-      console.log('Created new steps event:', result.eventId);
+      console.log('➕ Created new steps event:', result.id);
     }
 
     return {
-      eventId: result.eventId,
+      id: result.id,
       tripId: result.tripId,
       date: date,
       steps: steps,
