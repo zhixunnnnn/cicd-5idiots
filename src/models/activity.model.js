@@ -1,14 +1,12 @@
-const { pool } = require('../db');
+const { prisma } = require('../prismaClient');
 
-// Helper: map activity name -> image path in /public/images
 function nameToImagePath(name) {
   if (!name) return '/images/activity-placeholder.jpg';
 
-  // "Husky Safari" -> "Husky_Safari.jpg"
   const base = name
     .trim()
-    .replace(/\s+/g, '_')           // spaces -> underscores
-    .replace(/[^A-Za-z0-9_]/g, ''); // strip non filename-friendly chars
+    .replace(/\s+/g, '_')
+    .replace(/[^A-Za-z0-9_]/g, '');
 
   if (!base) return '/images/activity-placeholder.jpg';
 
@@ -16,44 +14,33 @@ function nameToImagePath(name) {
 }
 
 async function getAllActivities() {
-  const { rows } = await pool.query(`
-    SELECT
-      id,
-      name,
-      type,
-      city,
-      country,
-      "priceEstimate",
-      indoor,
-      rating,
-      description,
-      latitude,
-      longitude
-    FROM "Activity"
-    ORDER BY id
-  `);
+  const activities = await prisma.activity.findMany({
+    include: {
+      categories: {
+        include: { category: true },
+      },
+      votes: true,
+      savedBy: true,
+    },
+  });
 
-  const mapped = rows.map(row => ({
+  return activities.map((row) => ({
     id: row.id,
     name: row.name,
     type: row.type,
-    region: row.country,
+    region: row.country || '',
     tags: [row.city].filter(Boolean),
     price_level: row.priceEstimate ?? 0,
     halal: false,
     vegan: false,
     wheelchair: false,
     rating: Number(row.rating) || 0,
-    img: nameToImagePath(row.name), // derive image from name
+    img: nameToImagePath(row.name),
     description: row.description,
     indoor: row.indoor,
     latitude: row.latitude,
-    longitude: row.longitude
+    longitude: row.longitude,
   }));
-
-  return mapped;
 }
 
-module.exports = {
-  getAllActivities,
-};
+module.exports = { getAllActivities };
