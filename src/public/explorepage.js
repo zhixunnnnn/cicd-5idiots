@@ -30,6 +30,15 @@ async function loadPlaces() {
     initializeFiltersAndRender();
   } catch (e) {
     console.error('Failed to load activities', e);
+  } finally {
+    // hide loader, show app
+    const loader = document.getElementById('appLoader');
+    const shell = document.getElementById('appShell');
+    if (loader) loader.style.display = 'none';
+    if (shell) {
+      shell.style.opacity = '1';
+      shell.style.pointerEvents = 'auto';
+    }
   }
 }
 
@@ -91,7 +100,7 @@ function scorePlace(p, filters) {
   if (filters.price === "expensive") {
     if (p.price_level >= 3) {
       s += 25;
-      if (p.price_level > 500) s += 15; // big spenders like Skytree
+      if (p.price_level > 500) s += 15;
     } else {
       s -= 10;
     }
@@ -110,7 +119,7 @@ function scorePlace(p, filters) {
   if (filters.region !== "All" && p.region === filters.region) { s += 15; contrib["Region"]=true; }
   if (filters.type !== "any" && p.type === filters.type) { s += 15; contrib["Type"]=true; }
 
-  // indoor “preference” nudge (filtering happens separately)
+  // indoor “preference” nudge
   if (filters.indoor === "indoor" && p.indoor) { s += 5; contrib["Indoor"]=true; }
   if (filters.indoor === "outdoor" && !p.indoor) { s += 5; contrib["Outdoor"]=true; }
 
@@ -255,7 +264,7 @@ function initializeFiltersAndRender() {
     };
   });
 
-  // indoor chip handlers (radio-style)
+  // indoor chip handlers
   document.querySelectorAll('.indoorBtn').forEach(btn => {
     btn.onclick = () => {
       document.querySelectorAll('.indoorBtn').forEach(b => b.classList.remove('chip-active'));
@@ -264,7 +273,7 @@ function initializeFiltersAndRender() {
     };
   });
 
-  // tag chips (multi-select)
+  // tag chips
   Array.from(document.getElementsByClassName('tagBtn')).forEach(btn => {
     btn.onclick = () => { 
       btn.classList.toggle('chip-active'); 
@@ -279,7 +288,7 @@ function initializeFiltersAndRender() {
     el.oninput = render;
   });
 
-  // price range sliders
+  // price slider
   const maxPriceInput = document.getElementById('maxPrice');
   const maxPriceLabel = document.getElementById('maxPriceLabel');
 
