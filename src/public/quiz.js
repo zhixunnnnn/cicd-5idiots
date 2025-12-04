@@ -74,6 +74,42 @@ async function fetchQuestions() {
 }
 
 /**
+ * Fetches user's personality profile from API
+ * @returns {Promise<Object|null>} Profile data or null if not found
+ * @throws {Error} If API call fails
+ */
+async function fetchUserProfile() {
+  try {
+    const response = await fetch(`${API_URL}${QUIZ_ENDPOINTS.PROFILE}`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      credentials: "include",
+    });
+
+    if (!response.ok) {
+      // If 404 or no profile, return null instead of throwing
+      if (response.status === 404) {
+        return null;
+      }
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(
+        errorData.error || `Failed to fetch profile (${response.status})`
+      );
+    }
+
+    const data = await response.json();
+    // Return null if no profile exists (API returns { profile: null })
+    return data.profile || null;
+  } catch (error) {
+    // If it's a network error or the profile doesn't exist, return null
+    console.warn("Could not fetch user profile:", error);
+    return null;
+  }
+}
+
+/**
  * Submits quiz responses to API
  * @param {Array} responses - Formatted responses array
  * @returns {Promise<Object>} Profile data from server
@@ -204,6 +240,20 @@ function renderMultipleChoice(question, container) {
  */
 function renderScale(question, container) {
   container.className = "scale-container";
+  
+  // Create wrapper for scale with labels
+  const scaleWrapper = document.createElement("div");
+  scaleWrapper.className = "scale-wrapper";
+
+  // Add low label
+  const lowLabel = document.createElement("span");
+  lowLabel.className = "scale-label scale-label-low";
+  lowLabel.textContent = "Lower";
+  scaleWrapper.appendChild(lowLabel);
+
+  // Create scale buttons container
+  const buttonsContainer = document.createElement("div");
+  buttonsContainer.className = "scale-buttons-container";
 
   for (let i = 1; i <= 5; i++) {
     const button = createScaleButton(i, () => {
@@ -215,8 +265,18 @@ function renderScale(question, container) {
       button.classList.add("selected");
     }
 
-    container.appendChild(button);
+    buttonsContainer.appendChild(button);
   }
+
+  scaleWrapper.appendChild(buttonsContainer);
+
+  // Add high label
+  const highLabel = document.createElement("span");
+  highLabel.className = "scale-label scale-label-high";
+  highLabel.textContent = "Higher";
+  scaleWrapper.appendChild(highLabel);
+
+  container.appendChild(scaleWrapper);
 }
 
 /**
@@ -364,12 +424,16 @@ function showResults(profile) {
  * @param {Object} profile - User's personality profile
  */
 function renderPersonaInfo(profile) {
+  // Use personaDescription from profile if available, otherwise try persona.description
+  const description = profile.personaDescription || 
+                     (profile.persona && profile.persona.description) || 
+                     "You enjoy a bit of everything in your travels.";
+  
   if (profile.persona) {
     document.getElementById("personaName").textContent = profile.persona.name;
     document.getElementById("personaArchetype").textContent =
       profile.persona.archetype.replace(/_/g, " ").toUpperCase();
-    document.getElementById("personaDescription").textContent =
-      profile.persona.description;
+    document.getElementById("personaDescription").textContent = description;
 
     const traitsContainer = document.getElementById("personaTraits");
     traitsContainer.innerHTML = "";
@@ -384,10 +448,10 @@ function renderPersonaInfo(profile) {
       traitsContainer.appendChild(badge);
     });
   } else {
+    // Fallback when no persona is assigned
     document.getElementById("personaName").textContent = "Balanced Traveler";
     document.getElementById("personaArchetype").textContent = "BALANCED";
-    document.getElementById("personaDescription").textContent =
-      "You enjoy a bit of everything in your travels.";
+    document.getElementById("personaDescription").textContent = description;
   }
 }
 
@@ -617,11 +681,58 @@ function initializeEventListeners() {
 }
 
 /**
+ * Checks if user has existing quiz results and displays them
+ */
+async function checkExistingResults() {
+  try {
+    const profile = await fetchUserProfile();
+    console.log("Profile check result:", profile);
+    
+    // Check if profile exists and has completed quiz data
+    // A profile is considered complete if it has:
+    // - A personaId or persona (matched persona)
+    // - OR any personality scores (adventurerScore, foodieScore, etc.)
+    // - OR lastQuizCompletedAt timestamp
+    if (profile) {
+      const hasPersona = profile.personaId || profile.persona;
+      const hasScores = profile.adventurerScore !== null || 
+                       profile.foodieScore !== null || 
+                       profile.cultureScore !== null;
+      const hasCompletionDate = profile.lastQuizCompletedAt;
+      
+      if (hasPersona || hasScores || hasCompletionDate) {
+        console.log("User has existing profile, showing results");
+        // User has taken the quiz - show results with option to retake
+        showResults(profile);
+        // Hide quiz container, show results
+        document.getElementById("quizContainer").style.display = "none";
+        document.getElementById("resultsContainer").classList.add("active");
+        hideError();
+        return true;
+      }
+    }
+    
+    console.log("No existing profile found, showing quiz form");
+    return false;
+  } catch (error) {
+    console.error("Error checking existing results:", error);
+    return false;
+  }
+}
+
+/**
  * Initializes the quiz application
  */
 async function initialize() {
   initializeEventListeners();
-  await loadQuestions();
+  
+  // Check if user has existing results first
+  const hasResults = await checkExistingResults();
+  
+  // Only load questions if user hasn't taken the quiz yet
+  if (!hasResults) {
+    await loadQuestions();
+  }
 }
 
 // Start application when DOM is ready

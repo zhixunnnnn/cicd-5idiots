@@ -188,6 +188,7 @@ async function matchPersonaWithOpenAI(responses, questions, personas) {
       const balancedPersona = personas.find((p) => p.archetype === "balanced");
       return {
         personaId: balancedPersona?.id || null,
+        personaDescription: balancedPersona?.description || null,
         personaMatchConfidence: 0.5,
         scores: normalized.scores,
         preferredTripPace: normalized.preferredTripPace,
@@ -198,6 +199,7 @@ async function matchPersonaWithOpenAI(responses, questions, personas) {
 
     return {
       personaId: matchedPersona.id,
+      personaDescription: matchedPersona.description,
       personaMatchConfidence: normalized.personaMatchConfidence,
       scores: normalized.scores,
       preferredTripPace: normalized.preferredTripPace,

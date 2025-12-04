@@ -347,9 +347,43 @@
 
       .scale-container {
         display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+      }
+
+      .scale-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        width: 100%;
+        max-width: 500px;
+      }
+
+      .scale-buttons-container {
+        display: flex;
         gap: 0.5rem;
-        flex-wrap: wrap;
+        flex: 1;
         justify-content: center;
+      }
+
+      .scale-label {
+        font-size: 0.75rem;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--muted);
+        white-space: nowrap;
+        min-width: 60px;
+        text-align: center;
+      }
+
+      .scale-label-low {
+        text-align: right;
+      }
+
+      .scale-label-high {
+        text-align: left;
       }
 
       .scale-button {
@@ -608,7 +642,16 @@
       }
 
       .scores-section {
-        margin-bottom: 2rem;
+        margin-bottom: 2.5rem;
+        background: var(--canvas);
+        border: 1px solid var(--border);
+        padding: 2rem;
+        transition: all var(--transition-base);
+      }
+
+      .scores-section:hover {
+        border-color: var(--navy);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
       }
 
       .scores-title {
@@ -622,40 +665,81 @@
       }
 
       .score-item {
-        display: flex;
-        justify-content: space-between;
+        display: grid;
+        grid-template-columns: 140px 1fr 70px;
         align-items: center;
-        margin-bottom: 0.75rem;
+        gap: 1.5rem;
+        padding: 1rem 0;
+        border-bottom: 1px solid var(--border);
+        transition: all var(--transition-fast);
+      }
+
+      .score-item:last-child {
+        border-bottom: none;
+      }
+
+      .score-item:hover {
+        padding-left: 0.5rem;
+        background: linear-gradient(
+          90deg,
+          rgba(30, 58, 95, 0.02) 0%,
+          transparent 100%
+        );
       }
 
       .score-label {
         font-size: 0.9375rem;
+        font-weight: 500;
         color: var(--ink);
         text-transform: capitalize;
+        letter-spacing: -0.01em;
       }
 
       .score-bar-container {
-        flex: 1;
-        height: 8px;
+        position: relative;
+        height: 10px;
         background: var(--border);
-        border-radius: 4px;
-        margin: 0 1rem;
+        border-radius: 5px;
         overflow: hidden;
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
       }
 
       .score-bar {
         height: 100%;
-        background: var(--navy);
-        transition: width var(--transition-base);
-        border-radius: 4px;
+        background: linear-gradient(
+          90deg,
+          var(--navy) 0%,
+          var(--navy-light) 100%
+        );
+        transition: width 0.8s var(--easing-premium);
+        border-radius: 5px;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .score-bar::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          rgba(255, 255, 255, 0.2) 50%,
+          transparent 100%
+        );
+        animation: shimmer 2s infinite;
       }
 
       .score-value {
         font-size: 0.875rem;
         font-weight: 600;
-        color: var(--ink);
-        min-width: 3rem;
+        color: var(--navy);
         text-align: right;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.05em;
       }
 
       .actions {
@@ -773,6 +857,21 @@
           max-width: 100%;
         }
 
+        .scale-wrapper {
+          flex-direction: column;
+          gap: 0.75rem;
+        }
+
+        .scale-label {
+          font-size: 0.6875rem;
+          min-width: auto;
+        }
+
+        .scale-label-low,
+        .scale-label-high {
+          text-align: center;
+        }
+
         header {
           padding-left: 1rem;
           padding-right: 1rem;
@@ -784,6 +883,24 @@
 
         .persona-description {
           font-size: 0.9375rem;
+        }
+
+        .scores-section {
+          padding: 1.5rem;
+        }
+
+        .score-item {
+          grid-template-columns: 100px 1fr 60px;
+          gap: 1rem;
+          padding: 0.875rem 0;
+        }
+
+        .score-label {
+          font-size: 0.875rem;
+        }
+
+        .score-value {
+          font-size: 0.8125rem;
         }
       }
 
@@ -809,6 +926,28 @@
         .action-button {
           padding: 0.75rem 1.25rem;
           font-size: 0.75rem;
+        }
+
+        .scores-section {
+          padding: 1.25rem;
+        }
+
+        .score-item {
+          grid-template-columns: 80px 1fr 50px;
+          gap: 0.75rem;
+          padding: 0.75rem 0;
+        }
+
+        .score-label {
+          font-size: 0.8125rem;
+        }
+
+        .score-value {
+          font-size: 0.75rem;
+        }
+
+        .score-bar-container {
+          height: 8px;
         }
       }
     </style>
