@@ -12,6 +12,7 @@ const userSettingsRouter = require("./routers/UserSettings.router");
 const stepsRouter = require("./routers/steps.router");
 const mainDashboardRouter = require("./routers/mainDashboard.router");
 const flightRouter = require("./routers/Flight.router");
+const packingItemTemplateRouter = require("./routers/packingItemTemplate.router");
 const {
   requireAuth,
   redirectIfAuth,
@@ -26,6 +27,7 @@ app.use(cookieParser(process.env.COOKIE_SECRET));
 app.use(express.static(path.join(__dirname, "public")));
 app.use("/travel_dashboard", travelDashboardRouter);
 app.use("/packingList", packingListRouter);
+app.use("/packingItemTemplate", packingItemTemplateRouter);
 app.use("/trip", tripRouter);
 app.use("/weather", weatherRouter);
 app.use("/api/activities", activityRouter);
