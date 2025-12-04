@@ -13,6 +13,7 @@ const stepsRouter = require("./routers/steps.router");
 const mainDashboardRouter = require("./routers/mainDashboard.router");
 const flightRouter = require("./routers/Flight.router");
 const packingItemTemplateRouter = require("./routers/packingItemTemplate.router");
+const quizRouter = require("./routers/Quiz.router");
 const {
   requireAuth,
   redirectIfAuth,
@@ -58,6 +59,7 @@ app.use("/api/user", userSettingsRouter);
 app.use("/weather", weatherRouter);
 app.use("/api/main_dashboard", mainDashboardRouter);
 app.use("/api/flights", flightRouter);
+app.use("/api/quiz", quizRouter);
 
 // Route for /auth to serve auth.html
 // Uses redirectIfAuth middleware to redirect already-authenticated users to /home
@@ -95,6 +97,12 @@ app.get("/profile/:userId", (req, res) => {
 // Users can select trips to view and create new trips
 app.get("/main_dashboard", requireAuth, (req, res) => {
   res.sendFile(path.join(__dirname, "public", "mainDashboard.html"));
+});
+
+// Route for /quiz to serve quiz.html - Protected route
+// Personality quiz page
+app.get("/quiz", requireAuth, (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "quiz.html"));
 });
 
 // Serve static files (CSS, JS, images, etc.)

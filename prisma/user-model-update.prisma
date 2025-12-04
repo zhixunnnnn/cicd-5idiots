@@ -1,3 +1,0 @@
-// Add this relation to the User model (around line 42, after flights relation):
-
-quizResponses        QuizResponse[]

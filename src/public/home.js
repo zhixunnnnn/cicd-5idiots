@@ -3803,3 +3803,24 @@ function initializeFlightModals() {
 
 // Expose functions globally for inline handlers
 window.selectFlightFromSearch = selectFlightFromSearch;
+
+// ============================================================================
+// QUIZ BUTTON HANDLER
+// ============================================================================
+
+/**
+ * Initialize quiz button click handler
+ */
+function initializeQuizButton() {
+  const quizCta = document.getElementById("quizCta");
+  if (quizCta) {
+    quizCta.addEventListener("click", () => {
+      window.location.href = "/quiz";
+    });
+  }
+}
+
+// Initialize quiz button on page load
+document.addEventListener("DOMContentLoaded", () => {
+  initializeQuizButton();
+});
