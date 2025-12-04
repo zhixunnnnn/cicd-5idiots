@@ -270,3 +270,8 @@ body.light-theme header h1 {
 body.light-theme header p {
   color: #6b7280;
 }
+
+.slider-input {
+  accent-color: #38bdf8; /* modern browsers */
+}
+
