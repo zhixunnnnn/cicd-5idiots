@@ -1003,33 +1003,48 @@ function renderTrips(tripsData) {
 
     const tripCard = document.createElement("article");
     tripCard.className =
-      "trip-card group cursor-pointer border border-border bg-sheet p-6 transition-all duration-300 hover:-translate-y-1 hover:border-navy/40 hover:shadow-lg";
+      "trip-card group cursor-pointer border border-border bg-sheet transition-all duration-500 hover:border-navy hover:shadow-lg hover:-translate-y-0.5 relative overflow-hidden";
     tripCard.innerHTML = `
-      <div class="mb-4 flex items-start justify-between">
-        <div class="flex-1">
-          <h3 class="text-lg font-semibold">${escapeHtml(trip.tripName)}</h3>
-          <p class="mt-1 text-xs text-muted">
-            ${formatDate(startDate)} - ${formatDate(endDate)}
-          </p>
+      <div class="p-6">
+        <!-- Header -->
+        <div class="flex items-start justify-between gap-4 mb-5">
+          <div class="flex-1 min-w-0">
+            <h3 class="text-sm font-semibold tracking-tight text-ink mb-1.5 truncate">${escapeHtml(trip.tripName)}</h3>
+            <div class="flex items-center gap-2 text-xs text-muted">
+              <i data-lucide="calendar" class="h-3 w-3 flex-shrink-0"></i>
+              <p class="truncate">
+                ${formatDate(startDate)} - ${formatDate(endDate)}
+              </p>
+            </div>
+          </div>
+          <div class="flex-shrink-0 flex h-10 w-10 items-center justify-center border border-border bg-canvas transition-all duration-300 group-hover:border-navy group-hover:bg-navy">
+            <i data-lucide="map" class="h-4 w-4 text-ink group-hover:text-sheet transition-colors duration-300"></i>
+          </div>
         </div>
-        <div class="ml-4 flex h-10 w-10 shrink-0 items-center justify-center border border-border bg-white transition-transform duration-300 group-hover:scale-110">
-          <i data-lucide="map" class="h-5 w-5"></i>
+
+        <!-- Stats Grid with Icons -->
+        <div class="grid grid-cols-2 gap-5 py-5 border-y border-border">
+          <div>
+            <div class="flex items-center gap-2 mb-2">
+              <i data-lucide="clock" class="h-3.5 w-3.5 text-muted flex-shrink-0"></i>
+              <p class="text-xs uppercase tracking-wide text-muted font-semibold">Duration</p>
+            </div>
+            <p class="text-sm font-semibold text-ink">${days} day${days > 1 ? 's' : ''}</p>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 mb-2">
+              <i data-lucide="banknote" class="h-3.5 w-3.5 text-muted flex-shrink-0"></i>
+              <p class="text-xs uppercase tracking-wide text-muted font-semibold">Budget</p>
+            </div>
+            <p class="text-sm font-semibold text-ink">${trip.currency || "SGD"} ${(trip.budgetTotal || 0).toLocaleString()}</p>
+          </div>
         </div>
-      </div>
-      <div class="space-y-2 border-t border-border pt-4">
-        <div class="flex items-center justify-between text-xs">
-          <span class="text-muted">Duration</span>
-          <span class="font-medium">${days} days</span>
+
+        <!-- View Details Link -->
+        <div class="flex items-center justify-between pt-5">
+          <span class="text-xs uppercase tracking-widest text-muted group-hover:text-navy transition-colors duration-300 font-semibold">View Details</span>
+          <i data-lucide="arrow-right" class="h-4 w-4 text-muted group-hover:text-navy group-hover:translate-x-1 transition-all duration-300"></i>
         </div>
-        <div class="flex items-center justify-between text-xs">
-          <span class="text-muted">Budget</span>
-          <span class="font-medium">${trip.currency || "USD"} ${(
-      trip.budgetTotal || 0
-    ).toLocaleString()}</span>
-        </div>
-      </div>
-      <div class="mt-4 text-xs uppercase tracking-[0.3em] text-ink/60 transition-colors duration-300 group-hover:text-navy">
-        View Details →
       </div>
     `;
     tripCard.addEventListener("click", () => viewTrip(trip.id));
@@ -1680,10 +1695,10 @@ function openFlightDetailsModal(flightId) {
 
   modalContent.innerHTML = `
     <!-- Sticky Header -->
-    <div class="flight-modal-header sticky top-0 z-50 border-b border-border bg-sheet px-8 py-6 backdrop-blur-sm flex-shrink-0" style="padding: 2rem;">
+    <div class="flight-modal-header sticky top-0 z-50 border-b border-border bg-sheet backdrop-blur-sm flex-shrink-0" style="padding: 2rem;">
       <div class="flex items-center justify-between gap-4">
-        <div class="flex items-center gap-4 flex-1 min-w-0">
-          <div class="flex-shrink-0" style="width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; border: 1px solid #dcd6c8; background: #fefdf9; padding: 8px;">
+        <div class="flex items-start gap-4 flex-1 min-w-0">
+          <div class="flex-shrink-0" style="width: 72px; height: 72px; display: flex; align-items: flex-start; justify-content: flex-start; border: 1px solid #dcd6c8; background: #fefdf9; padding: 12px;">
             <img
               src="${getAirlineLogo(flight.airlineCode || "")}"
               alt="${escapeHtml(flight.airline)}"
@@ -1712,11 +1727,11 @@ function openFlightDetailsModal(flightId) {
             )}</p>
           </div>
         </div>
-        <div class="flex items-center gap-3 flex-shrink-0">
+        <div class="flex items-start gap-3 flex-shrink-0">
           <!-- Status Badge in Header -->
-          <div class="flight-status-badge flex items-center gap-2 px-3 py-1.5 rounded-sm" data-status="${
+          <div class="flight-status-badge flex items-center gap-2 px-3 rounded-sm" data-status="${
             flight.status
-          }" style="padding: 0.375rem 0.75rem; gap: 0.5rem; position: relative !important; top: auto !important; right: auto !important;">
+          }" style="padding: 0.625rem 0.75rem; gap: 0.5rem; position: relative !important; top: auto !important; right: auto !important; height: 2.5rem;">
             <i data-lucide="${
               statusStyle.icon
             }" class="h-3.5 w-3.5" style="width: 0.875rem; height: 0.875rem;"></i>
@@ -1726,11 +1741,11 @@ function openFlightDetailsModal(flightId) {
           </div>
           <button
             id="modalCloseBtn"
-            class="modal-close-btn flex h-10 w-10 items-center justify-center border border-border bg-sheet shrink-0"
+            class="modal-close-btn flex h-10 w-10 items-center justify-center border border-border bg-sheet shrink-0 transition-all duration-300 hover:bg-navy hover:border-navy group"
             style="width: 2.5rem; height: 2.5rem; border: 1px solid #dcd6c8; background: #fefdf9;"
             aria-label="Close modal"
           >
-            <i data-lucide="x" class="h-5 w-5" style="width: 1.25rem; height: 1.25rem; color: inherit;"></i>
+            <i data-lucide="x" class="h-5 w-5 text-ink group-hover:text-sheet transition-colors duration-300" style="width: 1.25rem; height: 1.25rem;"></i>
           </button>
         </div>
       </div>
