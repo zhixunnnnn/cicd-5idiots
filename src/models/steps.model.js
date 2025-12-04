@@ -68,7 +68,7 @@ async function saveSteps(userId, tripName, date, steps) {
           },
         },
       });
-      console.log('✏️ Updated existing steps event:', result.id);
+      console.log('Updated existing steps event:', result.id);
     } else {
       // Create new event
       result = await prisma.analyticsEvent.create({
@@ -82,7 +82,7 @@ async function saveSteps(userId, tripName, date, steps) {
           },
         },
       });
-      console.log('➕ Created new steps event:', result.id);
+      console.log('Created new steps event:', result.id);
     }
 
     return {

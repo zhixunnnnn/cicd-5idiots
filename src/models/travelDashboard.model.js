@@ -77,7 +77,7 @@ function sumExpenses(expenses = []) {
   return expenses.reduce((total, expense) => total + Number(expense.amount || 0), 0);
 }
 
-module.exports.getTravelDashboard = async function getTravelDashboard(tripName) {
+module.exports.getTravelDashboard = async function getTravelDashboard(tripName, requestingUserId) {
   const trip = await prisma.trip.findFirst({
     where: { tripName },
     include: {
@@ -88,11 +88,20 @@ module.exports.getTravelDashboard = async function getTravelDashboard(tripName) 
       transports: true,
       aiLogs: true,
       analyticsEvents: true,
+      members: true,
     },
   });
 
   if (!trip) {
     throw createError(404, 'Trip not found');
+  }
+
+  //verify user is either the creator or a member
+  const isCreator = trip.createdBy === requestingUserId;
+  const isMember = trip.members.some(member => member.userId === requestingUserId);
+
+  if (!isCreator && !isMember) {
+    throw createError(403, 'You do not have permission to view this trip');
   }
 
   const userId = trip.createdBy;
