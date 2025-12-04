@@ -114,6 +114,15 @@ async function requireAuth(req, res, next) {
     const payload = await verifyTokenSilent(token);
 
     if (!payload) {
+      // Token is invalid - clear cookie to prevent redirect loops
+      if (req.cookies && req.cookies.token) {
+        res.clearCookie("token", {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "lax",
+          path: "/",
+        });
+      }
       // Not authenticated - redirect to auth page
       return res.redirect("/auth");
     }
@@ -127,7 +136,15 @@ async function requireAuth(req, res, next) {
 
     next();
   } catch (error) {
-    // On any error, redirect to auth page
+    // On any error, clear cookie and redirect to auth page
+    if (req.cookies && req.cookies.token) {
+      res.clearCookie("token", {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+      });
+    }
     return res.redirect("/auth");
   }
 }
@@ -165,10 +182,28 @@ async function redirectIfAuth(req, res, next) {
       return res.redirect("/home");
     }
 
+    // Token is invalid or missing - clear any existing cookie to prevent loops
+    if (req.cookies && req.cookies.token) {
+      res.clearCookie("token", {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+      });
+    }
+
     // Not authenticated - continue to auth page
     next();
   } catch (error) {
-    // On error, continue to auth page
+    // On error, clear cookie and continue to auth page
+    if (req.cookies && req.cookies.token) {
+      res.clearCookie("token", {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+      });
+    }
     next();
   }
 }
