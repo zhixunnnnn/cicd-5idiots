@@ -249,13 +249,30 @@ async function handleRootRedirect(req, res, next) {
       return res.redirect("/home");
     } else {
       console.log("❌ Token invalid or missing - Showing landing page");
+      // Clear invalid cookie to prevent issues
+      if (req.cookies && req.cookies.token) {
+        res.clearCookie("token", {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "lax",
+          path: "/",
+        });
+      }
     }
 
     // Not authenticated - continue to landing page
     next();
   } catch (error) {
-    // On error, continue to landing page
+    // On error, clear cookie and continue to landing page
     console.log("❌ Error in handleRootRedirect:", error.message);
+    if (req.cookies && req.cookies.token) {
+      res.clearCookie("token", {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+      });
+    }
     next();
   }
 }
