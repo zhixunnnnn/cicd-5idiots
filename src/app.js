@@ -1,15 +1,15 @@
 const express = require("express");
 const createError = require("http-errors");
 const cookieParser = require("cookie-parser");
-const path = require('path');
+const path = require("path");
 
-const travelDashboardRouter = require('./routers/travelDashboard.router');
-const packingListRouter = require('./routers/packingList.router');
-const tripRouter = require('./routers/trip.router');
-const weatherRouter = require('./routers/weather.router');
+const travelDashboardRouter = require("./routers/travelDashboard.router");
+const packingListRouter = require("./routers/packingList.router");
+const tripRouter = require("./routers/trip.router");
+const weatherRouter = require("./routers/weather.router");
 const authRouter = require("./routers/Auth.router");
 const userSettingsRouter = require("./routers/UserSettings.router");
-const stepsRouter = require('./routers/steps.router');
+const stepsRouter = require("./routers/steps.router");
 const mainDashboardRouter = require("./routers/mainDashboard.router");
 const flightRouter = require("./routers/Flight.router");
 const {
@@ -19,16 +19,15 @@ const {
 } = require("./middleware/auth.middleware");
 const activityRouter = require("./routers/activity.router");
 
-
 const app = express();
 app.use(express.json());
 app.use(cookieParser(process.env.COOKIE_SECRET));
 
-app.use(express.static(path.join(__dirname, 'public')));
-app.use('/travel_dashboard', travelDashboardRouter);
-app.use('/packingList', packingListRouter);
-app.use('/trip', tripRouter);
-app.use('/weather', weatherRouter);
+app.use(express.static(path.join(__dirname, "public")));
+app.use("/travel_dashboard", travelDashboardRouter);
+app.use("/packingList", packingListRouter);
+app.use("/trip", tripRouter);
+app.use("/weather", weatherRouter);
 app.use("/api/activities", activityRouter);
 
 // Handle favicon requests gracefully (before static middleware)
@@ -57,7 +56,6 @@ app.use("/api/user", userSettingsRouter);
 app.use("/weather", weatherRouter);
 app.use("/api/main_dashboard", mainDashboardRouter);
 app.use("/api/flights", flightRouter);
-
 
 // Route for /auth to serve auth.html
 // Uses redirectIfAuth middleware to redirect already-authenticated users to /home
@@ -109,7 +107,6 @@ app.get("/.well-known/*", (req, res) => {
 app.get("*.map", (req, res) => {
   res.status(204).end();
 });
-
 
 // 404
 app.use((req, res, next) => {

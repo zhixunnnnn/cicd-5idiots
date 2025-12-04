@@ -771,15 +771,15 @@ async function loadFlights() {
       // Refresh flight statuses after initial load
       await refreshFlightStatuses();
     } else {
-      // Fallback to mock data if API fails
-      console.warn("Failed to load flights from API, using mock data");
-      flights = demoFlights;
+      // API request failed - don't fallback to demo data, show empty state
+      console.warn("Failed to load flights from API");
+      flights = [];
       renderFlightCards();
     }
   } catch (error) {
     console.error("Error loading flights:", error);
-    // Fallback to mock data on error
-    flights = demoFlights;
+    // On error, show empty state instead of demo data
+    flights = [];
     renderFlightCards();
   }
 }

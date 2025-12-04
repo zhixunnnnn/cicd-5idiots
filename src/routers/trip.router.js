@@ -1,5 +1,14 @@
-const express = require('express');
-const { getAllTrip, getTripById, addTrip, addTripMember, deleteTripMember, getTripMembers, getUserTrips, createTrip } = require('../models/trip.model');
+const express = require("express");
+const {
+  getAllTrip,
+  getTripById,
+  addTrip,
+  addTripMember,
+  deleteTripMember,
+  getTripMembers,
+  getUserTrips,
+  createTrip,
+} = require("../models/trip.model");
 const { verifyToken } = require("../middleware/auth.middleware");
 const router = express.Router();
 
@@ -8,7 +17,7 @@ const router = express.Router();
  * Gets trips for the authenticated user
  * Requires authentication
  */
-router.get('/', verifyToken, (req, res, next) => {
+router.get("/", verifyToken, (req, res, next) => {
   getAllTrip(req.user.userId)
     .then((trip) => res.status(200).json(trip))
     .catch(next);
@@ -32,7 +41,7 @@ router.get("/all", verifyToken, async (req, res, next) => {
   }
 });
 
-router.get('/:id', verifyToken, (req, res, next) => {
+router.get("/:id", verifyToken, (req, res, next) => {
   const tripId = req.params.id;
   getTripById(tripId)
     .then((trip) => res.status(200).json(trip))
@@ -48,7 +57,7 @@ router.post("/", verifyToken, (req, res, next) => {
       endDate: req.body.endDate,
       budgetTotal: req.body.budgetTotal,
       currency: req.body.currency,
-      createdBy: userId
+      createdBy: userId,
     };
     addTrip(data)
       .then((newTrip) => res.status(201).json(newTrip))
@@ -61,8 +70,8 @@ router.post("/", verifyToken, (req, res, next) => {
 // GET all members in a trip
 router.get("/:tripId/members", verifyToken, (req, res, next) => {
   getTripMembers(req.params.tripId)
-    .then(members => { 
-      res.status(200).json(members)
+    .then((members) => {
+      res.status(200).json(members);
     })
     .catch(next);
 });
@@ -73,13 +82,12 @@ router.post("/:tripId/members", verifyToken, (req, res, next) => {
     const data = {
       tripId: req.body.tripId,
       userId: req.body.userId,
-      role: req.body.role || "member"
+      role: req.body.role || "member",
     };
 
     addTripMember(data)
-      .then(newMember => res.status(201).json(newMember))
+      .then((newMember) => res.status(201).json(newMember))
       .catch(next);
-
   } catch (err) {
     next(err);
   }
