@@ -1,5 +1,5 @@
-n
-#!/usr/bin/env node
+
+// #!/usr/bin/env node
 
 /**
  * Cross-platform postinstall script
