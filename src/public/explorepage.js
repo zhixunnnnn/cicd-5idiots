@@ -23,22 +23,38 @@ themeBtn.onclick = () => {
 let SAMPLE_PLACES = [];
 
 async function loadPlaces() {
+  const start = performance.now();
+
   try {
     const res = await fetch('/api/activities');
-    const data = await res.json();
-    SAMPLE_PLACES = data;
+
+    if (!res.ok) {
+      console.error('Failed to fetch /api/activities, status:', res.status);
+      SAMPLE_PLACES = [];
+    } else {
+      const data = await res.json();
+      SAMPLE_PLACES = Array.isArray(data) ? data : [];
+    }
+
     initializeFiltersAndRender();
   } catch (e) {
     console.error('Failed to load activities', e);
+    SAMPLE_PLACES = [];
+    initializeFiltersAndRender();
   } finally {
-    // hide loader, show app
-    const loader = document.getElementById('appLoader');
-    const shell = document.getElementById('appShell');
-    if (loader) loader.style.display = 'none';
-    if (shell) {
-      shell.style.opacity = '1';
-      shell.style.pointerEvents = 'auto';
-    }
+    const minDuration = 500;
+    const elapsed = performance.now() - start;
+    const remaining = Math.max(0, minDuration - elapsed);
+
+    setTimeout(() => {
+      const loader = document.getElementById('appLoader');
+      const shell = document.getElementById('appShell');
+      if (loader) loader.style.display = 'none';
+      if (shell) {
+        shell.style.opacity = '1';
+        shell.style.pointerEvents = 'auto';
+      }
+    }, remaining);
   }
 }
 
@@ -223,6 +239,9 @@ function render() {
 
 // ---------------------------- FILTER INIT AFTER DATA ----------------------------
 function initializeFiltersAndRender() {
+  if (!Array.isArray(SAMPLE_PLACES)) {
+    SAMPLE_PLACES = [];
+  }
   // region options
   const regions = ["All", ...new Set(SAMPLE_PLACES.map(p => p.region))];
   const regionSel = document.getElementById("region");
