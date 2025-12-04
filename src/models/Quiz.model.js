@@ -15,7 +15,7 @@ const {
   NotFoundError,
   withErrorHandling,
 } = require("../utils/errorHandler");
-const { matchPersonaWithOpenAI } = require("../services/openai/quizService");
+const { matchPersonaWithOpenAI: matchPersonaWithOpenAIService } = require("../services/openai/quizService");
 
 // ============================================================================
 // VALIDATION FUNCTIONS (Single Responsibility)
@@ -243,7 +243,7 @@ module.exports.saveResponses = withErrorHandling(
  */
 module.exports.matchPersonaWithOpenAI = withErrorHandling(
   async function matchPersonaWithOpenAI(responses, questions, personas) {
-    return await matchPersonaWithOpenAI(responses, questions, personas);
+    return await matchPersonaWithOpenAIService(responses, questions, personas);
   },
   { operation: "match persona with OpenAI", entity: "quiz" }
 );
@@ -268,6 +268,7 @@ module.exports.createOrUpdateProfile = withErrorHandling(
     const {
       scores,
       personaId,
+      personaDescription,
       personaMatchConfidence,
       preferredTripPace,
       openaiInsights,
@@ -295,6 +296,7 @@ module.exports.createOrUpdateProfile = withErrorHandling(
       budgetScore: scores.budgetScore,
       preferredTripPace,
       personaId: personaId || null,
+      personaDescription: personaDescription || null,
       personaMatchConfidence: personaMatchConfidence || null,
       openaiInsights: openaiInsights || null,
       lastQuizCompletedAt: new Date(),
