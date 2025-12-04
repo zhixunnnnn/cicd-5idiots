@@ -1,24 +1,48 @@
-const express = require('express');
-const { getAllTrip, createTrip } = require('../models/trip.model');
+const express = require("express");
+const { getAllTrip, getUserTrips, createTrip } = require("../models/trip.model");
+const { verifyToken } = require("../middleware/auth.middleware");
 const router = express.Router();
 
-router.get('/', (req, res, next) => {
-  console.log('[Trip Router] GET / called');
-  getAllTrip()
-    .then((trip) => {
-      console.log(`[Trip Router] Retrieved ${trip.length} trips`);
-      res.status(200).json(trip);
-    })
-    .catch((err) => {
-      console.error('[Trip Router] Error:', err.message);
-      next(err);
-    });
+/**
+ * GET /api/trip
+ * Gets trips for the authenticated user
+ * Requires authentication
+ * Follows Single Responsibility Principle: Route handler only responsible for HTTP concerns
+ */
+router.get("/", verifyToken, async (req, res, next) => {
+  try {
+    const userId = req.user.userId;
+    const trips = await getUserTrips(userId);
+    res.status(200).json(trips);
+  } catch (error) {
+    next(error);
+  }
 });
 
-module.exports = router;
+/**
+ * GET /api/trip/all
+ * Gets all trips (admin only - use with caution)
+ * Requires authentication
+ */
+router.get("/all", verifyToken, async (req, res, next) => {
+  try {
+    // Optional: Add admin role check here
+    // if (req.user.userRole !== 'admin') {
+    //   return res.status(403).json({ error: 'Forbidden' });
+    // }
+    const trips = await getAllTrip();
+    res.status(200).json(trips);
+  } catch (error) {
+    next(error);
+  }
+});
 
-// POST /trip - create a new trip and auto-generate weather
-router.post('/', async (req, res, next) => {
+/**
+ * POST /api/trip
+ * Creates a new trip and auto-generates weather
+ * Requires authentication
+ */
+router.post("/", verifyToken, async (req, res, next) => {
   try {
     const trip = await createTrip(req.body);
     res.status(201).json(trip);
@@ -26,3 +50,5 @@ router.post('/', async (req, res, next) => {
     next(err);
   }
 });
+
+module.exports = router;

@@ -160,6 +160,246 @@
       }
 
       /* ========================================================================
+         DATE PICKER - COMPACT UX-FIRST DESIGN
+         ======================================================================== */
+
+      /* Container - Compact & Always Visible */
+      #flightDatePicker {
+        position: fixed !important;
+        z-index: 10000 !important;
+        background: #ffffff !important;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.08) !important;
+        border-radius: 12px !important;
+        overflow: auto !important;
+        width: 300px !important;
+        max-width: calc(100vw - 32px) !important;
+        max-height: calc(100vh - 32px) !important;
+      }
+
+      /* Animation States */
+      #flightDatePicker.hidden {
+        opacity: 0 !important;
+        transform: scale(0.96) !important;
+        pointer-events: none !important;
+        visibility: hidden !important;
+        transition: opacity 0.15s ease, transform 0.15s ease !important;
+      }
+
+      #flightDatePicker:not(.hidden) {
+        opacity: 1 !important;
+        transform: scale(1) !important;
+        visibility: visible !important;
+        transition: opacity 0.2s ease, transform 0.2s ease !important;
+      }
+
+      /* Content Padding - Compact */
+      #flightDatePicker .date-picker-content {
+        padding: 16px !important;
+      }
+
+      #flightDatePicker .grid {
+        display: grid !important;
+        grid-template-columns: repeat(7, 1fr) !important;
+      }
+
+      #datePickerDays {
+        display: grid !important;
+        grid-template-columns: repeat(7, 1fr) !important;
+        gap: 6px !important;
+        width: 100% !important;
+        min-height: 0 !important;
+        margin-top: 8px !important;
+      }
+
+      #datePickerDays button {
+        width: 100% !important;
+        aspect-ratio: 1 !important;
+        min-width: 0 !important;
+        flex-shrink: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        min-height: 36px !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 1.5px solid transparent !important;
+        border-radius: 8px !important;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
+        font-size: 13px !important;
+        font-weight: 500 !important;
+        cursor: pointer !important;
+        position: relative !important;
+        user-select: none !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        background-color: transparent !important;
+        color: #1f2937 !important;
+        transition: all 0.15s ease !important;
+        overflow: hidden !important;
+      }
+
+      /* Hover state - simple and clean */
+      #datePickerDays button:not(.other-month):not(:disabled):not(.past):hover {
+        background-color: #f3f4f6 !important;
+        border-color: #d1d5db !important;
+        transform: scale(1.05) !important;
+      }
+
+      /* Today indicator */
+      #datePickerDays button.today {
+        border-color: #1e3a5f !important;
+        font-weight: 600 !important;
+        color: #1e3a5f !important;
+      }
+
+      #datePickerDays button.today:not(.selected)::after {
+        content: '' !important;
+        position: absolute !important;
+        bottom: 4px !important;
+        left: 50% !important;
+        transform: translateX(-50%) !important;
+        width: 4px !important;
+        height: 4px !important;
+        border-radius: 50% !important;
+        background-color: #1e3a5f !important;
+      }
+
+      /* Selected state */
+      #datePickerDays button.selected {
+        background: #1e3a5f !important;
+        color: #ffffff !important;
+        font-weight: 600 !important;
+        border-color: #1e3a5f !important;
+        box-shadow: 0 2px 6px rgba(30, 58, 95, 0.3) !important;
+      }
+
+      #datePickerDays button.selected:hover {
+        background: #2a4a70 !important;
+        transform: scale(1.02) !important;
+      }
+
+      /* Disabled/past dates */
+      #datePickerDays button:disabled,
+      #datePickerDays button.past {
+        opacity: 0.25 !important;
+        cursor: not-allowed !important;
+        pointer-events: none !important;
+        color: #9ca3af !important;
+      }
+
+      /* Focus state for accessibility */
+      #datePickerDays button:focus-visible {
+        outline: none !important;
+        box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.3) !important;
+        z-index: 10 !important;
+      }
+
+      /* Active press state */
+      #datePickerDays button:active:not(:disabled):not(.past) {
+        transform: scale(0.95) !important;
+      }
+
+      /* Month/Year header styling */
+      #datePickerMonthYear {
+        font-weight: 600 !important;
+        font-size: 15px !important;
+        letter-spacing: -0.01em !important;
+        color: #111827 !important;
+      }
+
+      /* Navigation buttons - compact */
+      #datePickerPrevMonth,
+      #datePickerNextMonth {
+        width: 32px !important;
+        height: 32px !important;
+        border-radius: 6px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        transition: all 0.15s ease !important;
+        background-color: transparent !important;
+        border: none !important;
+        padding: 0 !important;
+      }
+
+      #datePickerPrevMonth:hover:not(:disabled),
+      #datePickerNextMonth:hover:not(:disabled) {
+        background-color: #f3f4f6 !important;
+      }
+
+      #datePickerPrevMonth:active:not(:disabled),
+      #datePickerNextMonth:active:not(:disabled) {
+        transform: scale(0.9) !important;
+      }
+
+      #datePickerPrevMonth:disabled,
+      #datePickerNextMonth:disabled {
+        opacity: 0.3 !important;
+        cursor: not-allowed !important;
+      }
+
+      /* Day of week headers - compact */
+      #flightDatePicker .grid.grid-cols-7.gap-1.mb-2 > div {
+        font-size: 10px !important;
+        font-weight: 600 !important;
+        color: #6b7280 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.05em !important;
+        padding: 6px 0 !important;
+      }
+
+      /* Today and Tomorrow buttons - compact */
+      #datePickerButtons {
+        background-color: #f9fafb !important;
+        border-top: 1px solid #e5e7eb !important;
+        padding: 12px !important;
+      }
+
+      #flightDateToday,
+      #flightDateTomorrow {
+        flex: 1 !important;
+        border-radius: 6px !important;
+        font-weight: 500 !important;
+        font-size: 13px !important;
+        padding: 8px 12px !important;
+        transition: all 0.15s ease !important;
+        border: 1px solid #d1d5db !important;
+        background-color: #ffffff !important;
+      }
+
+      #flightDateToday:hover,
+      #flightDateTomorrow:hover {
+        background-color: #1e3a5f !important;
+        color: #ffffff !important;
+        border-color: #1e3a5f !important;
+      }
+
+      #flightDateToday:active,
+      #flightDateTomorrow:active {
+        transform: scale(0.96) !important;
+      }
+
+      /* Other month dates styling */
+      #datePickerDays button.other-month {
+        opacity: 0.3 !important;
+        cursor: default !important;
+        pointer-events: none !important;
+      }
+
+      .flight-result-item {
+        opacity: 0;
+        transform: translateY(20px) scale(0.98);
+        transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+          transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .flight-result-item.visible {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+
+      /* ========================================================================
          COMPONENTS - MODAL
          ======================================================================== */
 
@@ -184,24 +424,111 @@
         box-shadow: 0 12px 32px rgba(6, 6, 6, 0.15);
       }
 
-      /* Underline animation */
+      /* Underline animation - Refined */
       .underline-animate {
         position: relative;
+        transition: color 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+          transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
       }
 
       .underline-animate::after {
         content: "";
         position: absolute;
         left: 0;
-        bottom: -2px;
+        bottom: -3px;
         width: 0;
-        height: 1px;
+        height: 0.5px;
         background: currentColor;
-        transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        opacity: 0.6;
+      }
+
+      .underline-animate:hover {
+        color: var(--ink);
+        transform: translateX(2px);
       }
 
       .underline-animate:hover::after {
         width: 100%;
+        opacity: 1;
+      }
+
+      /* Footer reveal animations */
+      .footer-section {
+        opacity: 0;
+        transform: translateY(20px);
+        transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+          transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .footer-section.revealed {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .footer-section.revealed .footer-link {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      /* Social icon hover effects */
+      .footer-social-link {
+        position: relative;
+        overflow: hidden;
+        transition: border-color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+                    background-color 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .footer-social-link:hover {
+        border-color: var(--navy) !important;
+        background-color: var(--navy) !important;
+      }
+
+      .footer-social-link i,
+      .footer-social-link svg {
+        position: relative;
+        z-index: 1;
+        color: var(--muted) !important;
+        stroke: var(--muted) !important;
+        transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+                    color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+                    stroke 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .footer-social-link:hover i,
+      .footer-social-link:hover svg {
+        transform: scale(1.05) rotate(-5deg);
+        color: var(--sheet) !important;
+        stroke: var(--sheet) !important;
+      }
+
+      /* Footer link hover effects */
+      .footer-link {
+        position: relative;
+        display: inline-block !important;
+        opacity: 0;
+        transform: translateY(8px);
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        width: auto !important;
+      }
+
+      .footer-link::after {
+        content: "";
+        position: absolute;
+        bottom: -2px;
+        left: 0;
+        width: 0;
+        height: 1px;
+        background: var(--ink);
+        transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .footer-link:hover::after {
+        width: 100%;
+      }
+
+      .footer-link:hover {
+        transform: translateX(4px) translateY(0) !important;
       }
 
       /* Stagger children animation */
@@ -761,8 +1088,9 @@
           rgb(22, 163, 74) 50%,
           rgb(16, 185, 129) 100%) !important;
         box-shadow: 
-          0 0 8px rgba(34, 197, 94, 0.5),
-          0 0 16px rgba(34, 197, 94, 0.3),
+          0 0 12px rgba(34, 197, 94, 0.6),
+          0 0 24px rgba(34, 197, 94, 0.4),
+          0 0 32px rgba(16, 185, 129, 0.2),
           inset 0 1px 0 rgba(255, 255, 255, 0.2);
         position: absolute !important;
         height: 4px !important;
@@ -1197,6 +1525,10 @@
             <h2 class="font-display text-2xl font-semibold tracking-tight text-ink">
               Your Flights
             </h2>
+            <p class="text-xs text-muted mt-2" style="font-size: 0.75rem; color: #6d7177; margin-top: 0.5rem;">
+              <i data-lucide="clock" class="w-3 h-3 inline-block mr-1" style="width: 0.75rem; height: 0.75rem; margin-right: 0.25rem; vertical-align: text-bottom;"></i>
+              All flight times are shown in local airport time (departure airport for takeoff, arrival airport for landing)
+            </p>
           </div>
           <button
             id="addFlightBtn"
@@ -1365,123 +1697,359 @@
     </div>
 
     <!-- Footer -->
-    <footer
-      class="scroll-reveal delay-500 border-t-2 border-ink/10 bg-canvas mt-16"
-    >
-      <div class="mx-auto max-w-7xl px-5 py-12">
-        <div class="grid gap-12 md:grid-cols-[2fr_1fr_1fr_1fr]">
-          <!-- Brand Column -->
-          <div class="space-y-4">
-            <div>
-              <p class="font-display text-2xl font-medium tracking-tight">
+    <footer class="scroll-reveal delay-500 border-t border-border bg-sheet" style="margin-top: 8rem;">
+      <div class="mx-auto max-w-7xl px-8 py-16">
+        <!-- Main Footer Content -->
+        <div style="display: grid; grid-template-columns: repeat(12, 1fr); gap: 3rem;">
+          <!-- Brand Column - Spans 4 columns -->
+          <div class="footer-section" style="grid-column: span 4;">
+            <div class="mb-6">
+              <p class="font-display text-lg font-semibold tracking-tight text-ink mb-2">
                 Kōsui
               </p>
-              <p class="mt-1 text-xs uppercase tracking-[0.4em] text-muted">
+              <p class="text-[0.6875rem] uppercase tracking-[0.35em] text-muted font-medium">
                 Travel Intelligence
               </p>
             </div>
-            <p class="max-w-sm text-sm leading-relaxed text-muted">
-              Personality-driven itineraries. Live flight intelligence. Premium
-              hotel curation. Complete travel intelligence platform.
+            <p class="text-xs leading-relaxed text-muted mb-6" style="line-height: 1.75; max-width: 20rem;">
+              Personality-driven itineraries. Live flight intelligence. Premium hotel curation. Complete travel intelligence platform.
             </p>
             <div class="flex gap-3">
               <a
                 href="#"
-                class="flex h-9 w-9 items-center justify-center border border-border bg-sheet transition hover:border-navy/40 hover:bg-navy hover:text-sheet"
+                class="footer-social-link flex h-10 w-10 items-center justify-center border border-border bg-canvas"
               >
                 <i data-lucide="twitter" class="h-4 w-4"></i>
               </a>
               <a
                 href="#"
-                class="flex h-9 w-9 items-center justify-center border border-border bg-sheet transition hover:border-navy/40 hover:bg-navy hover:text-sheet"
+                class="footer-social-link flex h-10 w-10 items-center justify-center border border-border bg-canvas"
               >
                 <i data-lucide="instagram" class="h-4 w-4"></i>
               </a>
               <a
                 href="#"
-                class="flex h-9 w-9 items-center justify-center border border-border bg-sheet transition hover:border-navy/40 hover:bg-navy hover:text-sheet"
+                class="footer-social-link flex h-10 w-10 items-center justify-center border border-border bg-canvas"
               >
                 <i data-lucide="linkedin" class="h-4 w-4"></i>
               </a>
             </div>
           </div>
 
-          <!-- Product Column -->
-          <div class="space-y-4">
-            <p
-              class="text-xs font-semibold uppercase tracking-[0.4em] text-ink"
-            >
+          <!-- Product Column - Spans 3 columns -->
+          <div class="footer-section" style="grid-column: span 3;">
+            <p class="text-[0.6875rem] font-semibold uppercase tracking-[0.35em] text-ink mb-5">
               Product
             </p>
-            <nav class="space-y-2 text-sm">
-              <a href="#" class="underline-animate block text-muted"
-                >Features</a
-              >
-              <a href="#" class="underline-animate block text-muted">Pricing</a>
-              <a href="#" class="underline-animate block text-muted">Roadmap</a>
-              <a href="#" class="underline-animate block text-muted"
-                >Changelog</a
-              >
-              <a href="#" class="underline-animate block text-muted"
-                >API Docs</a
-              >
+            <nav style="display: block;">
+              <div><a href="#" class="footer-link text-xs text-muted hover:text-ink" style="display: inline-block; margin-bottom: 0.75rem;">Features</a></div>
+              <div><a href="#" class="footer-link text-xs text-muted hover:text-ink" style="display: inline-block; margin-bottom: 0.75rem;">Pricing</a></div>
+              <div><a href="#" class="footer-link text-xs text-muted hover:text-ink" style="display: inline-block; margin-bottom: 0.75rem;">Roadmap</a></div>
+              <div><a href="#" class="footer-link text-xs text-muted hover:text-ink" style="display: inline-block; margin-bottom: 0.75rem;">Changelog</a></div>
+              <div><a href="#" class="footer-link text-xs text-muted hover:text-ink" style="display: inline-block;">API Docs</a></div>
             </nav>
           </div>
 
-          <!-- Company Column -->
-          <div class="space-y-4">
-            <p
-              class="text-xs font-semibold uppercase tracking-[0.4em] text-ink"
-            >
+          <!-- Company Column - Spans 2 columns -->
+          <div class="footer-section" style="grid-column: span 2;">
+            <p class="text-[0.6875rem] font-semibold uppercase tracking-[0.35em] text-ink mb-5">
               Company
             </p>
-            <nav class="space-y-2 text-sm">
-              <a href="#" class="underline-animate block text-muted">About</a>
-              <a href="#" class="underline-animate block text-muted">Blog</a>
-              <a href="#" class="underline-animate block text-muted">Careers</a>
-              <a href="#" class="underline-animate block text-muted"
-                >Press Kit</a
-              >
-              <a href="#" class="underline-animate block text-muted">Contact</a>
+            <nav style="display: block;">
+              <div><a href="#" class="footer-link text-xs text-muted hover:text-ink" style="display: inline-block; margin-bottom: 0.75rem;">About</a></div>
+              <div><a href="#" class="footer-link text-xs text-muted hover:text-ink" style="display: inline-block; margin-bottom: 0.75rem;">Blog</a></div>
+              <div><a href="#" class="footer-link text-xs text-muted hover:text-ink" style="display: inline-block; margin-bottom: 0.75rem;">Careers</a></div>
+              <div><a href="#" class="footer-link text-xs text-muted hover:text-ink" style="display: inline-block; margin-bottom: 0.75rem;">Press Kit</a></div>
+              <div><a href="#" class="footer-link text-xs text-muted hover:text-ink" style="display: inline-block;">Contact</a></div>
             </nav>
           </div>
 
-          <!-- Legal Column -->
-          <div class="space-y-4">
-            <p
-              class="text-xs font-semibold uppercase tracking-[0.4em] text-ink"
-            >
+          <!-- Legal Column - Spans 3 columns -->
+          <div class="footer-section" style="grid-column: span 3;">
+            <p class="text-[0.6875rem] font-semibold uppercase tracking-[0.35em] text-ink mb-5">
               Legal
             </p>
-            <nav class="space-y-2 text-sm">
-              <a href="#" class="underline-animate block text-muted">Privacy</a>
-              <a href="#" class="underline-animate block text-muted">Terms</a>
-              <a href="#" class="underline-animate block text-muted"
-                >Security</a
-              >
-              <a href="#" class="underline-animate block text-muted">Cookies</a>
-              <a href="#" class="underline-animate block text-muted"
-                >Licenses</a
-              >
+            <nav style="display: block;">
+              <div><a href="#" class="footer-link text-xs text-muted hover:text-ink" style="display: inline-block; margin-bottom: 0.75rem;">Privacy</a></div>
+              <div><a href="#" class="footer-link text-xs text-muted hover:text-ink" style="display: inline-block; margin-bottom: 0.75rem;">Terms</a></div>
+              <div><a href="#" class="footer-link text-xs text-muted hover:text-ink" style="display: inline-block; margin-bottom: 0.75rem;">Security</a></div>
+              <div><a href="#" class="footer-link text-xs text-muted hover:text-ink" style="display: inline-block; margin-bottom: 0.75rem;">Cookies</a></div>
+              <div><a href="#" class="footer-link text-xs text-muted hover:text-ink" style="display: inline-block;">Licenses</a></div>
             </nav>
           </div>
         </div>
 
         <!-- Bottom Bar -->
-        <div
-          class="mt-12 flex flex-col gap-4 border-t border-border pt-8 md:flex-row md:items-center md:justify-between"
-        >
-          <p class="text-xs text-muted">© 2025 Kōsui. All rights reserved.</p>
-          <div
-            class="flex items-center gap-6 text-xs uppercase tracking-[0.3em] text-muted"
-          >
-            <span>Version 1.0.0</span>
-            <span class="hidden md:inline">·</span>
-            <span>Built with precision</span>
+        <div class="border-t border-border mt-16 pt-6">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <p class="text-[0.6875rem] text-muted">
+              © 2025 Kōsui. All rights reserved.
+            </p>
+            <div class="flex items-center gap-6">
+              <span class="text-[0.6875rem] uppercase tracking-[0.25em] text-muted font-medium">Version 1.0.0</span>
+              <span class="hidden md:inline text-muted" style="opacity: 0.2;">|</span>
+              <span class="text-[0.6875rem] uppercase tracking-[0.25em] text-muted font-medium">Built with Precision</span>
+            </div>
           </div>
         </div>
       </div>
     </footer>
+
+    <!-- Flight Search Modal (Step 1: Search by flight number and date) -->
+    <div
+      id="flightSearchModal"
+      class="fixed inset-0 z-[9999] flex items-center justify-center bg-ink/95 opacity-0 transition-opacity duration-300"
+      style="pointer-events: none"
+    >
+      <div
+        class="relative mx-4 w-full max-w-2xl overflow-visible border-2 border-border bg-sheet shadow-2xl"
+      >
+        <div class="border-b border-border bg-sheet px-8 py-6">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display text-2xl font-semibold tracking-tight">Search Flight</h2>
+            <button
+              id="closeFlightSearchModal"
+              class="flex h-8 w-8 items-center justify-center border border-border transition hover:border-navy hover:bg-navy hover:text-sheet"
+            >
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+        </div>
+        <div class="px-8 py-6 space-y-6">
+          <div>
+            <label class="mb-2 block text-sm font-semibold text-ink">
+              Flight Number
+            </label>
+            <input
+              type="text"
+              id="flightSearchNumber"
+              placeholder="e.g., BA416 or BA 416"
+              class="w-full border border-border bg-sheet px-4 py-3 text-ink placeholder:text-muted focus:border-navy focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="mb-2 block text-sm font-semibold text-ink">
+              Flight Date
+            </label>
+            <div class="flex gap-2">
+              <div class="flex-1 relative" id="flightDateInputContainer">
+                <input
+                  type="text"
+                  id="flightSearchDate"
+                  readonly
+                  placeholder="Select date"
+                  class="w-full border border-border bg-sheet px-4 py-3 text-ink cursor-pointer focus:border-navy focus:outline-none"
+                />
+                <div
+                  id="flightDatePicker"
+                  class="hidden border border-border bg-sheet shadow-lg"
+                >
+                  <div class="date-picker-content">
+                    <div class="flex items-center justify-between mb-3">
+                      <button
+                        type="button"
+                        id="datePickerPrevMonth"
+                        class="p-2 hover:bg-canvas transition"
+                      >
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                      </button>
+                      <h3
+                        id="datePickerMonthYear"
+                        class="text-sm font-semibold text-ink"
+                      ></h3>
+                      <button
+                        type="button"
+                        id="datePickerNextMonth"
+                        class="p-2 hover:bg-canvas transition"
+                      >
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                      </button>
+                    </div>
+                    <div class="grid grid-cols-7 gap-1 mb-2" style="display: grid; grid-template-columns: repeat(7, 1fr);">
+                      <div class="text-center text-xs font-semibold text-muted py-1" style="display: flex; align-items: center; justify-content: center;">
+                        S
+                      </div>
+                      <div class="text-center text-xs font-semibold text-muted py-1" style="display: flex; align-items: center; justify-content: center;">
+                        M
+                      </div>
+                      <div class="text-center text-xs font-semibold text-muted py-1" style="display: flex; align-items: center; justify-content: center;">
+                        T
+                      </div>
+                      <div class="text-center text-xs font-semibold text-muted py-1" style="display: flex; align-items: center; justify-content: center;">
+                        W
+                      </div>
+                      <div class="text-center text-xs font-semibold text-muted py-1" style="display: flex; align-items: center; justify-content: center;">
+                        T
+                      </div>
+                      <div class="text-center text-xs font-semibold text-muted py-1" style="display: flex; align-items: center; justify-content: center;">
+                        F
+                      </div>
+                      <div class="text-center text-xs font-semibold text-muted py-1" style="display: flex; align-items: center; justify-content: center;">
+                        S
+                      </div>
+                    </div>
+                    <div id="datePickerDays" class="grid grid-cols-7 gap-1"></div>
+                  </div>
+                  <div class="border-t border-border" id="datePickerButtons" style="padding: 0.75rem !important; box-sizing: border-box !important;">
+                    <div class="flex gap-2" style="gap: 0.5rem !important;">
+                      <button
+                        type="button"
+                        id="flightDateToday"
+                        class="flex-1 border border-border bg-sheet px-3 py-2 text-sm font-semibold text-ink transition hover:bg-navy hover:text-sheet"
+                        style="transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important; padding: 0.5rem 0.75rem !important;"
+                      >
+                        Today
+                      </button>
+                      <button
+                        type="button"
+                        id="flightDateTomorrow"
+                        class="flex-1 border border-border bg-sheet px-3 py-2 text-sm font-semibold text-ink transition hover:bg-navy hover:text-sheet"
+                        style="transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important; padding: 0.5rem 0.75rem !important;"
+                      >
+                        Tomorrow
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="rounded-sm border border-amber-200 bg-amber-50 px-4 py-3">
+            <div class="flex items-start gap-2">
+              <i data-lucide="info" class="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0"></i>
+              <p class="text-xs text-amber-800">
+                <span class="font-semibold">Note:</span> AeroAPI typically supports flight searches up to 24-48 hours in advance. For dates beyond this range, results may be limited. Historical flight data is available for dates in the past.
+              </p>
+            </div>
+          </div>
+          <div id="flightSearchError" class="hidden text-sm text-red-600"></div>
+          <div id="flightSearchLoading" class="hidden text-center text-sm text-muted">
+            Searching flights...
+          </div>
+          <button
+            id="flightSearchBtn"
+            class="w-full border border-navy bg-navy px-4 py-3 text-sm font-semibold uppercase tracking-[0.3em] text-sheet transition hover:bg-transparent hover:text-navy"
+          >
+            Search
+          </button>
+          <div id="flightSearchResults" class="space-y-3 max-h-96 overflow-y-auto mt-4">
+            <!-- Search results will be inserted here -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Flight Booking Details Modal (Step 2: Enter booking details) -->
+    <div
+      id="flightBookingModal"
+      class="fixed inset-0 z-[9999] flex items-center justify-center bg-ink/95 opacity-0 transition-opacity duration-300"
+      style="pointer-events: none"
+    >
+      <div
+        class="relative mx-4 w-full max-w-2xl overflow-hidden border-2 border-border bg-sheet shadow-2xl max-h-[90vh] overflow-y-auto"
+      >
+        <div class="border-b border-border bg-sheet px-8 py-6">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display text-2xl font-semibold tracking-tight">Add Booking Details</h2>
+            <button
+              id="closeFlightBookingModal"
+              class="flex h-8 w-8 items-center justify-center border border-border transition hover:border-navy hover:bg-navy hover:text-sheet"
+            >
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+        </div>
+        <div class="px-8 py-6 space-y-6">
+          <!-- Selected Flight Summary -->
+          <div id="selectedFlightSummary" class="border border-border p-4 bg-canvas">
+            <!-- Will be populated by JS -->
+          </div>
+
+          <!-- Booking Details Form -->
+          <div class="space-y-4">
+            <div>
+              <label class="mb-2 block text-sm font-semibold text-ink">
+                Booking Number / Confirmation Code
+              </label>
+              <input
+                type="text"
+                id="bookingNumber"
+                class="w-full border border-border bg-sheet px-4 py-3 text-ink placeholder:text-muted focus:border-navy focus:outline-none"
+                placeholder="e.g., BA-7K8M2N (optional)"
+              />
+            </div>
+            <div>
+              <label class="mb-2 block text-sm font-semibold text-ink">
+                Ticket Number (Optional)
+              </label>
+              <input
+                type="text"
+                id="ticketNumber"
+                class="w-full border border-border bg-sheet px-4 py-3 text-ink placeholder:text-muted focus:border-navy focus:outline-none"
+                placeholder="e.g., 125-1234567890"
+              />
+            </div>
+            <div>
+              <label class="mb-2 block text-sm font-semibold text-ink">
+                Seat Number
+              </label>
+              <input
+                type="text"
+                id="seatNumber"
+                class="w-full border border-border bg-sheet px-4 py-3 text-ink placeholder:text-muted focus:border-navy focus:outline-none"
+                placeholder="e.g., 12A (optional)"
+              />
+            </div>
+            <div>
+              <label class="mb-2 block text-sm font-semibold text-ink">
+                Seat Class
+              </label>
+              <select
+                id="seatClass"
+                class="w-full border border-border bg-sheet px-4 py-3 text-ink focus:border-navy focus:outline-none"
+              >
+                <option value="">Select seat class</option>
+                <option value="Economy">Economy</option>
+                <option value="Premium Economy">Premium Economy</option>
+                <option value="Business">Business</option>
+                <option value="First">First</option>
+              </select>
+            </div>
+            <div>
+              <label class="mb-2 block text-sm font-semibold text-ink">
+                Gate (Optional)
+              </label>
+              <input
+                type="text"
+                id="gate"
+                class="w-full border border-border bg-sheet px-4 py-3 text-ink placeholder:text-muted focus:border-navy focus:outline-none"
+                placeholder="e.g., B12"
+              />
+            </div>
+          </div>
+
+          <div id="flightBookingError" class="hidden text-sm text-red-600"></div>
+          <div id="flightBookingLoading" class="hidden text-center text-sm text-muted">
+            Saving flight...
+          </div>
+
+          <div class="flex gap-3 pt-4">
+            <button
+              id="backToSearchBtn"
+              class="flex-1 border border-border bg-sheet px-4 py-3 text-sm font-semibold uppercase tracking-[0.3em] text-ink transition hover:bg-navy hover:text-sheet"
+            >
+              Back
+            </button>
+            <button
+              id="saveFlightBtn"
+              class="flex-1 border border-navy bg-navy px-4 py-3 text-sm font-semibold uppercase tracking-[0.3em] text-sheet transition hover:bg-transparent hover:text-navy"
+            >
+              Save Flight
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Flight Details Modal -->
     <div
