@@ -63,7 +63,6 @@ async function fetchExchangeRates() {
             GBP: 0.58
         };
     }
-}
 
 function saveToLocalStorage() {
     localStorage.setItem('budgetPlannerState', JSON.stringify(state));
@@ -718,4 +717,9 @@ async function init() {
     view.setupScrollReveal();
 }
 
-document.addEventListener('DOMContentLoaded', init);
+// --- Initialize MVC ---
+const model = new BudgetModel();
+const view = new BudgetView(model);
+const controller = new BudgetController(model, view);
+
+document.addEventListener('DOMContentLoaded', () => controller.init());
