@@ -28,6 +28,7 @@ let state = {
 let chart = null;
 let exchangeRates = {};
 
+<<<<<<< Updated upstream
 // --- Utility Functions ---
 const formatCurrency = (amount, currency = state.budget.currency) => {
     const symbols = {
@@ -57,6 +58,46 @@ async function fetchExchangeRates() {
         console.warn('Failed to fetch exchange rates, using fallback rates');
         exchangeRates = {
             SGD: 1, USD: 0.74, EUR: 0.68, GBP: 0.59, JPY: 107.5, AUD: 1.08, CNY: 5.2, MYR: 3.08
+=======
+// --- Model: Handles data, state, and business logic ---
+class BudgetModel {
+    constructor() {
+        this.state = {
+            tripDetails: {
+                days: 7,
+                destination: '',
+                travelers: 2,
+                travelStyle: 'normal'
+            },
+            budget: {
+                total: 5000,
+                currency: 'SGD',
+                dailyBudget: 0,
+            categories: {
+                    accom: { percentage: 30, amount: 0, color: '#4299e1', label: 'Accommodation', locked: false },
+                    food: { percentage: 25, amount: 0, color: '#f6ad55', label: 'Food', locked: false },
+                    shop: { percentage: 15, amount: 0, color: '#9f7aea', label: 'Shopping', locked: false },
+                    attr: { percentage: 15, amount: 0, color: '#fc8181', label: 'Attractions', locked: false },
+                    trans: { percentage: 10, amount: 0, color: '#48bb78', label: 'Transport', locked: false },
+                    buffer: { percentage: 15, amount: 0, color: '#cbd5e0', label: 'Emergency Buffer', locked: false },
+                    others: { percentage: 0, amount: 0, color: '#a0aec0', label: 'Others', locked: false }
+                }
+            },
+            expenses: [],
+            activities: [],
+            selectedActivities: [],
+            alerts: [],
+            customCategories: [],
+            tripSummary: {
+                totalBudget: 0,
+                totalSpent: 0,
+                remaining: 0,
+                dailyAverage: 0,
+                duration: 0,
+                travelers: 0,
+                currency: 'SGD'
+            }
+>>>>>>> Stashed changes
         };
     }
 }
@@ -449,12 +490,52 @@ function normalizePercentages(changedKey) {
         }
     }
 
+<<<<<<< Updated upstream
     keys.forEach(k => { state.budget.categories[k].percentage = Math.round(state.budget.categories[k].percentage * 100) / 100; });
     let finalTotal = keys.reduce((s, k) => s + state.budget.categories[k].percentage, 0);
     const diff = Math.round((100 - finalTotal) * 100) / 100;
     if (Math.abs(diff) >= 0.01) {
         const targetKey = keys.find(k => k !== changedKey) || changedKey;
         state.budget.categories[targetKey].percentage = Math.min(maxPercent, Math.max((minPercents[targetKey] || 0), state.budget.categories[targetKey].percentage + diff));
+=======
+    updateDisplays() {
+        const { budget, tripDetails } = this.model.state;
+
+        document.getElementById('dailyBudget').textContent = this.model.formatCurrency(this.model.calculateDailyBudget());
+
+        Object.keys(budget.categories).forEach(key => {
+            const cat = budget.categories[key];
+            document.getElementById(key + 'Value').textContent = cat.percentage + '%';
+            document.getElementById(key + 'Amount').textContent = this.model.formatCurrency(cat.amount);
+            const input = document.getElementById(key + 'Input');
+            if (input) {
+                input.value = cat.percentage;
+                input.disabled = cat.locked;
+            }
+        });
+
+        const totalSpent = this.model.state.expenses.reduce((sum, exp) => sum + exp.amount, 0);
+        const today = new Date().toDateString();
+        const spentToday = this.model.state.expenses
+            .filter(exp => new Date(exp.date).toDateString() === today)
+            .reduce((sum, exp) => sum + exp.amount, 0);
+
+        document.getElementById('spentToday').textContent = this.model.formatCurrency(spentToday);
+        document.getElementById('totalSpent').textContent = this.model.formatCurrency(totalSpent);
+        document.getElementById('remainingBudget').textContent = this.model.formatCurrency(budget.total - totalSpent) + ' remaining';
+
+        document.getElementById('summaryTotal').textContent = this.model.formatCurrency(budget.total);
+        document.getElementById('summaryAllocated').textContent = this.model.formatCurrency(
+            Object.keys(budget.categories)
+                .filter(key => key !== 'buffer')
+                .reduce((sum, key) => sum + budget.categories[key].amount, 0)
+        );
+        document.getElementById('summaryBuffer').textContent = this.model.formatCurrency(budget.categories.buffer.amount);
+
+        this.updateChart();
+        this.model.checkThresholds();
+        this.updateAlertsDisplay();
+>>>>>>> Stashed changes
     }
 
     keys.forEach(k => {
@@ -603,7 +684,157 @@ function setupScrollReveal() {
         });
     }, { threshold: 0.1 });
 
+<<<<<<< Updated upstream
     document.querySelectorAll('.scroll-reveal').forEach(el => observer.observe(el));
+=======
+        // Category sliders and buttons
+        Object.keys(this.model.state.budget.categories).forEach(key => {
+            const input = document.getElementById(key + 'Input');
+            const lockBtn = document.getElementById(key + 'LockBtn');
+            const editBtn = document.getElementById(key + 'EditBtn');
+
+            if (input) {
+                input.addEventListener('input', (e) => {
+                    if (this.model.state.budget.categories[key].locked) return;
+                    const newVal = parseFloat(e.target.value) || 0;
+                    const minP = key === 'buffer' ? 10 : 0;
+                    const clamped = Math.max(minP, Math.min(100, newVal));
+                    this.model.state.budget.categories[key].percentage = clamped;
+                    this.model.normalizePercentages(key);
+                    this.view.updateDisplays();
+                    this.model.saveToLocalStorage();
+                    this.model.saveBudget();
+                });
+            }
+
+            if (lockBtn) {
+                lockBtn.addEventListener('click', () => {
+                    this.model.state.budget.categories[key].locked = !this.model.state.budget.categories[key].locked;
+                    lockBtn.textContent = this.model.state.budget.categories[key].locked ? 'Unlock' : 'Lock';
+                    lockBtn.classList.toggle('bg-navy', !this.model.state.budget.categories[key].locked);
+                    lockBtn.classList.toggle('bg-red-500', this.model.state.budget.categories[key].locked);
+                    input.disabled = this.model.state.budget.categories[key].locked;
+                    this.model.saveToLocalStorage();
+                });
+            }
+
+            if (editBtn) {
+                editBtn.addEventListener('click', () => {
+                    const newPercentage = prompt(`Enter new percentage for ${this.model.state.budget.categories[key].label}:`, this.model.state.budget.categories[key].percentage);
+                    if (newPercentage !== null && !isNaN(parseFloat(newPercentage))) {
+                        const val = parseFloat(newPercentage);
+                        const minP = key === 'buffer' ? 10 : 0;
+                        const clamped = Math.max(minP, Math.min(100, val));
+                        this.model.state.budget.categories[key].percentage = clamped;
+                        this.model.normalizePercentages(key);
+                        this.view.updateDisplays();
+                        this.model.saveToLocalStorage();
+                        this.model.saveBudget();
+                    }
+                });
+            }
+        });
+
+        // Expense tracking
+        document.getElementById('addExpenseBtn').addEventListener('click', () => {
+            const description = document.getElementById('expenseDescription').value.trim();
+            const amount = parseFloat(document.getElementById('expenseAmount').value);
+            let category = document.getElementById('expenseCategory').value;
+            const currency = document.getElementById('expenseCurrency').value || this.model.state.budget.currency;
+            const notes = document.getElementById('expenseNotes').value.trim();
+            const tags = document.getElementById('expenseTags').value.trim();
+
+            if (!description || isNaN(amount) || amount <= 0) return;
+
+            if (category === '') {
+                category = this.model.autoCategorizeExpense(description);
+            }
+
+            const convertedAmount = currency !== this.model.state.budget.currency ?
+                this.model.convertCurrency(amount, currency, this.model.state.budget.currency) : amount;
+
+            const expense = {
+                id: Date.now(),
+                description,
+                amount: convertedAmount,
+                originalAmount: amount,
+                currency,
+                category,
+                notes: notes || undefined,
+                tags: tags || undefined,
+                date: new Date().toISOString()
+            };
+
+            this.model.state.expenses.push(expense);
+
+            document.getElementById('expenseDescription').value = '';
+            document.getElementById('expenseAmount').value = '';
+            document.getElementById('expenseCategory').value = '';
+            document.getElementById('expenseCurrency').value = this.model.state.budget.currency;
+            document.getElementById('expenseNotes').value = '';
+            document.getElementById('expenseTags').value = '';
+
+            this.view.updateExpensesDisplay();
+            this.view.updateTripSummary();
+            this.view.updateDisplays();
+            this.model.saveToLocalStorage();
+            this.model.saveExpenses();
+        });
+
+        // Activity filters
+        document.querySelectorAll('.activity-filter').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.activity-filter').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                this.view.updateActivitiesDisplay(e.target.dataset.filter);
+            });
+        });
+
+        // Add custom category
+        document.getElementById('addCustomCategoryBtn').addEventListener('click', () => {
+            const customCategoryName = document.getElementById('customCategoryName').value.trim();
+            if (!customCategoryName) return;
+
+            if (!this.model.state.customCategories.includes(customCategoryName)) {
+                this.model.state.customCategories.push(customCategoryName);
+                this.view.updateCategoryOptions();
+                document.getElementById('customCategoryName').value = '';
+                this.model.saveToLocalStorage();
+                this.model.saveCustomCategories();
+            }
+        });
+
+        // Optimize activities
+        document.getElementById('optimizeActivitiesBtn').addEventListener('click', () => {
+            const budget = this.model.state.budget.categories.attr.amount;
+            const selectedIds = this.model.knapsackActivitySelection(this.model.state.activities, Math.floor(budget));
+            this.model.state.selectedActivities = selectedIds;
+            this.view.updateActivitiesDisplay(document.querySelector('.activity-filter.active').dataset.filter);
+        });
+    }
+
+    toggleActivity(activityId) {
+        const index = this.model.state.selectedActivities.indexOf(activityId);
+        if (index > -1) {
+            this.model.state.selectedActivities.splice(index, 1);
+        } else {
+            this.model.state.selectedActivities.push(activityId);
+        }
+        this.view.updateActivitiesDisplay(document.querySelector('.activity-filter.active').dataset.filter);
+    }
+
+    setupScrollReveal() {
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('revealed');
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.scroll-reveal').forEach(el => observer.observe(el));
+    }
+>>>>>>> Stashed changes
 }
 
 // --- Initialization ---
