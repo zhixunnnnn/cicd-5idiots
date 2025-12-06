@@ -124,7 +124,8 @@
                         <div class="bg-canvas border border-border rounded-lg p-4" data-category="accom">
                             <div class="flex justify-between items-center mb-3">
                                 <span class="font-semibold text-navy">🏨 Accommodation</span>
-                                <span class="text-navy font-bold" id="accomValue">30%</span>
+                                <input type="number" id="accomInput" class="w-16 px-2 py-1 text-center border border-border rounded text-navy font-bold" value="30" min="0" max="100" step="1">
+                                <span class="text-navy font-bold">%</span>
                                 <button class="px-2 py-1 text-xs bg-navy text-sheet rounded hover:bg-navy/90 transition-colors" id="accomEditBtn">Edit</button>
                                 <button class="px-2 py-1 text-xs bg-border text-ink rounded hover:bg-border/80 transition-colors" id="accomLockBtn">Lock</button>
                             </div>
@@ -135,7 +136,8 @@
                         <div class="bg-canvas border border-border rounded-lg p-4" data-category="food">
                             <div class="flex justify-between items-center mb-3">
                                 <span class="font-semibold text-navy">🍽️ Food</span>
-                                <span class="text-navy font-bold" id="foodValue">25%</span>
+                                <input type="number" id="foodInput" class="w-16 px-2 py-1 text-center border border-border rounded text-navy font-bold" value="25" min="0" max="100" step="1">
+                                <span class="text-navy font-bold">%</span>
                                 <button class="px-2 py-1 text-xs bg-navy text-sheet rounded hover:bg-navy/90 transition-colors" id="foodEditBtn">Edit</button>
                                 <button class="px-2 py-1 text-xs bg-border text-ink rounded hover:bg-border/80 transition-colors" id="foodLockBtn">Lock</button>
                             </div>
@@ -146,7 +148,8 @@
                         <div class="bg-canvas border border-border rounded-lg p-4" data-category="shop">
                             <div class="flex justify-between items-center mb-3">
                                 <span class="font-semibold text-navy">🛍️ Shopping</span>
-                                <span class="text-navy font-bold" id="shopValue">15%</span>
+                                <input type="number" id="shopInput" class="w-16 px-2 py-1 text-center border border-border rounded text-navy font-bold" value="15" min="0" max="100" step="1">
+                                <span class="text-navy font-bold">%</span>
                                 <button class="px-2 py-1 text-xs bg-navy text-sheet rounded hover:bg-navy/90 transition-colors" id="shopEditBtn">Edit</button>
                                 <button class="px-2 py-1 text-xs bg-border text-ink rounded hover:bg-border/80 transition-colors" id="shopLockBtn">Lock</button>
                             </div>
@@ -157,7 +160,8 @@
                         <div class="bg-canvas border border-border rounded-lg p-4" data-category="attr">
                             <div class="flex justify-between items-center mb-3">
                                 <span class="font-semibold text-navy">🎡 Attractions</span>
-                                <span class="text-navy font-bold" id="attrValue">15%</span>
+                                <input type="number" id="attrInput" class="w-16 px-2 py-1 text-center border border-border rounded text-navy font-bold" value="15" min="0" max="100" step="1">
+                                <span class="text-navy font-bold">%</span>
                                 <button class="px-2 py-1 text-xs bg-navy text-sheet rounded hover:bg-navy/90 transition-colors" id="attrEditBtn">Edit</button>
                                 <button class="px-2 py-1 text-xs bg-border text-ink rounded hover:bg-border/80 transition-colors" id="attrLockBtn">Lock</button>
                             </div>
@@ -168,7 +172,8 @@
                         <div class="bg-canvas border border-border rounded-lg p-4" data-category="trans">
                             <div class="flex justify-between items-center mb-3">
                                 <span class="font-semibold text-navy">🚕 Transport</span>
-                                <span class="text-navy font-bold" id="transValue">10%</span>
+                                <input type="number" id="transInput" class="w-16 px-2 py-1 text-center border border-border rounded text-navy font-bold" value="10" min="0" max="100" step="1">
+                                <span class="text-navy font-bold">%</span>
                                 <button class="px-2 py-1 text-xs bg-navy text-sheet rounded hover:bg-navy/90 transition-colors" id="transEditBtn">Edit</button>
                                 <button class="px-2 py-1 text-xs bg-border text-ink rounded hover:bg-border/80 transition-colors" id="transLockBtn">Lock</button>
                             </div>
@@ -179,7 +184,8 @@
                         <div class="bg-canvas border border-border rounded-lg p-4" data-category="buffer">
                             <div class="flex justify-between items-center mb-3">
                                 <span class="font-semibold text-navy">💰 Emergency Buffer</span>
-                                <span class="text-navy font-bold" id="bufferValue">15%</span>
+                                <input type="number" id="bufferInput" class="w-16 px-2 py-1 text-center border border-border rounded text-navy font-bold" value="15" min="0" max="100" step="1">
+                                <span class="text-navy font-bold">%</span>
                                 <button class="px-2 py-1 text-xs bg-navy text-sheet rounded hover:bg-navy/90 transition-colors" id="bufferEditBtn">Edit</button>
                                 <button class="px-2 py-1 text-xs bg-border text-ink rounded hover:bg-border/80 transition-colors" id="bufferLockBtn">Lock</button>
                             </div>
@@ -191,7 +197,8 @@
                         <div class="bg-canvas border border-border rounded-lg p-4" data-category="others">
                             <div class="flex justify-between items-center mb-3">
                                 <span class="font-semibold text-navy">📦 Others</span>
-                                <span class="text-navy font-bold" id="othersValue">0%</span>
+                                <input type="number" id="othersInput" class="w-16 px-2 py-1 text-center border border-border rounded text-navy font-bold" value="0" min="0" max="100" step="1">
+                                <span class="text-navy font-bold">%</span>
                                 <button class="px-2 py-1 text-xs bg-navy text-sheet rounded hover:bg-navy/90 transition-colors" id="othersEditBtn">Edit</button>
                                 <button class="px-2 py-1 text-xs bg-border text-ink rounded hover:bg-border/80 transition-colors" id="othersLockBtn">Lock</button>
                             </div>
