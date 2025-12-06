@@ -433,3 +433,329 @@ module.exports.resetUserPassword = withErrorHandling(
   { operation: "reset user password", entity: "admin" }
 );
 
+/**
+ * Gets quick statistics for admin dashboard cards
+ * @returns {Promise<Object>} Object with various statistics
+ */
+module.exports.getUserStats = withErrorHandling(
+  async function getUserStats() {
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+    // Get total counts in parallel
+    const [totalUsers, activeUsers, totalTrips, quizCompletions, totalPersonas] = await Promise.all([
+      prisma.user.count(),
+      prisma.user.count({
+        where: {
+          lastActiveAt: {
+            gte: thirtyDaysAgo,
+          },
+        },
+      }),
+      prisma.trip.count(),
+      prisma.personalityProfile.count({
+        where: {
+          lastQuizCompletedAt: {
+            not: null,
+          },
+        },
+      }),
+      prisma.persona.count(),
+    ]);
+
+    // Get user role distribution
+    const roleDistribution = await prisma.user.groupBy({
+      by: ["userRole"],
+      _count: {
+        userRole: true,
+      },
+    });
+
+    const roleCounts = {};
+    roleDistribution.forEach((item) => {
+      roleCounts[item.userRole] = item._count.userRole;
+    });
+
+    return {
+      totalUsers,
+      activeUsers,
+      totalTrips,
+      quizCompletions,
+      totalPersonas,
+      roleDistribution: roleCounts,
+    };
+  },
+  { operation: "get user stats", entity: "admin" }
+);
+
+/**
+ * Normalizes date range and returns start/end dates
+ * @param {string} dateRange - Date range string (7d, 30d, 90d, 365d, all)
+ * @returns {Object} Object with startDate and endDate (or null for all time)
+ */
+function normalizeDateRange(dateRange = "30d") {
+  const endDate = new Date();
+  endDate.setHours(23, 59, 59, 999);
+
+  let startDate = new Date();
+
+  switch (dateRange) {
+    case "7d":
+      startDate.setDate(startDate.getDate() - 7);
+      break;
+    case "30d":
+      startDate.setDate(startDate.getDate() - 30);
+      break;
+    case "90d":
+      startDate.setDate(startDate.getDate() - 90);
+      break;
+    case "365d":
+      startDate.setDate(startDate.getDate() - 365);
+      break;
+    case "all":
+    default:
+      startDate = null; // All time
+      break;
+  }
+
+  if (startDate) {
+    startDate.setHours(0, 0, 0, 0);
+  }
+
+  return { startDate, endDate };
+}
+
+/**
+ * Groups date records by day for time series charts
+ * @param {Array} records - Array of records with createdAt field
+ * @param {Date} startDate - Start date
+ * @param {Date} endDate - End date
+ * @returns {Array} Array of objects with date and count
+ */
+function groupByDay(records, startDate, endDate) {
+  const dateMap = new Map();
+  const currentDate = new Date(startDate);
+
+  // Initialize all dates in range with 0
+  while (currentDate <= endDate) {
+    const dateKey = currentDate.toISOString().split("T")[0];
+    dateMap.set(dateKey, 0);
+    currentDate.setDate(currentDate.getDate() + 1);
+  }
+
+  // Count records per day
+  records.forEach((record) => {
+    const dateKey = new Date(record.createdAt).toISOString().split("T")[0];
+    const currentCount = dateMap.get(dateKey) || 0;
+    dateMap.set(dateKey, currentCount + 1);
+  });
+
+  // Convert to array format for charts
+  return Array.from(dateMap.entries()).map(([date, count]) => ({
+    date,
+    count,
+  }));
+}
+
+/**
+ * Gets comprehensive analytics data for charts and graphs (admin only)
+ * @param {string} [dateRange="30d"] - Date range filter (7d, 30d, 90d, 365d, all)
+ * @returns {Promise<Object>} Object with analytics data for various charts
+ */
+module.exports.getAnalyticsData = withErrorHandling(
+  async function getAnalyticsData(dateRange = "30d") {
+    const { startDate, endDate } = normalizeDateRange(dateRange);
+
+    // Build date filter
+    const dateFilter = startDate
+      ? {
+          createdAt: {
+            gte: startDate,
+            lte: endDate,
+          },
+        }
+      : {
+          createdAt: {
+            lte: endDate,
+          },
+        };
+
+    // Get all data in parallel
+    const [users, trips, quizProfiles, personas, userRoles] = await Promise.all([
+      // Get users for growth chart
+      prisma.user.findMany({
+        where: dateFilter,
+        select: {
+          createdAt: true,
+        },
+        orderBy: {
+          createdAt: "asc",
+        },
+      }),
+
+      // Get trips for trip creation chart
+      prisma.trip.findMany({
+        where: dateFilter,
+        select: {
+          createdAt: true,
+        },
+        orderBy: {
+          createdAt: "asc",
+        },
+      }),
+
+      // Get personality profiles for persona distribution
+      prisma.personalityProfile.findMany({
+        where: {
+          personaId: {
+            not: null,
+          },
+        },
+        select: {
+          personaId: true,
+          lastQuizCompletedAt: true,
+        },
+        include: {
+          persona: {
+            select: {
+              id: true,
+              name: true,
+              archetype: true,
+            },
+          },
+        },
+      }),
+
+      // Get all personas
+      prisma.persona.findMany({
+        select: {
+          id: true,
+          name: true,
+          archetype: true,
+        },
+      }),
+
+      // Get user role distribution
+      prisma.user.groupBy({
+        by: ["userRole"],
+        _count: {
+          userRole: true,
+        },
+      }),
+    ]);
+
+    // Calculate user growth over time
+    let userGrowthData = [];
+    if (startDate && users.length > 0) {
+      userGrowthData = groupByDay(users, startDate, endDate);
+    } else if (users.length > 0) {
+      // For "all" time, group by month instead
+      const monthMap = new Map();
+      users.forEach((user) => {
+        const date = new Date(user.createdAt);
+        const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+        monthMap.set(monthKey, (monthMap.get(monthKey) || 0) + 1);
+      });
+      userGrowthData = Array.from(monthMap.entries())
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([date, count]) => ({ date, count }));
+    }
+
+    // Calculate trip creation over time
+    let tripCreationData = [];
+    if (startDate && trips.length > 0) {
+      tripCreationData = groupByDay(trips, startDate, endDate);
+    } else if (trips.length > 0) {
+      // For "all" time, group by month
+      const monthMap = new Map();
+      trips.forEach((trip) => {
+        const date = new Date(trip.createdAt);
+        const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+        monthMap.set(monthKey, (monthMap.get(monthKey) || 0) + 1);
+      });
+      tripCreationData = Array.from(monthMap.entries())
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([date, count]) => ({ date, count }));
+    }
+
+    // Calculate persona distribution
+    const personaDistribution = {};
+    personas.forEach((persona) => {
+      personaDistribution[persona.id] = {
+        id: persona.id,
+        name: persona.name,
+        archetype: persona.archetype,
+        count: 0,
+      };
+    });
+
+    quizProfiles.forEach((profile) => {
+      if (profile.personaId && personaDistribution[profile.personaId]) {
+        personaDistribution[profile.personaId].count += 1;
+      }
+    });
+
+    const personaDistributionArray = Object.values(personaDistribution).filter((p) => p.count > 0);
+
+    // Calculate role distribution
+    const roleDistribution = {};
+    userRoles.forEach((role) => {
+      roleDistribution[role.userRole] = role._count.userRole;
+    });
+
+    // Calculate active users over time (users with lastActiveAt in date range)
+    let activeUsersData = [];
+    if (startDate) {
+      const activeUsers = await prisma.user.findMany({
+        where: {
+          lastActiveAt: {
+            gte: startDate,
+            lte: endDate,
+          },
+        },
+        select: {
+          lastActiveAt: true,
+        },
+      });
+
+      if (activeUsers.length > 0) {
+        activeUsersData = groupByDay(activeUsers, startDate, endDate);
+      }
+    }
+
+    // Get quiz completion rate
+    const totalUsers = await prisma.user.count();
+    const quizCompletionRate = totalUsers > 0 ? (quizProfiles.length / totalUsers) * 100 : 0;
+
+    return {
+      dateRange,
+      userGrowth: {
+        labels: userGrowthData.map((d) => d.date),
+        data: userGrowthData.map((d) => d.count),
+      },
+      tripCreation: {
+        labels: tripCreationData.map((d) => d.date),
+        data: tripCreationData.map((d) => d.count),
+      },
+      activeUsers: {
+        labels: activeUsersData.map((d) => d.date),
+        data: activeUsersData.map((d) => d.count),
+      },
+      personaDistribution: personaDistributionArray.map((p) => ({
+        name: p.name,
+        archetype: p.archetype,
+        count: p.count,
+      })),
+      roleDistribution,
+      quizCompletionRate: Math.round(quizCompletionRate * 100) / 100,
+      summary: {
+        totalUsers: await prisma.user.count(),
+        totalTrips: await prisma.trip.count(),
+        totalQuizCompletions: quizProfiles.length,
+        totalPersonas: personas.length,
+      },
+    };
+  },
+  { operation: "get analytics data", entity: "admin" }
+);
+
