@@ -277,9 +277,74 @@ async function handleRootRedirect(req, res, next) {
   }
 }
 
+/**
+ * Middleware to verify JWT token and ensure user has admin role
+ * Used for API routes that require admin access
+ * Supports both Authorization header and cookie-based authentication
+ * Returns 401 if not authenticated, 403 if not admin
+ *
+ * Follows Single Responsibility Principle (SRP):
+ * - Only responsible for verifying authentication and admin role
+ */
+async function requireAdmin(req, res, next) {
+  try {
+    // Extract token from Authorization header or cookies
+    let token = null;
+
+    // Check Authorization header first (for API clients)
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      token = authHeader.substring(7); // Remove "Bearer " prefix
+    }
+
+    // Fallback to cookies (for OAuth users with HTTP-only cookies)
+    if (!token && req.cookies && req.cookies.token) {
+      token = req.cookies.token;
+    }
+
+    if (!token) {
+      throw createError(401, "No token provided");
+    }
+
+    // Verify token
+    const jose = await getJose();
+    const secret = new TextEncoder().encode(
+      process.env.JWT_SECRET || "your-secret-key-change-in-production"
+    );
+
+    const { payload } = await jose.jwtVerify(token, secret);
+
+    // Check if user has admin role
+    if (payload.userRole !== "admin") {
+      throw createError(403, "Access denied. Admin privileges required.");
+    }
+
+    // Attach user info to request object
+    req.user = {
+      userId: payload.userId,
+      email: payload.email,
+      userRole: payload.userRole,
+    };
+
+    next();
+  } catch (error) {
+    if (error.code === "ERR_JWT_EXPIRED") {
+      return next(createError(401, "Token has expired"));
+    }
+    if (error.code === "ERR_JWT_INVALID") {
+      return next(createError(401, "Invalid token"));
+    }
+    if (error.statusCode === 401 || error.statusCode === 403) {
+      return next(error);
+    }
+    next(createError(401, "Authentication failed"));
+  }
+}
+
 module.exports = {
   verifyToken,
   requireAuth,
   redirectIfAuth,
   handleRootRedirect,
+  requireAdmin,
 };
