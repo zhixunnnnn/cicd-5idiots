@@ -154,63 +154,108 @@
                     </div>
                 </section>
 
-                <!-- Category Sliders -->
+                <!-- Category Inputs -->
                 <section class="bg-sheet border border-border rounded-lg p-8 scroll-reveal">
                     <h2 class="text-2xl font-display font-medium tracking-tight mb-6">Category Breakdown</h2>
                     <div class="space-y-6">
                         <div class="bg-canvas border border-border rounded-lg p-4">
                             <div class="flex justify-between items-center mb-3">
                                 <span class="font-semibold text-navy">🏨 Accommodation</span>
-                                <span class="text-navy font-bold" id="accomValue">30%</span>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-navy font-bold" id="accomValue">30%</span>
+                                    <button id="accomLockBtn" class="px-3 py-1 bg-gray-200 text-gray-700 rounded text-sm">Lock</button>
+                                </div>
                             </div>
-                            <input type="range" min="0" max="100" value="30" class="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer slider" id="accomSlider">
-                            <div class="text-sm text-muted mt-2" id="accomAmount">S$ 0</div>
+                            <input type="range" min="0" max="100" value="30" step="0.1" class="w-full" id="accomInput">
+                            <div class="flex justify-between items-center mt-2">
+                                <div class="text-sm text-muted" id="accomAmount">S$ 0</div>
+                                <button id="accomEditBtn" class="px-3 py-1 bg-navy text-sheet rounded text-sm hover:bg-navy/90">Edit</button>
+                            </div>
                         </div>
 
                         <div class="bg-canvas border border-border rounded-lg p-4">
                             <div class="flex justify-between items-center mb-3">
                                 <span class="font-semibold text-navy">🍽️ Food</span>
-                                <span class="text-navy font-bold" id="foodValue">25%</span>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-navy font-bold" id="foodValue">25%</span>
+                                    <button id="foodLockBtn" class="px-3 py-1 bg-gray-200 text-gray-700 rounded text-sm">Lock</button>
+                                </div>
                             </div>
-                            <input type="range" min="0" max="100" value="25" class="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer slider" id="foodSlider">
-                            <div class="text-sm text-muted mt-2" id="foodAmount">S$ 0</div>
+                            <input type="range" min="0" max="100" value="25" step="0.1" class="w-full" id="foodInput">
+                            <div class="flex justify-between items-center mt-2">
+                                <div class="text-sm text-muted" id="foodAmount">S$ 0</div>
+                                <button id="foodEditBtn" class="px-3 py-1 bg-navy text-sheet rounded text-sm hover:bg-navy/90">Edit</button>
+                            </div>
                         </div>
 
                         <div class="bg-canvas border border-border rounded-lg p-4">
                             <div class="flex justify-between items-center mb-3">
                                 <span class="font-semibold text-navy">🛍️ Shopping</span>
-                                <span class="text-navy font-bold" id="shopValue">15%</span>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-navy font-bold" id="shopValue">15%</span>
+                                    <button id="shopLockBtn" class="px-3 py-1 bg-gray-200 text-gray-700 rounded text-sm">Lock</button>
+                                </div>
                             </div>
-                            <input type="range" min="0" max="100" value="15" class="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer slider" id="shopSlider">
-                            <div class="text-sm text-muted mt-2" id="shopAmount">S$ 0</div>
+                            <input type="range" min="0" max="100" value="15" step="0.1" class="w-full" id="shopInput">
+                            <div class="flex justify-between items-center mt-2">
+                                <div class="text-sm text-muted" id="shopAmount">S$ 0</div>
+                                <button id="shopEditBtn" class="px-3 py-1 bg-navy text-sheet rounded text-sm hover:bg-navy/90">Edit</button>
+                            </div>
                         </div>
 
                         <div class="bg-canvas border border-border rounded-lg p-4">
                             <div class="flex justify-between items-center mb-3">
                                 <span class="font-semibold text-navy">🎡 Attractions</span>
-                                <span class="text-navy font-bold" id="attrValue">15%</span>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-navy font-bold" id="attrValue">15%</span>
+                                    <button id="attrLockBtn" class="px-3 py-1 bg-gray-200 text-gray-700 rounded text-sm">Lock</button>
+                                </div>
                             </div>
-                            <input type="range" min="0" max="100" value="15" class="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer slider" id="attrSlider">
-                            <div class="text-sm text-muted mt-2" id="attrAmount">S$ 0</div>
+                            <input type="range" min="0" max="100" value="15" step="0.1" class="w-full" id="attrInput">
+                            <div class="flex justify-between items-center mt-2">
+                                <div class="text-sm text-muted" id="attrAmount">S$ 0</div>
+                                <button id="attrEditBtn" class="px-3 py-1 bg-navy text-sheet rounded text-sm hover:bg-navy/90">Edit</button>
+                            </div>
                         </div>
 
                         <div class="bg-canvas border border-border rounded-lg p-4">
                             <div class="flex justify-between items-center mb-3">
                                 <span class="font-semibold text-navy">🚕 Transport</span>
-                                <span class="text-navy font-bold" id="transValue">10%</span>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-navy font-bold" id="transValue">10%</span>
+                                    <button id="transLockBtn" class="px-3 py-1 bg-gray-200 text-gray-700 rounded text-sm">Lock</button>
+                                </div>
                             </div>
-                            <input type="range" min="0" max="100" value="10" class="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer slider" id="transSlider">
-                            <div class="text-sm text-muted mt-2" id="transAmount">S$ 0</div>
+                            <input type="range" min="0" max="100" value="10" step="0.1" class="w-full" id="transInput">
+                            <div class="flex justify-between items-center mt-2">
+                                <div class="text-sm text-muted" id="transAmount">S$ 0</div>
+                                <button id="transEditBtn" class="px-3 py-1 bg-navy text-sheet rounded text-sm hover:bg-navy/90">Edit</button>
+                            </div>
                         </div>
 
                         <div class="bg-canvas border border-border rounded-lg p-4">
                             <div class="flex justify-between items-center mb-3">
                                 <span class="font-semibold text-navy">💰 Emergency Buffer</span>
-                                <span class="text-navy font-bold" id="bufferValue">15%</span>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-navy font-bold" id="bufferValue">15%</span>
+                                    <button id="bufferLockBtn" class="px-3 py-1 bg-gray-200 text-gray-700 rounded text-sm">Lock</button>
+                                </div>
                             </div>
-                            <input type="range" min="10" max="100" value="15" class="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer slider" id="bufferSlider">
+                            <input type="range" min="10" max="100" value="15" step="0.1" class="w-full" id="bufferInput">
                             <div class="text-sm text-muted mt-2">Recommended: 15% (minimum 10%)</div>
-                            <div class="text-sm text-muted mt-1" id="bufferAmount">S$ 0</div>
+                            <div class="flex justify-between items-center mt-1">
+                                <div class="text-sm text-muted" id="bufferAmount">S$ 0</div>
+                                <button id="bufferEditBtn" class="px-3 py-1 bg-navy text-sheet rounded text-sm hover:bg-navy/90">Edit</button>
+                            </div>
+                        </div>
+
+                        <div class="bg-canvas border border-border rounded-lg p-4">
+                            <div class="flex justify-between items-center mb-3">
+                                <span class="font-semibold text-navy">📦 Others</span>
+                                <span class="text-navy font-bold" id="othersValue">0%</span>
+                            </div>
+                            <div class="text-sm text-muted mt-2" id="othersAmount">S$ 0</div>
+                            <p class="text-xs text-muted mt-1">Automatically adjusts to balance budget</p>
                         </div>
                     </div>
                 </section>
