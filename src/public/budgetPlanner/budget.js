@@ -344,8 +344,12 @@ class BudgetView {
         // Update category displays
         Object.keys(budget.categories).forEach(key => {
             const cat = budget.categories[key];
-            document.getElementById(key + 'Value').textContent = cat.percentage + '%';
-            document.getElementById(key + 'Amount').textContent = this.model.formatCurrency(cat.amount);
+            const valueEl = document.getElementById(key + 'ValueDisplay') || document.getElementById(key + 'Value');
+            if (valueEl) valueEl.textContent = Math.round(cat.percentage) + '%';
+            const amountEl = document.getElementById(key + 'Amount');
+            if (amountEl) amountEl.textContent = this.model.formatCurrency(cat.amount);
+
+            // Update input values
             const input = document.getElementById(key + 'Input');
             if (input) {
                 input.value = cat.percentage;
@@ -591,7 +595,17 @@ class BudgetController {
                     if (this.model.state.budget.categories[key].locked) return;
                     const newVal = parseFloat(e.target.value) || 0;
                     const minP = key === 'buffer' ? 10 : 0;
-                    const clamped = Math.max(minP, Math.min(100, newVal));
+                    const maxP = key === 'buffer' ? 100 : Infinity; // Allow others to go over 100
+                    let clamped = Math.max(minP, Math.min(maxP, newVal));
+
+                    // Prevent "Others" from going negative by capping the input
+                    const keys = Object.keys(this.model.state.budget.categories);
+                    const otherKeys = keys.filter(k => k !== 'others');
+                    const sumOthersIfSet = otherKeys.reduce((s, k) => s + (k === key ? clamped : this.model.state.budget.categories[k].percentage), 0);
+                    if (sumOthersIfSet > 100) {
+                        clamped = Math.max(minP, clamped - (sumOthersIfSet - 100));
+                    }
+
                     this.model.state.budget.categories[key].percentage = clamped;
                     this.model.normalizePercentages(key);
                     this.view.updateDisplays();
@@ -603,8 +617,10 @@ class BudgetController {
                 lockBtn.addEventListener('click', () => {
                     this.model.state.budget.categories[key].locked = !this.model.state.budget.categories[key].locked;
                     lockBtn.textContent = this.model.state.budget.categories[key].locked ? 'Unlock' : 'Lock';
-                    lockBtn.classList.toggle('bg-navy', !this.model.state.budget.categories[key].locked);
-                    lockBtn.classList.toggle('bg-red-500', this.model.state.budget.categories[key].locked);
+                    lockBtn.classList.toggle('bg-red-200', this.model.state.budget.categories[key].locked);
+                    lockBtn.classList.toggle('text-red-700', this.model.state.budget.categories[key].locked);
+                    lockBtn.classList.toggle('bg-gray-200', !this.model.state.budget.categories[key].locked);
+                    lockBtn.classList.toggle('text-gray-700', !cat.locked);
                     if (input) input.disabled = this.model.state.budget.categories[key].locked;
                     this.model.saveToLocalStorage();
                 });
