@@ -247,10 +247,10 @@
                         <div class="bg-canvas border border-border rounded-lg p-4" data-category="others">
                             <div class="flex justify-between items-center mb-3">
                                 <span class="font-semibold text-navy">📦 Others</span>
-                                <input type="number" id="othersInput" class="w-16 px-2 py-1 text-center border border-border rounded text-navy font-bold" value="0" min="0" max="100" step="1">
-                                <span class="text-navy font-bold">%</span>
-                                <button class="px-2 py-1 text-xs bg-navy text-sheet rounded hover:bg-navy/90 transition-colors" id="othersEditBtn">Edit</button>
-                                <button class="px-2 py-1 text-xs bg-border text-ink rounded hover:bg-border/80 transition-colors" id="othersLockBtn">Lock</button>
+                                <div class="flex items-center gap-2">
+                                    <input type="range" id="othersInput" class="w-20" value="0" min="0" max="100" step="1">
+                                    <span id="othersValueDisplay" class="text-navy font-bold w-8 text-center">0%</span>
+                                </div>
                             </div>
                             <div class="text-sm text-muted mt-2" id="othersAmount">S$ 0</div>
                         </div>
