@@ -63,6 +63,7 @@ async function fetchExchangeRates() {
             GBP: 0.58
         };
     }
+}
 
 function saveToLocalStorage() {
     localStorage.setItem('budgetPlannerState', JSON.stringify(state));
@@ -218,64 +219,55 @@ class BudgetModel {
 
     normalizePercentages(changedKey) {
         const keys = Object.keys(this.state.budget.categories);
-        let total = keys.reduce((s, k) => s + this.state.budget.categories[k].percentage, 0);
-
+        const nonOthersKeys = keys.filter(k => k !== 'others');
         const minPercents = { accom: 0, food: 0, shop: 0, attr: 0, trans: 0, buffer: 10 };
         const maxPercent = 100;
 
-        if (Math.abs(total - 100) < 0.0001) {
-            keys.forEach(k => {
-                if (document.getElementById(k + 'Slider')) {
-                    document.getElementById(k + 'Slider').value = String(Math.round(this.state.budget.categories[k].percentage));
-                }
-            });
-            this.distributeBudget();
-            return;
-        }
+        // Calculate sum of non-others categories
+        let nonOthersTotal = nonOthersKeys.reduce((s, k) => s + this.state.budget.categories[k].percentage, 0);
 
-        if (total > 100) {
-            let excess = total - 100;
-            const otherKeys = keys.filter(k => k !== changedKey);
-            let reducible = otherKeys.reduce((sum, k) => sum + Math.max(0, this.state.budget.categories[k].percentage - (minPercents[k] || 0)), 0);
+        // Set others to fill the remaining percentage
+        this.state.budget.categories.others.percentage = Math.max(0, 100 - nonOthersTotal);
+
+        // If non-others total exceeds 100, normalize them
+        if (nonOthersTotal > 100) {
+            let excess = nonOthersTotal - 100;
+            let reducible = nonOthersKeys.reduce((sum, k) => sum + Math.max(0, this.state.budget.categories[k].percentage - (minPercents[k] || 0)), 0);
 
             if (reducible <= 0) {
                 this.state.budget.categories[changedKey].percentage = Math.max((minPercents[changedKey] || 0), this.state.budget.categories[changedKey].percentage - excess);
             } else {
-                otherKeys.forEach(k => {
+                nonOthersKeys.forEach(k => {
                     const avail = Math.max(0, this.state.budget.categories[k].percentage - (minPercents[k] || 0));
                     const reduction = (avail / reducible) * excess;
                     this.state.budget.categories[k].percentage = Math.max((minPercents[k] || 0), this.state.budget.categories[k].percentage - reduction);
                 });
             }
-        } else if (total < 100) {
-            let deficit = 100 - total;
-            const otherKeys = keys.filter(k => k !== changedKey);
-            let increasable = otherKeys.reduce((sum, k) => sum + Math.max(0, maxPercent - this.state.budget.categories[k].percentage), 0);
-
-            if (increasable <= 0) {
-                this.state.budget.categories[changedKey].percentage = Math.min(maxPercent, this.state.budget.categories[changedKey].percentage + deficit);
-            } else {
-                otherKeys.forEach(k => {
-                    const cap = Math.max(0, maxPercent - this.state.budget.categories[k].percentage);
-                    const addition = (cap / increasable) * deficit;
-                    this.state.budget.categories[k].percentage = Math.min(maxPercent, this.state.budget.categories[k].percentage + addition);
-                });
-            }
+            // Recalculate others after normalization
+            nonOthersTotal = nonOthersKeys.reduce((s, k) => s + this.state.budget.categories[k].percentage, 0);
+            this.state.budget.categories.others.percentage = Math.max(0, 100 - nonOthersTotal);
         }
 
+        // Round all percentages
         keys.forEach(k => { this.state.budget.categories[k].percentage = Math.round(this.state.budget.categories[k].percentage * 100) / 100; });
-        let finalTotal = keys.reduce((s, k) => s + this.state.budget.categories[k].percentage, 0);
-        const diff = Math.round((100 - finalTotal) * 100) / 100;
-        if (Math.abs(diff) >= 0.01) {
-            const targetKey = keys.find(k => k !== changedKey) || changedKey;
-            this.state.budget.categories[targetKey].percentage = Math.min(maxPercent, Math.max((minPercents[targetKey] || 0), this.state.budget.categories[targetKey].percentage + diff));
-        }
 
-        keys.forEach(k => {
-            if (document.getElementById(k + 'Slider')) {
-                document.getElementById(k + 'Slider').value = String(Math.round(this.state.budget.categories[k].percentage));
+        // Update input values for non-others categories
+        nonOthersKeys.forEach(k => {
+            const input = document.getElementById(k + 'Input');
+            if (input) {
+                input.value = this.state.budget.categories[k].percentage;
             }
         });
+
+        // Update others input and display
+        const othersInput = document.getElementById('othersInput');
+        const othersValueDisplay = document.getElementById('othersValueDisplay');
+        if (othersInput) {
+            othersInput.value = this.state.budget.categories.others.percentage;
+        }
+        if (othersValueDisplay) {
+            othersValueDisplay.textContent = Math.round(this.state.budget.categories.others.percentage) + '%';
+        }
 
         this.distributeBudget();
     }
@@ -343,8 +335,12 @@ class BudgetView {
         // Update category displays
         Object.keys(budget.categories).forEach(key => {
             const cat = budget.categories[key];
-            document.getElementById(key + 'Value').textContent = cat.percentage + '%';
-            document.getElementById(key + 'Amount').textContent = this.model.formatCurrency(cat.amount);
+            const valueEl = document.getElementById(key + 'ValueDisplay') || document.getElementById(key + 'Value');
+            if (valueEl) valueEl.textContent = Math.round(cat.percentage) + '%';
+            const amountEl = document.getElementById(key + 'Amount');
+            if (amountEl) amountEl.textContent = this.model.formatCurrency(cat.amount);
+
+            // Update input values
             const input = document.getElementById(key + 'Input');
             if (input) {
                 input.value = cat.percentage;
@@ -590,7 +586,17 @@ class BudgetController {
                     if (this.model.state.budget.categories[key].locked) return;
                     const newVal = parseFloat(e.target.value) || 0;
                     const minP = key === 'buffer' ? 10 : 0;
-                    const clamped = Math.max(minP, Math.min(100, newVal));
+                    const maxP = key === 'buffer' ? 100 : Infinity; // Allow others to go over 100
+                    let clamped = Math.max(minP, Math.min(maxP, newVal));
+
+                    // Prevent "Others" from going negative by capping the input
+                    const keys = Object.keys(this.model.state.budget.categories);
+                    const otherKeys = keys.filter(k => k !== 'others');
+                    const sumOthersIfSet = otherKeys.reduce((s, k) => s + (k === key ? clamped : this.model.state.budget.categories[k].percentage), 0);
+                    if (sumOthersIfSet > 100) {
+                        clamped = Math.max(minP, clamped - (sumOthersIfSet - 100));
+                    }
+
                     this.model.state.budget.categories[key].percentage = clamped;
                     this.model.normalizePercentages(key);
                     this.view.updateDisplays();
@@ -598,30 +604,35 @@ class BudgetController {
                 });
             }
 
-            if (lockBtn) {
-                lockBtn.addEventListener('click', () => {
-                    this.model.state.budget.categories[key].locked = !this.model.state.budget.categories[key].locked;
-                    lockBtn.textContent = this.model.state.budget.categories[key].locked ? 'Unlock' : 'Lock';
-                    lockBtn.classList.toggle('bg-navy', !this.model.state.budget.categories[key].locked);
-                    lockBtn.classList.toggle('bg-red-500', this.model.state.budget.categories[key].locked);
-                    if (input) input.disabled = this.model.state.budget.categories[key].locked;
-                    this.model.saveToLocalStorage();
-                });
-            }
-
-            if (editBtn) {
-                editBtn.addEventListener('click', () => {
-                    const newPercentage = prompt(`Enter new percentage for ${this.model.state.budget.categories[key].label}:`, this.model.state.budget.categories[key].percentage);
-                    if (newPercentage !== null && !isNaN(parseFloat(newPercentage))) {
-                        const val = parseFloat(newPercentage);
-                        const minP = key === 'buffer' ? 10 : 0;
-                        const clamped = Math.max(minP, Math.min(100, val));
-                        this.model.state.budget.categories[key].percentage = clamped;
-                        this.model.normalizePercentages(key);
-                        this.view.updateDisplays();
+            // Skip lock and edit buttons for "others" category
+            if (key !== 'others') {
+                if (lockBtn) {
+                    lockBtn.addEventListener('click', () => {
+                        this.model.state.budget.categories[key].locked = !this.model.state.budget.categories[key].locked;
+                        lockBtn.textContent = this.model.state.budget.categories[key].locked ? 'Unlock' : 'Lock';
+                        lockBtn.classList.toggle('bg-red-200', this.model.state.budget.categories[key].locked);
+                        lockBtn.classList.toggle('text-red-700', this.model.state.budget.categories[key].locked);
+                        lockBtn.classList.toggle('bg-gray-200', !this.model.state.budget.categories[key].locked);
+                        lockBtn.classList.toggle('text-gray-700', !this.model.state.budget.categories[key].locked);
+                        if (input) input.disabled = this.model.state.budget.categories[key].locked;
                         this.model.saveToLocalStorage();
-                    }
-                });
+                    });
+                }
+
+                if (editBtn) {
+                    editBtn.addEventListener('click', () => {
+                        const newPercentage = prompt(`Enter new percentage for ${this.model.state.budget.categories[key].label}:`, this.model.state.budget.categories[key].percentage);
+                        if (newPercentage !== null && !isNaN(parseFloat(newPercentage))) {
+                            const val = parseFloat(newPercentage);
+                            const minP = key === 'buffer' ? 10 : 0;
+                            const clamped = Math.max(minP, Math.min(100, val));
+                            this.model.state.budget.categories[key].percentage = clamped;
+                            this.model.normalizePercentages(key);
+                            this.view.updateDisplays();
+                            this.model.saveToLocalStorage();
+                        }
+                    });
+                }
             }
         });
 
@@ -718,8 +729,4 @@ async function init() {
 }
 
 // --- Initialize MVC ---
-const model = new BudgetModel();
-const view = new BudgetView(model);
-const controller = new BudgetController(model, view);
-
-document.addEventListener('DOMContentLoaded', () => controller.init());
+document.addEventListener('DOMContentLoaded', () => init());
