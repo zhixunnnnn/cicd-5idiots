@@ -271,3 +271,7 @@ input, select, button {
 .bg-canvas { background: var(--canvas); }
 .bg-sheet { background: var(--sheet); }
 .border-border { border-color: var(--border); }
+.bg-navy { background: var(--navy); }
+.bg-red-500 { background: #ef4444; }
+.btn-locked { background: #ef4444; color: white; }
+.btn-unlocked { background: var(--navy); color: white; }
