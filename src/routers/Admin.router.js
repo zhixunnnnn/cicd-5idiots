@@ -20,7 +20,7 @@ const router = express.Router();
  */
 router.get("/users", requireAdmin, async (req, res, next) => {
   try {
-    const { page, limit, search, role, dateFrom, dateTo } = req.query;
+    const { page, limit, search, role, dateFrom, dateTo, sortBy, sortOrder } = req.query;
 
     const options = {
       page: parseInt(page, 10) || 1,
@@ -30,6 +30,10 @@ router.get("/users", requireAdmin, async (req, res, next) => {
         ...(role && { role }),
         ...(dateFrom && { dateFrom }),
         ...(dateTo && { dateTo }),
+      },
+      sort: {
+        ...(sortBy && { sortBy }),
+        ...(sortOrder && { sortOrder }),
       },
     };
 
@@ -188,7 +192,15 @@ router.get("/stats", requireAdmin, async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      stats,
+      stats: {
+        totalUsers: stats.totalUsers,
+        activeUsersLast30Days: stats.activeUsers,
+        totalTrips: stats.totalTrips,
+        quizCompletions: stats.quizCompletions,
+        totalPersonas: stats.totalPersonas,
+        newUsersToday: stats.newUsersToday,
+        roleDistribution: stats.roleDistribution,
+      },
     });
   } catch (error) {
     next(error);
