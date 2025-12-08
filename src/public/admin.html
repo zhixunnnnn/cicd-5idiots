@@ -543,11 +543,11 @@
         border-bottom: 1px solid var(--border);
         height: 36px;
         position: relative;
-        transition: background-color 20ms ease-in;
+        transition: background-color 120ms ease-out;
       }
 
       .notion-table-view-row:hover {
-        background-color: rgba(30, 58, 95, 0.02);
+        background-color: rgba(30, 58, 95, 0.03);
       }
 
       .notion-table-view-cell {
@@ -610,7 +610,7 @@
       }
 
       .notion-table-view-row:hover .notion-table-view-checkbox-column {
-        background: rgba(30, 58, 95, 0.02);
+        background: rgba(30, 58, 95, 0.03);
       }
 
       .notion-table-view-checkbox-wrapper {
@@ -1397,82 +1397,164 @@
 
       <!-- Tab Contents -->
       
-      <!-- Overview Tab -->
+      <!-- Overview Tab - Notion Style -->
       <div id="overviewTab" class="tab-content active">
-        <!-- Stats Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <!-- Stats Cards Grid - Refined Design -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
           <!-- Total Users Card -->
-          <div class="bg-[var(--sheet)] border border-[var(--border)] rounded-lg p-6 hover:shadow-lg transition-shadow">
-            <div class="flex items-center justify-between mb-4">
-              <h3 class="text-sm font-medium text-[var(--muted)] uppercase tracking-wide">Total Users</h3>
-              <svg class="w-5 h-5 text-[var(--navy)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
-              </svg>
+          <div style="background: white; border: 1px solid rgba(0, 0, 0, 0.06); border-radius: 8px; padding: 20px; transition: all 150ms cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer;" onmouseenter="this.style.boxShadow='0 4px 12px rgba(0, 0, 0, 0.08)'; this.style.transform='translateY(-2px)';" onmouseleave="this.style.boxShadow='none'; this.style.transform='translateY(0)';">
+            <div class="flex items-start justify-between mb-4">
+              <div style="flex: 1;">
+                <p style="font-size: 12px; font-weight: 600; letter-spacing: 0.05em; color: #6B7280; margin-bottom: 8px;">TOTAL USERS</p>
+                <p id="statTotalUsers" style="font-size: 32px; font-weight: 700; color: #111827; line-height: 1.2;">-</p>
+              </div>
+              <div style="width: 44px; height: 44px; border-radius: 8px; background: linear-gradient(135deg, #1e3a5f 0%, #2d5a8f 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(30, 58, 95, 0.15);">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </div>
             </div>
-            <p id="statTotalUsers" class="text-3xl font-semibold mb-1">-</p>
-            <p class="text-xs text-[var(--muted)]">All registered users</p>
+            <p style="font-size: 13px; color: #6B7280; line-height: 1.4;" id="statTotalUsersDetail">All registered accounts</p>
           </div>
 
           <!-- Active Users Card -->
-          <div class="bg-[var(--sheet)] border border-[var(--border)] rounded-lg p-6 hover:shadow-lg transition-shadow">
-            <div class="flex items-center justify-between mb-4">
-              <h3 class="text-sm font-medium text-[var(--muted)] uppercase tracking-wide">Active Users</h3>
-              <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-              </svg>
+          <div style="background: white; border: 1px solid rgba(0, 0, 0, 0.06); border-radius: 8px; padding: 20px; transition: all 150ms cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer;" onmouseenter="this.style.boxShadow='0 4px 12px rgba(0, 0, 0, 0.08)'; this.style.transform='translateY(-2px)';" onmouseleave="this.style.boxShadow='none'; this.style.transform='translateY(0)';">
+            <div class="flex items-start justify-between mb-4">
+              <div style="flex: 1;">
+                <p style="font-size: 12px; font-weight: 600; letter-spacing: 0.05em; color: #6B7280; margin-bottom: 8px;">ACTIVE (30D)</p>
+                <p id="statActiveUsers" style="font-size: 32px; font-weight: 700; color: #111827; line-height: 1.2;">-</p>
+              </div>
+              <div style="width: 44px; height: 44px; border-radius: 8px; background: linear-gradient(135deg, #10B981 0%, #059669 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(16, 185, 129, 0.15);">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              </div>
             </div>
-            <p id="statActiveUsers" class="text-3xl font-semibold mb-1">-</p>
-            <p class="text-xs text-[var(--muted)]">Last 30 days</p>
+            <p style="font-size: 13px; color: #6B7280; line-height: 1.4;" id="statActiveUsersDetail">Users active in last 30 days</p>
           </div>
 
           <!-- Total Trips Card -->
-          <div class="bg-[var(--sheet)] border border-[var(--border)] rounded-lg p-6 hover:shadow-lg transition-shadow">
-            <div class="flex items-center justify-between mb-4">
-              <h3 class="text-sm font-medium text-[var(--muted)] uppercase tracking-wide">Total Trips</h3>
-              <svg class="w-5 h-5 text-[var(--navy)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
-              </svg>
+          <div style="background: white; border: 1px solid rgba(0, 0, 0, 0.06); border-radius: 8px; padding: 20px; transition: all 150ms cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer;" onmouseenter="this.style.boxShadow='0 4px 12px rgba(0, 0, 0, 0.08)'; this.style.transform='translateY(-2px)';" onmouseleave="this.style.boxShadow='none'; this.style.transform='translateY(0)';">
+            <div class="flex items-start justify-between mb-4">
+              <div style="flex: 1;">
+                <p style="font-size: 12px; font-weight: 600; letter-spacing: 0.05em; color: #6B7280; margin-bottom: 8px;">TOTAL TRIPS</p>
+                <p id="statTotalTrips" style="font-size: 32px; font-weight: 700; color: #111827; line-height: 1.2;">-</p>
+              </div>
+              <div style="width: 44px; height: 44px; border-radius: 8px; background: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(139, 92, 246, 0.15);">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              </div>
             </div>
-            <p id="statTotalTrips" class="text-3xl font-semibold mb-1">-</p>
-            <p class="text-xs text-[var(--muted)]">All trips created</p>
+            <p style="font-size: 13px; color: #6B7280; line-height: 1.4;" id="statTotalTripsDetail">Itineraries created by users</p>
           </div>
 
           <!-- Quiz Completions Card -->
-          <div class="bg-[var(--sheet)] border border-[var(--border)] rounded-lg p-6 hover:shadow-lg transition-shadow">
-            <div class="flex items-center justify-between mb-4">
-              <h3 class="text-sm font-medium text-[var(--muted)] uppercase tracking-wide">Quiz Completions</h3>
-              <svg class="w-5 h-5 text-[var(--navy)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-              </svg>
+          <div style="background: white; border: 1px solid rgba(0, 0, 0, 0.06); border-radius: 8px; padding: 20px; transition: all 150ms cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer;" onmouseenter="this.style.boxShadow='0 4px 12px rgba(0, 0, 0, 0.08)'; this.style.transform='translateY(-2px)';" onmouseleave="this.style.boxShadow='none'; this.style.transform='translateY(0)';">
+            <div class="flex items-start justify-between mb-4">
+              <div style="flex: 1;">
+                <p style="font-size: 12px; font-weight: 600; letter-spacing: 0.05em; color: #6B7280; margin-bottom: 8px;">QUIZ RATE</p>
+                <p id="statQuizCompletions" style="font-size: 32px; font-weight: 700; color: #111827; line-height: 1.2;">-</p>
+              </div>
+              <div style="width: 44px; height: 44px; border-radius: 8px; background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(245, 158, 11, 0.15);">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+              </div>
             </div>
-            <p id="statQuizCompletions" class="text-3xl font-semibold mb-1">-</p>
-            <p class="text-xs text-[var(--muted)]">Personality profiles</p>
+            <p style="font-size: 13px; color: #6B7280; line-height: 1.4;" id="statQuizCompletionsDetail">Personality quiz completions</p>
           </div>
         </div>
 
-        <!-- Quick Actions -->
-        <div class="bg-[var(--sheet)] border border-[var(--border)] rounded-lg p-6 mb-8">
-          <h2 class="text-lg font-semibold mb-4">Quick Actions</h2>
-          <div class="flex flex-wrap gap-4">
-            <button
-              onclick="switchTab('users')"
-              class="px-4 py-2 bg-[var(--navy)] text-white rounded-md hover:bg-[var(--navy-light)] transition-colors text-sm font-medium"
-            >
-              Manage Users
-            </button>
-            <button
-              onclick="switchTab('analytics')"
-              class="px-4 py-2 border border-[var(--border)] rounded-md hover:bg-[var(--canvas)] transition-colors text-sm font-medium"
-            >
-              View Analytics
-            </button>
+        <!-- Main Content Grid - Refined Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Recent Users - Takes 8 columns -->
+          <div class="lg:col-span-8" style="background: white; border: 1px solid rgba(0, 0, 0, 0.08); border-radius: 12px; padding: 28px;">
+            <div class="flex items-center justify-between mb-6">
+              <h2 style="font-size: 18px; font-weight: 600; color: #111827; letter-spacing: -0.01em; margin: 0;">Recent Users</h2>
+              <button
+                onclick="switchTab('users')"
+                style="font-size: 14px; color: #1e3a5f; font-weight: 500; background: none; border: none; cursor: pointer; transition: all 150ms; padding: 6px 12px; border-radius: 6px;"
+                onmouseenter="this.style.background='rgba(30, 58, 95, 0.06)';"
+                onmouseleave="this.style.background='none';"
+              >
+                View All →
+              </button>
+            </div>
+            <div id="recentUsersContainer" style="display: flex; flex-direction: column; gap: 8px;">
+              <!-- Will be populated by JS -->
+              <div class="flex items-center justify-center py-12">
+                <p style="font-size: 14px; color: #9CA3AF;">Loading recent users...</p>
+              </div>
+            </div>
           </div>
-        </div>
 
-        <!-- Recent Activity (placeholder) -->
-        <div class="bg-[var(--sheet)] border border-[var(--border)] rounded-lg p-6">
-          <h2 class="text-lg font-semibold mb-4">Recent Activity</h2>
-          <p class="text-[var(--muted)] text-sm">Activity feed coming soon...</p>
+          <!-- Right Sidebar - Takes 4 columns -->
+          <div class="lg:col-span-4" style="display: flex; flex-direction: column; gap: 20px;">
+            <!-- Quick Actions -->
+            <div style="background: white; border: 1px solid rgba(0, 0, 0, 0.08); border-radius: 12px; padding: 24px;">
+              <h2 style="font-size: 16px; font-weight: 600; color: #111827; margin-bottom: 18px; letter-spacing: -0.01em;">Quick Actions</h2>
+              <div style="display: flex; flex-direction: column; gap: 10px;">
+                <button
+                  onclick="switchTab('users')"
+                  style="width: 100%; padding: 10px 16px; background: linear-gradient(135deg, #1e3a5f 0%, #2d5a8f 100%); color: white; border: none; border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 150ms; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 2px 4px rgba(30, 58, 95, 0.1);"
+                  onmouseenter="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 8px rgba(30, 58, 95, 0.15)';"
+                  onmouseleave="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 4px rgba(30, 58, 95, 0.1)';"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  Manage Users
+                </button>
+                <button
+                  onclick="switchTab('analytics')"
+                  style="width: 100%; padding: 10px 16px; background: white; color: #374151; border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 150ms; display: flex; align-items: center; justify-content: center; gap: 8px;"
+                  onmouseenter="this.style.background='rgba(0, 0, 0, 0.02)'; this.style.borderColor='rgba(0, 0, 0, 0.18)';"
+                  onmouseleave="this.style.background='white'; this.style.borderColor='rgba(0, 0, 0, 0.12)';"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg>
+                  View Analytics
+                </button>
+              </div>
+            </div>
+
+            <!-- System Status -->
+            <div style="background: white; border: 1px solid rgba(0, 0, 0, 0.08); border-radius: 12px; padding: 24px;">
+              <h2 style="font-size: 16px; font-weight: 600; color: #111827; margin-bottom: 20px; letter-spacing: -0.01em;">System Status</h2>
+              <div style="display: flex; flex-direction: column; gap: 16px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 0; min-height: 24px;">
+                  <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0;">
+                    <div id="statusDatabase" style="width: 10px; height: 10px; border-radius: 50%; background: #10B981; box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.12); flex-shrink: 0;"></div>
+                    <span style="font-size: 14px; color: #374151; font-weight: 500; white-space: nowrap;">Database</span>
+                  </div>
+                  <span id="statusDatabaseText" style="font-size: 13px; font-weight: 500; color: #6B7280; margin-left: 12px; white-space: nowrap; flex-shrink: 0;">Checking...</span>
+                </div>
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 0; min-height: 24px;">
+                  <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0;">
+                    <div id="statusAPI" style="width: 10px; height: 10px; border-radius: 50%; background: #10B981; box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.12); flex-shrink: 0;"></div>
+                    <span style="font-size: 14px; color: #374151; font-weight: 500; white-space: nowrap;">API</span>
+                  </div>
+                  <span id="statusAPIText" style="font-size: 13px; font-weight: 500; color: #6B7280; margin-left: 12px; white-space: nowrap; flex-shrink: 0;">Checking...</span>
+                </div>
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 0; min-height: 24px;">
+                  <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0;">
+                    <div id="statusAuth" style="width: 10px; height: 10px; border-radius: 50%; background: #10B981; box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.12); flex-shrink: 0;"></div>
+                    <span style="font-size: 14px; color: #374151; font-weight: 500; white-space: nowrap;">Auth Service</span>
+                  </div>
+                  <span id="statusAuthText" style="font-size: 13px; font-weight: 500; color: #6B7280; margin-left: 12px; white-space: nowrap; flex-shrink: 0;">Checking...</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Platform Stats -->
+            <div style="background: white; border: 1px solid rgba(0, 0, 0, 0.08); border-radius: 12px; padding: 24px;">
+              <h2 style="font-size: 16px; font-weight: 600; color: #111827; margin-bottom: 20px; letter-spacing: -0.01em;">Platform Stats</h2>
+              <div style="display: flex; flex-direction: column; gap: 14px;">
+                <div style="padding: 12px; background: rgba(139, 92, 246, 0.04); border-radius: 6px; border-left: 3px solid #8B5CF6;">
+                  <p style="font-size: 12px; color: #6B7280; margin-bottom: 4px;">Avg Trips/User</p>
+                  <p id="statAvgTrips" style="font-size: 20px; font-weight: 700; color: #111827;">-</p>
+                </div>
+                <div style="padding: 12px; background: rgba(16, 185, 129, 0.04); border-radius: 6px; border-left: 3px solid #10B981;">
+                  <p style="font-size: 12px; color: #6B7280; margin-bottom: 4px;">New Users (Today)</p>
+                  <p id="statNewToday" style="font-size: 20px; font-weight: 700; color: #111827;">-</p>
+                </div>
+                <div style="padding: 12px; background: rgba(245, 158, 11, 0.04); border-radius: 6px; border-left: 3px solid #F59E0B;">
+                  <p style="font-size: 12px; color: #6B7280; margin-bottom: 4px;">Total Personas</p>
+                  <p id="statTotalPersonas" style="font-size: 20px; font-weight: 700; color: #111827;">-</p>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1678,8 +1760,8 @@
             </div>
 
             <!-- Name Header -->
-            <div class="notion-table-view-header-cell" style="width: 200px;">
-              <div role="button" tabindex="0">
+            <div class="notion-table-view-header-cell" style="width: 200px;" data-sort-column="name">
+              <div role="button" tabindex="0" onclick="handleColumnSort('name')">
                 <div class="notion-table-view-header-cell-content">
                   <div class="notion-table-view-header-cell-icon">
                     <i data-lucide="user" class="h-4 w-4"></i>
@@ -1690,8 +1772,8 @@
             </div>
 
             <!-- Email Header -->
-            <div class="notion-table-view-header-cell" style="width: 220px;">
-              <div role="button" tabindex="0">
+            <div class="notion-table-view-header-cell" style="width: 220px;" data-sort-column="email">
+              <div role="button" tabindex="0" onclick="handleColumnSort('email')">
                 <div class="notion-table-view-header-cell-content">
                   <div class="notion-table-view-header-cell-icon">
                     <i data-lucide="mail" class="h-4 w-4"></i>
@@ -1702,8 +1784,8 @@
             </div>
 
             <!-- Role Header -->
-            <div class="notion-table-view-header-cell" style="width: 100px;">
-              <div role="button" tabindex="0">
+            <div class="notion-table-view-header-cell" style="width: 100px;" data-sort-column="userRole">
+              <div role="button" tabindex="0" onclick="handleColumnSort('userRole')">
                 <div class="notion-table-view-header-cell-content">
                   <div class="notion-table-view-header-cell-icon">
                     <i data-lucide="shield" class="h-4 w-4"></i>
@@ -1714,8 +1796,8 @@
             </div>
 
             <!-- Joined Date Header -->
-            <div class="notion-table-view-header-cell" style="width: 140px;">
-              <div role="button" tabindex="0">
+            <div class="notion-table-view-header-cell" style="width: 140px;" data-sort-column="createdAt">
+              <div role="button" tabindex="0" onclick="handleColumnSort('createdAt')">
                 <div class="notion-table-view-header-cell-content">
                   <div class="notion-table-view-header-cell-icon">
                     <i data-lucide="calendar" class="h-4 w-4"></i>
@@ -1725,9 +1807,9 @@
               </div>
             </div>
 
-            <!-- Status Header -->
+            <!-- Status Header (not sortable) -->
             <div class="notion-table-view-header-cell" style="width: 100px;">
-              <div role="button" tabindex="0">
+              <div>
                 <div class="notion-table-view-header-cell-content">
                   <div class="notion-table-view-header-cell-icon">
                     <i data-lucide="circle" class="h-3 w-3"></i>
@@ -1738,8 +1820,8 @@
             </div>
 
             <!-- Updated Header -->
-            <div class="notion-table-view-header-cell" style="width: 120px;">
-              <div role="button" tabindex="0">
+            <div class="notion-table-view-header-cell" style="width: 120px;" data-sort-column="updatedAt">
+              <div role="button" tabindex="0" onclick="handleColumnSort('updatedAt')">
                 <div class="notion-table-view-header-cell-content">
                   <div class="notion-table-view-header-cell-icon">
                     <i data-lucide="clock" class="h-4 w-4"></i>
@@ -1749,9 +1831,9 @@
               </div>
             </div>
 
-            <!-- Trips Header -->
+            <!-- Trips Header (not sortable - would need backend support) -->
             <div class="notion-table-view-header-cell" style="width: 80px;">
-              <div role="button" tabindex="0">
+              <div>
                 <div class="notion-table-view-header-cell-content">
                   <div class="notion-table-view-header-cell-icon">
                     <i data-lucide="map" class="h-4 w-4"></i>
@@ -1762,8 +1844,8 @@
             </div>
 
             <!-- Provider Header -->
-            <div class="notion-table-view-header-cell" style="width: 90px;">
-              <div role="button" tabindex="0">
+            <div class="notion-table-view-header-cell" style="width: 90px;" data-sort-column="authProvider">
+              <div role="button" tabindex="0" onclick="handleColumnSort('authProvider')">
                 <div class="notion-table-view-header-cell-content">
                   <div class="notion-table-view-header-cell-icon">
                     <i data-lucide="key-round" class="h-4 w-4"></i>

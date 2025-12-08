@@ -27,9 +27,15 @@ const AdminState = {
     role: "",
     dateRange: "",
   },
+  sort: {
+    column: "createdAt",
+    direction: "desc",
+  },
   users: [],
   selectedUsers: new Set(),
   charts: {},
+  refreshInterval: null,
+  autoRefreshEnabled: true,
 };
 
 // ============================================================================
@@ -164,6 +170,12 @@ async function fetchUsers() {
         date.setDate(date.getDate() - 90);
         params.append("dateFrom", date.toISOString());
       }
+    }
+
+    // Add sort parameters
+    if (AdminState.sort.column) {
+      params.append("sortBy", AdminState.sort.column);
+      params.append("sortOrder", AdminState.sort.direction);
     }
 
     const data = await apiRequest(`${USERS_ENDPOINT}?${params.toString()}`);
@@ -332,12 +344,15 @@ function renderUsersTable() {
   // Update select all checkbox and bulk actions bar
   updateSelectAllCheckbox();
   updateBulkActionsBar();
-  
+
   // Render filter pills
   renderFilterPills();
-  
+
   // Initialize pagination display
   updatePagination();
+
+  // Update sort indicators
+  updateSortIndicators();
 }
 
 /**
@@ -726,21 +741,212 @@ function closeResetPasswordModal() {
 // ============================================================================
 
 /**
- * Fetches and displays dashboard stats
+ * Fetches and displays dashboard stats with smooth animations
  */
 async function fetchStats() {
   try {
     const data = await apiRequest(STATS_ENDPOINT);
     const stats = data.stats || {};
 
-    document.getElementById("statTotalUsers").textContent = stats.totalUsers || 0;
-    document.getElementById("statActiveUsers").textContent = stats.activeUsersLast30Days || 0;
-    document.getElementById("statTotalTrips").textContent = stats.totalTrips || 0;
-    document.getElementById("statQuizCompletions").textContent = stats.quizCompletions || 0;
+    // Animate stat updates with counting effect
+    animateStatUpdate("statTotalUsers", stats.totalUsers || 0);
+    animateStatUpdate("statActiveUsers", stats.activeUsersLast30Days || 0);
+    animateStatUpdate("statTotalTrips", stats.totalTrips || 0);
+    animateStatUpdate("statQuizCompletions", stats.quizCompletions || 0);
+
+    // Update platform stats
+    updatePlatformStats(stats);
+
+    // Also fetch and display recent users
+    fetchRecentUsers();
+
+    // Check system health
+    checkSystemHealth();
   } catch (error) {
     console.error("Error fetching stats:", error);
     showMessage("Failed to load statistics", "error");
   }
+}
+
+/**
+ * Fetches and displays recent users on the overview tab - Notion Style
+ */
+async function fetchRecentUsers() {
+  try {
+    // Fetch first 5 users sorted by creation date
+    const data = await apiRequest(`${USERS_ENDPOINT}?page=1&limit=5&sortBy=createdAt&sortOrder=desc`);
+    const users = data.users || [];
+
+    const container = document.getElementById("recentUsersContainer");
+    if (!container) return;
+
+    if (users.length === 0) {
+      container.innerHTML = `
+        <div class="flex items-center justify-center py-12">
+          <p style="font-size: 14px; color: #9CA3AF;">No users registered yet</p>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = users.map(user => `
+      <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px; border-radius: 6px; transition: all 150ms; cursor: pointer; border: 1px solid transparent;" onmouseenter="this.style.background='rgba(0, 0, 0, 0.02)'; this.style.borderColor='rgba(0, 0, 0, 0.06)';" onmouseleave="this.style.background='transparent'; this.style.borderColor='transparent';">
+        <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0;">
+          <div style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #1e3a5f 0%, #2d5a8f 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 14px; flex-shrink: 0;">
+            ${getInitials(user.name || user.email)}
+          </div>
+          <div style="flex: 1; min-width: 0;">
+            <p style="font-weight: 500; font-size: 14px; color: #111827; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(user.name || "Unknown")}</p>
+            <p style="font-size: 13px; color: #6B7280; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(user.email)}</p>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; flex-shrink: 0;">
+          <span style="font-size: 12px; padding: 4px 10px; border-radius: 12px; font-weight: 500; background: ${user.userRole === 'admin' ? 'rgba(139, 92, 246, 0.1)' : 'rgba(59, 130, 246, 0.1)'}; color: ${user.userRole === 'admin' ? '#8B5CF6' : '#3B82F6'};">
+            ${escapeHtml(user.userRole || 'user')}
+          </span>
+          <span style="font-size: 12px; color: #9CA3AF; white-space: nowrap;">${formatRelativeTime(user.createdAt)}</span>
+        </div>
+      </div>
+    `).join('');
+  } catch (error) {
+    console.error("Error fetching recent users:", error);
+    const container = document.getElementById("recentUsersContainer");
+    if (container) {
+      container.innerHTML = `
+        <div class="flex items-center justify-center py-12">
+          <p style="font-size: 14px; color: #9CA3AF;">Failed to load recent users</p>
+        </div>
+      `;
+    }
+  }
+}
+
+/**
+ * Animates stat number updates with counting effect
+ */
+function animateStatUpdate(elementId, targetValue) {
+  const element = document.getElementById(elementId);
+  if (!element) return;
+
+  const currentValue = parseInt(element.textContent) || 0;
+
+  // If values are the same, no need to animate
+  if (currentValue === targetValue) return;
+
+  const duration = 600; // Animation duration in ms
+  const steps = 20; // Number of steps in animation
+  const stepDuration = duration / steps;
+  const increment = (targetValue - currentValue) / steps;
+
+  let currentStep = 0;
+
+  const interval = setInterval(() => {
+    currentStep++;
+
+    if (currentStep >= steps) {
+      element.textContent = targetValue;
+      clearInterval(interval);
+    } else {
+      const newValue = Math.round(currentValue + (increment * currentStep));
+      element.textContent = newValue;
+    }
+  }, stepDuration);
+}
+
+/**
+ * Updates platform stats in the sidebar
+ */
+function updatePlatformStats(stats) {
+  // Calculate average trips per user
+  const avgTrips = stats.totalUsers > 0
+    ? (stats.totalTrips / stats.totalUsers).toFixed(1)
+    : 0;
+
+  // Animate updates
+  const avgTripsEl = document.getElementById("statAvgTrips");
+  if (avgTripsEl) avgTripsEl.textContent = avgTrips;
+
+  // Get new users today (this would need to be added to the stats endpoint)
+  const newTodayEl = document.getElementById("statNewToday");
+  if (newTodayEl) newTodayEl.textContent = stats.newUsersToday || 0;
+
+  // Total personas
+  const totalPersonasEl = document.getElementById("statTotalPersonas");
+  if (totalPersonasEl) totalPersonasEl.textContent = stats.totalPersonas || 0;
+}
+
+/**
+ * Checks system health and updates status indicators
+ */
+async function checkSystemHealth() {
+  const statusItems = [
+    { id: 'Database', endpoint: STATS_ENDPOINT },
+    { id: 'API', endpoint: STATS_ENDPOINT },
+    { id: 'Auth', endpoint: '/api/auth/check' }
+  ];
+
+  for (const item of statusItems) {
+    const dotEl = document.getElementById(`status${item.id}`);
+    const textEl = document.getElementById(`status${item.id}Text`);
+
+    if (!dotEl || !textEl) continue;
+
+    try {
+      // For Database and API, we'll just check if stats endpoint works
+      if (item.id === 'Database' || item.id === 'API') {
+        const response = await fetch(item.endpoint, {
+          headers: {
+            'Authorization': `Bearer ${getAuthToken()}`
+          }
+        });
+
+        if (response.ok) {
+          setSystemStatus(dotEl, textEl, 'operational');
+        } else {
+          setSystemStatus(dotEl, textEl, 'degraded');
+        }
+      } else {
+        // For Auth, check if token is valid
+        const token = getAuthToken();
+        if (token) {
+          setSystemStatus(dotEl, textEl, 'operational');
+        } else {
+          setSystemStatus(dotEl, textEl, 'down');
+        }
+      }
+    } catch (error) {
+      setSystemStatus(dotEl, textEl, 'down');
+    }
+  }
+}
+
+/**
+ * Helper to set system status indicator
+ */
+function setSystemStatus(dotEl, textEl, status) {
+  const statuses = {
+    operational: {
+      color: '#10B981',
+      text: 'Operational',
+      shadow: 'rgba(16, 185, 129, 0.12)'
+    },
+    degraded: {
+      color: '#F59E0B',
+      text: 'Degraded',
+      shadow: 'rgba(245, 158, 11, 0.12)'
+    },
+    down: {
+      color: '#EF4444',
+      text: 'Down',
+      shadow: 'rgba(239, 68, 68, 0.12)'
+    }
+  };
+
+  const config = statuses[status] || statuses.down;
+  dotEl.style.background = config.color;
+  dotEl.style.boxShadow = `0 0 0 3px ${config.shadow}`;
+  textEl.textContent = config.text;
+  textEl.style.color = config.color;
 }
 
 // ============================================================================
@@ -758,6 +964,7 @@ async function fetchAnalytics(dateRange = "30d") {
     renderTripCreationChart(data.tripCreation || []);
     renderActiveUsersChart(data.activeUsers || []);
     renderPersonaDistributionChart(data.personaDistribution || []);
+    renderAnalyticsSummary(data.summary || {}, data.roleDistribution || []);
   } catch (error) {
     console.error("Error fetching analytics:", error);
     showMessage("Failed to load analytics data", "error");
@@ -776,14 +983,24 @@ function renderUserGrowthChart(data) {
     AdminState.charts.userGrowth.destroy();
   }
 
+  // Show empty state if no data
+  if (!data || data.length === 0) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.font = "14px Inter";
+    ctx.fillStyle = "var(--muted)";
+    ctx.textAlign = "center";
+    ctx.fillText("No user growth data available", canvas.width / 2, canvas.height / 2);
+    return;
+  }
+
   AdminState.charts.userGrowth = new Chart(ctx, {
     type: "line",
     data: {
-      labels: data.map((d) => d.date) || [],
+      labels: data.map((d) => d.date),
       datasets: [
         {
           label: "New Users",
-          data: data.map((d) => d.count) || [],
+          data: data.map((d) => d.count),
           borderColor: "rgb(30, 58, 95)",
           backgroundColor: "rgba(30, 58, 95, 0.1)",
           tension: 0.4,
@@ -818,6 +1035,16 @@ function renderTripCreationChart(data) {
   const ctx = canvas.getContext("2d");
   if (AdminState.charts.tripCreation) {
     AdminState.charts.tripCreation.destroy();
+  }
+
+  // Show empty state if no data
+  if (!data || data.length === 0) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.font = "14px Inter";
+    ctx.fillStyle = "var(--muted)";
+    ctx.textAlign = "center";
+    ctx.fillText("No trip data available", canvas.width / 2, canvas.height / 2);
+    return;
   }
 
   AdminState.charts.tripCreation = new Chart(ctx, {
@@ -859,6 +1086,16 @@ function renderActiveUsersChart(data) {
   const ctx = canvas.getContext("2d");
   if (AdminState.charts.activeUsers) {
     AdminState.charts.activeUsers.destroy();
+  }
+
+  // Show empty state if no data
+  if (!data || data.length === 0) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.font = "14px Inter";
+    ctx.fillStyle = "var(--muted)";
+    ctx.textAlign = "center";
+    ctx.fillText("No active user data available", canvas.width / 2, canvas.height / 2);
+    return;
   }
 
   AdminState.charts.activeUsers = new Chart(ctx, {
@@ -905,6 +1142,16 @@ function renderPersonaDistributionChart(data) {
     AdminState.charts.personaDistribution.destroy();
   }
 
+  // Show empty state if no data
+  if (!data || data.length === 0) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.font = "14px Inter";
+    ctx.fillStyle = "var(--muted)";
+    ctx.textAlign = "center";
+    ctx.fillText("No persona data available", canvas.width / 2, canvas.height / 2);
+    return;
+  }
+
   AdminState.charts.personaDistribution = new Chart(ctx, {
     type: "doughnut",
     data: {
@@ -935,6 +1182,68 @@ function renderPersonaDistributionChart(data) {
       },
     },
   });
+}
+
+/**
+ * Renders analytics summary statistics
+ */
+function renderAnalyticsSummary(summary, roleDistribution) {
+  const summaryContainer = document.getElementById("analyticsSummary");
+  if (!summaryContainer) return;
+
+  const {
+    totalUsers = 0,
+    totalTrips = 0,
+    totalPersonas = 0,
+    quizCompletionRate = 0,
+  } = summary;
+
+  // Calculate role breakdown
+  const roleBreakdown = roleDistribution.map((role) => {
+    const percentage = totalUsers > 0 ? ((role.count / totalUsers) * 100).toFixed(1) : 0;
+    return `${role.role}: ${role.count} (${percentage}%)`;
+  }).join(" • ");
+
+  summaryContainer.innerHTML = `
+    <div class="border border-[var(--border)] rounded-lg p-5 bg-[var(--canvas)] hover:border-[var(--navy)] transition-colors duration-300">
+      <div class="flex items-start justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div class="h-8 w-8 rounded-sm bg-[var(--navy)] flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sheet)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <p class="text-[0.6875rem] uppercase tracking-[0.3em] text-[var(--muted)] font-semibold">Users</p>
+        </div>
+      </div>
+      <p class="text-3xl font-semibold mb-2 text-[var(--ink)]">${totalUsers.toLocaleString()}</p>
+      <p class="text-xs text-[var(--muted)] leading-relaxed">${roleBreakdown || "No role data"}</p>
+    </div>
+
+    <div class="border border-[var(--border)] rounded-lg p-5 bg-[var(--canvas)] hover:border-[var(--navy)] transition-colors duration-300">
+      <div class="flex items-start justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div class="h-8 w-8 rounded-sm bg-[var(--navy)] flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sheet)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          </div>
+          <p class="text-[0.6875rem] uppercase tracking-[0.3em] text-[var(--muted)] font-semibold">Trips</p>
+        </div>
+      </div>
+      <p class="text-3xl font-semibold mb-2 text-[var(--ink)]">${totalTrips.toLocaleString()}</p>
+      <p class="text-xs text-[var(--muted)] leading-relaxed">Total trips created</p>
+    </div>
+
+    <div class="border border-[var(--border)] rounded-lg p-5 bg-[var(--canvas)] hover:border-[var(--navy)] transition-colors duration-300">
+      <div class="flex items-start justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div class="h-8 w-8 rounded-sm bg-[var(--navy)] flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sheet)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+          </div>
+          <p class="text-[0.6875rem] uppercase tracking-[0.3em] text-[var(--muted)] font-semibold">Quiz Rate</p>
+        </div>
+      </div>
+      <p class="text-3xl font-semibold mb-2 text-[var(--ink)]">${quizCompletionRate.toFixed(1)}%</p>
+      <p class="text-xs text-[var(--muted)] leading-relaxed">${totalPersonas} personas available</p>
+    </div>
+  `;
 }
 
 // ============================================================================
@@ -1028,11 +1337,102 @@ window.removeFilter = function removeFilter(filterType) {
     AdminState.filters.dateRange = "";
     document.getElementById("userDateFilter").value = "";
   }
-  
+
   AdminState.currentPage = 1;
   renderFilterPills();
   fetchUsers();
 };
+
+/**
+ * Handles column sorting
+ */
+window.handleColumnSort = function handleColumnSort(column) {
+  // Toggle direction if clicking same column, otherwise default to ascending
+  if (AdminState.sort.column === column) {
+    AdminState.sort.direction = AdminState.sort.direction === "asc" ? "desc" : "asc";
+  } else {
+    AdminState.sort.column = column;
+    AdminState.sort.direction = "asc";
+  }
+
+  // Reset to first page when sorting changes
+  AdminState.currentPage = 1;
+
+  // Update sort indicators in UI
+  updateSortIndicators();
+
+  // Fetch users with new sort
+  fetchUsers();
+};
+
+/**
+ * Updates sort indicator arrows in table headers with smooth animation
+ */
+function updateSortIndicators() {
+  // Find the header cell for the current sort column
+  const currentHeaderCell = document.querySelector(`[data-sort-column="${AdminState.sort.column}"]`);
+
+  // Remove indicators from other columns with fade out
+  document.querySelectorAll(".sort-indicator").forEach(el => {
+    const parent = el.closest("[data-sort-column]");
+    if (parent !== currentHeaderCell) {
+      el.style.opacity = "0";
+      el.style.transform = "scale(0.8)";
+      setTimeout(() => el.remove(), 150);
+    }
+  });
+
+  if (!currentHeaderCell) return;
+
+  const contentDiv = currentHeaderCell.querySelector(".notion-table-view-header-cell-content");
+  if (!contentDiv) return;
+
+  // Check if indicator already exists for this column
+  let indicator = contentDiv.querySelector(".sort-indicator");
+
+  if (indicator) {
+    // Update existing indicator with rotation animation
+    const svg = indicator.querySelector("svg");
+    if (svg) {
+      // Always use the up arrow, just rotate it
+      const path = svg.querySelector("path");
+      if (path) {
+        path.setAttribute("d", "M7 3l4 4H3l4-4z");
+      }
+
+      // Set absolute rotation based on direction
+      svg.style.transition = "transform 300ms cubic-bezier(0.4, 0, 0.2, 1)";
+
+      // Force a reflow to ensure the transition happens
+      void svg.offsetWidth;
+
+      // Set the rotation - asc is 0deg (up), desc is 180deg (down)
+      if (AdminState.sort.direction === "asc") {
+        svg.style.transform = "rotate(0deg)";
+      } else {
+        svg.style.transform = "rotate(180deg)";
+      }
+    }
+  } else {
+    // Create new indicator - always start with up arrow
+    indicator = document.createElement("div");
+    indicator.className = "sort-indicator";
+    indicator.style.cssText = "display: flex; align-items: center; margin-left: 4px; opacity: 0; transform: scale(0.8); transition: opacity 200ms ease-out, transform 200ms ease-out;";
+
+    // Always use the same arrow SVG, we'll rotate it via transform
+    const initialRotation = AdminState.sort.direction === "desc" ? "rotate(180deg)" : "rotate(0deg)";
+    const arrow = `<svg viewBox="0 0 14 14" style="width: 12px; height: 12px; fill: var(--navy); display: block; transition: transform 300ms cubic-bezier(0.4, 0, 0.2, 1); transform: ${initialRotation};"><path d="M7 3l4 4H3l4-4z"></path></svg>`;
+
+    indicator.innerHTML = arrow;
+    contentDiv.appendChild(indicator);
+
+    // Trigger fade-in animation
+    requestAnimationFrame(() => {
+      indicator.style.opacity = "1";
+      indicator.style.transform = "scale(1)";
+    });
+  }
+}
 
 /**
  * Handles filter application
@@ -1124,6 +1524,75 @@ function handleAnalyticsDateRangeChange() {
   fetchAnalytics(dateRange);
 }
 
+/**
+ * Starts auto-refresh for dashboard stats
+ * Refreshes stats every 30 seconds when on the overview tab
+ */
+function startAutoRefresh() {
+  // Clear any existing interval
+  if (AdminState.refreshInterval) {
+    clearInterval(AdminState.refreshInterval);
+  }
+
+  // Only start if auto-refresh is enabled
+  if (!AdminState.autoRefreshEnabled) return;
+
+  // Refresh every 30 seconds
+  AdminState.refreshInterval = setInterval(() => {
+    // Only refresh if user is on the overview tab
+    const overviewTab = document.querySelector('[data-tab="overview"]');
+    const isOverviewActive = overviewTab?.getAttribute('aria-selected') === 'true';
+
+    if (isOverviewActive) {
+      fetchStats();
+    }
+  }, 30000); // 30 seconds
+}
+
+/**
+ * Stops auto-refresh
+ */
+function stopAutoRefresh() {
+  if (AdminState.refreshInterval) {
+    clearInterval(AdminState.refreshInterval);
+    AdminState.refreshInterval = null;
+  }
+}
+
+/**
+ * Toggles auto-refresh on/off
+ */
+window.toggleAutoRefresh = function toggleAutoRefresh() {
+  AdminState.autoRefreshEnabled = !AdminState.autoRefreshEnabled;
+
+  if (AdminState.autoRefreshEnabled) {
+    startAutoRefresh();
+    showMessage("Auto-refresh enabled", "success");
+  } else {
+    stopAutoRefresh();
+    showMessage("Auto-refresh disabled", "info");
+  }
+
+  // Update toggle button state if it exists
+  updateAutoRefreshButton();
+};
+
+/**
+ * Updates auto-refresh button visual state
+ */
+function updateAutoRefreshButton() {
+  const button = document.getElementById("autoRefreshToggle");
+  if (!button) return;
+
+  if (AdminState.autoRefreshEnabled) {
+    button.classList.add("active");
+    button.setAttribute("title", "Auto-refresh enabled (click to disable)");
+  } else {
+    button.classList.remove("active");
+    button.setAttribute("title", "Auto-refresh disabled (click to enable)");
+  }
+}
+
 // ============================================================================
 // INITIALIZATION
 // ============================================================================
@@ -1187,6 +1656,9 @@ function initializeAdminDashboard() {
 
   // Load stats on overview tab
   fetchStats();
+
+  // Start auto-refresh for stats
+  startAutoRefresh();
 
   // Setup event listeners
   // Filters - now auto-apply on search
