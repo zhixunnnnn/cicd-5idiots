@@ -611,10 +611,6 @@ module.exports.getAnalyticsData = withErrorHandling(
             not: null,
           },
         },
-        select: {
-          personaId: true,
-          lastQuizCompletedAt: true,
-        },
         include: {
           persona: {
             select: {
