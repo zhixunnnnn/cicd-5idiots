@@ -14,10 +14,12 @@ const mainDashboardRouter = require("./routers/mainDashboard.router");
 const flightRouter = require("./routers/Flight.router");
 const packingItemTemplateRouter = require("./routers/packingItemTemplate.router");
 const quizRouter = require("./routers/Quiz.router");
+const adminRouter = require("./routers/Admin.router");
 const {
   requireAuth,
   redirectIfAuth,
   handleRootRedirect,
+  requireAdmin,
 } = require("./middleware/auth.middleware");
 const activityRouter = require("./routers/activity.router");
 
@@ -60,6 +62,7 @@ app.use("/weather", weatherRouter);
 app.use("/api/main_dashboard", mainDashboardRouter);
 app.use("/api/flights", flightRouter);
 app.use("/api/quiz", quizRouter);
+app.use("/api/admin", adminRouter);
 
 // Route for /auth to serve auth.html
 // Uses redirectIfAuth middleware to redirect already-authenticated users to /home
@@ -103,6 +106,12 @@ app.get("/main_dashboard", requireAuth, (req, res) => {
 // Personality quiz page
 app.get("/quiz", requireAuth, (req, res) => {
   res.sendFile(path.join(__dirname, "public", "quiz.html"));
+});
+
+// Route for /admin to serve admin.html - Protected route (admin only)
+// Admin dashboard for user management and analytics
+app.get("/admin", requireAdmin, (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "admin.html"));
 });
 
 // Serve static files (CSS, JS, images, etc.)
