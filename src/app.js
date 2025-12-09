@@ -1,3 +1,4 @@
+const axios = require("axios");
 const express = require("express");
 const createError = require("http-errors");
 const cookieParser = require("cookie-parser");
@@ -15,6 +16,7 @@ const flightRouter = require("./routers/Flight.router");
 const packingItemTemplateRouter = require("./routers/packingItemTemplate.router");
 const quizRouter = require("./routers/Quiz.router");
 const adminRouter = require("./routers/Admin.router");
+const passwordResetRouter = require("./routers/PasswordReset.router");
 const {
   requireAuth,
   redirectIfAuth,
@@ -22,6 +24,10 @@ const {
   requireAdmin,
 } = require("./middleware/auth.middleware");
 const activityRouter = require("./routers/activity.router");
+const routeRouter = require("./routers/route.router");
+const activityMapRouter = require("./routers/activityMap.router");
+const activityGeocodeRouter = require("./routers/activityGeocode.router");
+
 
 const app = express();
 app.use(express.json());
@@ -34,6 +40,10 @@ app.use("/packingItemTemplate", packingItemTemplateRouter);
 app.use("/trip", tripRouter);
 app.use("/weather", weatherRouter);
 app.use("/api/activities", activityRouter);
+app.use("/api/routes", routeRouter);
+app.use("/api/activities", activityMapRouter);
+app.use("/api/activities", activityGeocodeRouter);
+
 
 // Handle favicon requests gracefully (before static middleware)
 app.get("/favicon.ico", (req, res) => {
@@ -71,8 +81,21 @@ app.get("/auth", redirectIfAuth, (req, res) => {
   res.sendFile(path.join(__dirname, "public", "auth.html"));
 });
 
+// Route for /forgot-password to serve forgot-password.html
+app.get("/forgot-password", redirectIfAuth, (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "forgot-password.html"));
+});
+
+// Route for /reset-password/:token to serve reset-password.html
+app.get("/reset-password/:token", redirectIfAuth, (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "reset-password.html"));
+});
+
 // Auth API routes (handles /auth/register, /auth/login)
 app.use("/auth", authRouter);
+
+// Password reset API routes (handles /auth/forgot-password, /auth/reset-password, /auth/verify-reset-token)
+app.use("/auth", passwordResetRouter);
 
 // Route for /home to serve home.html (dashboard) - Protected route
 // Uses requireAuth middleware to ensure only authenticated users can access
