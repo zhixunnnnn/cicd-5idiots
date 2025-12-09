@@ -1,9 +1,11 @@
-const apiUrl = 'http://localhost:3000';
+const apiUrl = "http://localhost:3000";
 
 // Read tripId from URL
 const urlParams = new URLSearchParams(window.location.search);
 const tripId = urlParams.get("tripId");
-let token = localStorage.getItem("token") || cookieStore.get("token")?.value;
+
+// ❌ REMOVE token — HTTP-only cookie cannot be read anyway
+// let token = localStorage.getItem("token") || cookieStore.get("token")?.value;
 
 // store items for searching
 let packingItems = [];
@@ -24,31 +26,37 @@ window.onload = () => {
 };
 
 function fetchTripInformation(id) {
-  fetch(`${apiUrl}/trip/${id}`)
-    .then((res) => {
+  fetch(`${apiUrl}/trip/${id}`, {
+    method: "GET",
+    credentials: "include"
+  })
+    .then(res => {
        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
       return res.json();
     })
-    .then((items) => {
+    .then(items => {
       document.getElementById("TripName").innerHTML =
           `Packing List for Trip: ${items[0].tripName}`;
     })
-    .catch((err) => {
+    .catch(err => {
       console.error("Error fetching trip:", err);
     });
 }
 
 function fetchPackingList(id) {
-  fetch(`${apiUrl}/packingList/${id}`)
-    .then((res) => {
+  fetch(`${apiUrl}/packingList/${id}`, {
+    method: "GET",
+    credentials: "include"
+  })
+    .then(res => {
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
       return res.json();
     })
-    .then((items) => {
+    .then(items => {
       packingItems = items; // store globally
       renderPackingList(items);
     })
-    .catch((err) => {
+    .catch(err => {
       console.error("Error fetching packing list:", err);
       document.getElementById("itemsTableBody").innerHTML =
         `<tr><td colspan="3">Failed to load packing list.</td></tr>`;
@@ -74,7 +82,6 @@ function renderPackingList(items) {
       <td>${item.id}</td>
       <td id="name-${item.id}">${itemName}</td>
 
-      <!-- ⭐ NEW CHECKBOX COLUMN -->
       <td>
         <input 
           type="checkbox" 
@@ -92,8 +99,6 @@ function renderPackingList(items) {
     tableBody.appendChild(row);
   });
 }
-
-
 
 // 🔍 Filter items when typing
 function filterPackingList() {
@@ -113,7 +118,7 @@ function deleteItem(itemId) {
 
   fetch(`${apiUrl}/packingList/${itemId}`, {
     method: "DELETE",
-    headers: { "Authorization": `Bearer ${token}` }
+    credentials: "include" // ✅ send cookies
   })
     .then(res => {
       if (!res.ok) throw new Error("Failed to delete item");
@@ -128,8 +133,8 @@ function saveItem(itemId) {
 
   fetch(`${apiUrl}/packingList/${itemId}`, {
     method: "PUT",
+    credentials: "include",
     headers: {
-      "Authorization": `Bearer ${token}`,
       "Content-Type": "application/json"
     },
     body: JSON.stringify({ customName: newName })
@@ -145,19 +150,16 @@ function editItem(itemId) {
   const nameCell = document.getElementById(`name-${itemId}`);
   const originalName = nameCell.textContent;
 
-  // Replace with input box
   nameCell.innerHTML = `
     <input type="text" id="edit-${itemId}" value="${originalName}" style="width: 150px;">
   `;
 
-  // Replace action buttons
   const row = document.getElementById(`row-${itemId}`);
   row.children[2].innerHTML = `
     <button onclick="saveItem('${itemId}')">Save</button>
     <button onclick="cancelEdit('${itemId}', '${originalName}')">Cancel</button>
   `;
 }
-
 
 document.getElementById("addItemButton").onclick = () => {
   window.location.href = `addItemToPackingList.html?tripId=${tripId}`;
@@ -177,8 +179,8 @@ function cancelEdit(itemId, originalName) {
 function toggleCheck(itemId, isChecked) {
   fetch(`${apiUrl}/packingList/${itemId}`, {
     method: "PUT",
+    credentials: "include",
     headers: {
-      "Authorization": `Bearer ${token}`,
       "Content-Type": "application/json"
     },
     body: JSON.stringify({ isChecked })

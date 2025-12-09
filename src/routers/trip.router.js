@@ -71,7 +71,7 @@ router.post("/", verifyToken, (req, res, next) => {
 router.get("/:tripId/members", verifyToken, (req, res, next) => {
   getTripMembers(req.params.tripId)
     .then((members) => {
-      res.status(200).json(members);
+      res.status(200).json({members: members, user: req.user});
     })
     .catch(next);
 });

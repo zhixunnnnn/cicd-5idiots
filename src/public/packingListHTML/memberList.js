@@ -24,23 +24,20 @@ fetch(`${apiUrl}/trip/${tripId}/members`, {
     .catch(err => console.error("Error fetching members:", err));
 }
 
-function renderMembers(members) {
+function renderMembers(data) {
   const tableBody = document.getElementById("membersTableBody");
   tableBody.innerHTML = "";
-  if (members.length === 0) {
+  if (data.members.length === 0) {
     tableBody.innerHTML = `<tr><td colspan="2">No members found</td></tr>`;
     return;
   }
-
-  members.forEach(member => {
+  console.log("Rendering members:", data);
+  data.members.forEach(member => {
     console.log(member);
     const userId = member.user.id;         // always use related user.id
     const email = member.user.email;
 
-    const isSelf = (userId === user.id);
-    console.log("userId:", userId);
-    console.log("currentUserId:", user.id);
-    console.log("isSelf:", isSelf);
+    const isSelf = (userId === data.user.userId);
 
     const row = document.createElement("tr");
     row.innerHTML = `
