@@ -41,10 +41,27 @@ model User {
   profilePhotoVisibility ProfilePhotoVisibility[]
   flights                Flight[]
   quizResponses          QuizResponse[]
+  passwordResetTokens    PasswordResetToken[] // Password reset tokens
 
   // New: Composite index for efficient OAuth lookups
   @@index([authProvider, providerId], name: "idx_auth_provider")
   @@index([providerEmail], name: "idx_provider_email")
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  used      Boolean  @default(false)
+  ipAddress String?  @db.VarChar(45) // For rate limiting
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+  @@index([createdAt])
 }
 
 model UserPreferences {
