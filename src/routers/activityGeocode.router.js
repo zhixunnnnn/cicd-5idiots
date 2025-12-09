@@ -1,5 +1,5 @@
 const express = require("express");
-const { requireAdmin } = require("../middleware/auth.middleware");
+const { requireAuth } = require("../middleware/auth.middleware");
 const { prisma } = require("../prismaClient");
 const axios = require("axios");
 
@@ -29,7 +29,7 @@ async function geocodeActivity(activity) {
 }
 
 // POST /api/activities/geocode-missing
-router.post("/geocode-missing", requireAdmin, async (req, res, next) => {
+router.post("/geocode-missing", requireAuth, async (req, res, next) => {
   try {
     // optional: avoid geocoding exact duplicate name+city multiple times
     const activities = await prisma.activity.findMany({
