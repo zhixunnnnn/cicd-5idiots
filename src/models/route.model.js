@@ -59,27 +59,39 @@ function loadAirports() {
     }
   
     airports = lines
-      .slice(1)
-      .filter(line => line.trim().length > 0)
-      .map(line => {
-        const cols = line
-          .split(",")
-          .map(v => v.replace(/^"|"$/g, "")); // strip quotes
+    .slice(1)
+    .filter(line => line.trim().length > 0)
+    .map(line => {
+      const cols = line
+        .split(",")
+        .map(v => v.replace(/^"|"$/g, "")); // strip quotes
   
-        const type = cols[idxType];
-        const name = cols[idxName];
-        const country = cols[idxCountry];
-        const lat = parseFloat(cols[idxLat]);
-        const lon = parseFloat(cols[idxLon]);
-        if (!name || !country || isNaN(lat) || isNaN(lon)) return null;
+      const type = cols[idxType];          // large_airport / medium_airport / small_airport / ...
+      const name = cols[idxName];          // e.g. "Edwards Air Force Base"
+      const country = cols[idxCountry];
+      const lat = parseFloat(cols[idxLat]);
+      const lon = parseFloat(cols[idxLon]);
+      if (!name || !country || isNaN(lat) || isNaN(lon)) return null;
   
-        if (!["large_airport", "medium_airport", "small_airport"].includes(type)) {
-          return null;
-        }
+      // keep only real civil airports, no heliports, no airforce/air base
+      if (!["large_airport"].includes(type)) {
+        return null;
+      }
   
-        return { type, name, country, lat, lon };
-      })
-      .filter(a => a);
+      const lowerName = name.toLowerCase();
+      if (
+        lowerName.includes("air force base") ||
+        lowerName.includes("airforce base") ||
+        lowerName.includes("afb") ||
+        lowerName.includes("air base") ||
+        lowerName.includes("military")
+      ) {
+        return null;
+      }
+  
+      return { type, name, country, lat, lon };
+    })
+    .filter(a => a);
   
     console.log("Loaded airports:", airports.length);
   }
