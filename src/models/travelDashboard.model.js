@@ -77,9 +77,16 @@ function sumExpenses(expenses = []) {
   return expenses.reduce((total, expense) => total + Number(expense.amount || 0), 0);
 }
 
-module.exports.getTravelDashboard = async function getTravelDashboard(tripName) {
+module.exports.getTravelDashboard = async function getTravelDashboard(tripName, requestingUserId) {
+  // First, try to find a trip where the user is the creator or a member
   const trip = await prisma.trip.findFirst({
-    where: { tripName },
+    where: {
+      tripName,
+      OR: [
+        { createdBy: requestingUserId },
+        { members: { some: { userId: requestingUserId } } }
+      ]
+    },
     include: {
       creator: { include: { personalityProfile: true } },
       destinations: true,
@@ -88,11 +95,31 @@ module.exports.getTravelDashboard = async function getTravelDashboard(tripName) 
       transports: true,
       aiLogs: true,
       analyticsEvents: true,
+      members: true,
     },
   });
 
   if (!trip) {
     throw createError(404, 'Trip not found');
+  }
+
+  // Debug logging for permission check
+  console.log('=== Permission Check Debug ===');
+  console.log('Trip Name:', tripName);
+  console.log('Trip Creator ID:', trip.createdBy);
+  console.log('Requesting User ID:', requestingUserId);
+  console.log('Trip Members:', trip.members.map(m => ({ userId: m.userId, email: m.user?.email })));
+
+  //verify user is either the creator or a member
+  const isCreator = trip.createdBy === requestingUserId;
+  const isMember = trip.members.some(member => member.userId === requestingUserId);
+
+  console.log('Is Creator:', isCreator);
+  console.log('Is Member:', isMember);
+  console.log('===========================');
+
+  if (!isCreator && !isMember) {
+    throw createError(403, 'You do not have permission to view this trip');
   }
 
   const userId = trip.createdBy;
@@ -113,11 +140,24 @@ module.exports.getTravelDashboard = async function getTravelDashboard(tripName) 
 
   const stepsEvents = trip.analyticsEvents.filter((event) => event.eventType === 'daily_steps');
   const stepSeries = stepsEvents
-    .map((event) => ({
-      day: event.eventData?.label || event.eventData?.day || event.eventData?.date || 'Unknown',
-      steps: event.eventData?.steps || 0,
-    }))
-    .filter((entry) => entry.steps);
+    .map((event) => {
+      const date = event.eventData?.date;
+      const day = event.eventData?.day;
+      // Format as "Day DD" (e.g., "Mon 22")
+      let displayLabel = day || 'Unknown';
+      if (date) {
+        const dateObj = new Date(date);
+        const fmt = new Intl.DateTimeFormat('en-US', { weekday: 'short', day: 'numeric' });
+        displayLabel = fmt.format(dateObj);
+      }
+      return {
+        day: displayLabel,
+        date: date,
+        steps: event.eventData?.steps || 0,
+      };
+    })
+    .filter((entry) => entry.steps)
+    .sort((a, b) => new Date(a.date) - new Date(b.date));
 
   const distanceEvent = trip.analyticsEvents.find(
     (event) => event.eventType === 'distance_travelled'
@@ -267,8 +307,11 @@ module.exports.getTravelDashboard = async function getTravelDashboard(tripName) 
 
   return {
     tripMeta: {
+      tripId: trip.id,
       title: trip.tripName,
       dateRange: formatDateRange(trip.startDate, trip.endDate),
+      startDate: trip.startDate.toISOString().split('T')[0],
+      endDate: trip.endDate.toISOString().split('T')[0],
       days: Math.max(
         1,
         Math.ceil((trip.endDate.getTime() - trip.startDate.getTime()) / (1000 * 60 * 60 * 24))
