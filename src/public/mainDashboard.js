@@ -3,8 +3,19 @@ let userCurrency = 'USD';
 
 async function loadTrips() {
   try {
-    // Cookie is automatically sent with request (HttpOnly cookie)
-    const response = await fetch(API_BASE);
+    // Get token from localStorage (if "Remember Me" was checked)
+    const token = localStorage.getItem('token');
+    
+    // Build headers - only add Authorization if token exists in localStorage
+    const headers = {};
+    if (token && token !== 'null' && token !== 'undefined') {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    
+    const response = await fetch(API_BASE, {
+      headers: headers,
+      credentials: 'include' // Important: Send HttpOnly cookies for OAuth users
+    });
     
     if (!response.ok) {
       if (response.status === 401) {
