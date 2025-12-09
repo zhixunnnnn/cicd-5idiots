@@ -15,6 +15,7 @@ const flightRouter = require("./routers/Flight.router");
 const packingItemTemplateRouter = require("./routers/packingItemTemplate.router");
 const quizRouter = require("./routers/Quiz.router");
 const adminRouter = require("./routers/Admin.router");
+const passwordResetRouter = require("./routers/PasswordReset.router");
 const {
   requireAuth,
   redirectIfAuth,
@@ -71,8 +72,21 @@ app.get("/auth", redirectIfAuth, (req, res) => {
   res.sendFile(path.join(__dirname, "public", "auth.html"));
 });
 
+// Route for /forgot-password to serve forgot-password.html
+app.get("/forgot-password", redirectIfAuth, (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "forgot-password.html"));
+});
+
+// Route for /reset-password/:token to serve reset-password.html
+app.get("/reset-password/:token", redirectIfAuth, (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "reset-password.html"));
+});
+
 // Auth API routes (handles /auth/register, /auth/login)
 app.use("/auth", authRouter);
+
+// Password reset API routes (handles /auth/forgot-password, /auth/reset-password, /auth/verify-reset-token)
+app.use("/auth", passwordResetRouter);
 
 // Route for /home to serve home.html (dashboard) - Protected route
 // Uses requireAuth middleware to ensure only authenticated users can access
