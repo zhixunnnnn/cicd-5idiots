@@ -289,6 +289,7 @@ module.exports.getTravelDashboard = async function getTravelDashboard(tripName, 
 
   return {
     tripMeta: {
+      tripId: trip.id,
       title: trip.tripName,
       dateRange: formatDateRange(trip.startDate, trip.endDate),
       startDate: trip.startDate.toISOString().split('T')[0],
