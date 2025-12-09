@@ -11,6 +11,17 @@ const COUNTRY_ISO = {
   Finland: "FIN"
 };
 
+const TOKYO_AIRPORTS = [
+    {
+      name: "Haneda Airport",
+      coords: [139.7798, 35.5494]
+    },
+    {
+      name: "Narita Airport",
+      coords: [140.3929, 35.7732]
+    }
+  ];
+
 // City centres (lon, lat) for bias & fallback
 const CITY_CENTERS = {
   Tokyo: [139.6917, 35.6895],
@@ -46,6 +57,10 @@ async function findAirportNearCity(city, country) {
     params.focus_point_lon = center[0];
     params.focus_point_lat = center[1];
   }
+  
+  if (city === "Tokyo" && country === "Japan") {
+    return TOKYO_AIRPORTS[0];
+  }
 
   const res = await axios.get(ORS_GEOCODE_URL, { params });
   const features = res.data.features || [];
@@ -61,6 +76,7 @@ async function findAirportNearCity(city, country) {
     name,
     coords: [lon, lat]
   };
+  
 }
 
 // ORS Directions: from -> to
