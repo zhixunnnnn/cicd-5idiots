@@ -3,12 +3,16 @@ let userCurrency = 'USD';
 
 async function loadTrips() {
   try {
-    const token = localStorage.getItem('token');
-    const response = await fetch(API_BASE, {
-      headers: { 'Authorization': `Bearer ${token}` }
-    });
+    // Cookie is automatically sent with request (HttpOnly cookie)
+    const response = await fetch(API_BASE);
     
-    if (!response.ok) throw new Error('Failed to fetch trips');
+    if (!response.ok) {
+      if (response.status === 401) {
+        window.location.href = '/auth.html';
+        return;
+      }
+      throw new Error('Failed to fetch trips');
+    }
     
     const data = await response.json();
     userCurrency = data.userCurrency || 'USD';
