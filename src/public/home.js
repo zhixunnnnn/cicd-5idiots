@@ -679,28 +679,6 @@ async function initializeUserProfile() {
       userAvatar.textContent = getInitials(currentUser.name);
     }
   }
-
-  // Conditionally show admin dropdown item based on user role
-  // Security: Only display if userRole === 'admin' (server-side middleware provides ultimate security)
-  updateAdminDropdownVisibility();
-}
-
-/**
- * Updates admin dropdown item visibility based on user role
- * Follows SOLID principles: Single Responsibility - only handles UI visibility
- * Security Note: This is UI-only - server-side requireAdmin middleware provides actual security
- */
-function updateAdminDropdownVisibility() {
-  const adminDropdownItem = document.getElementById("adminDropdownItem");
-  if (!adminDropdownItem) return;
-
-  // Check if current user has admin role
-  // Security: This is only for UI display - server-side verification is required for actual access
-  if (currentUser && currentUser.userRole === "admin") {
-    adminDropdownItem.classList.remove("hidden");
-  } else {
-    adminDropdownItem.classList.add("hidden");
-  }
 }
 
 /**
@@ -2514,12 +2492,10 @@ function initializeUserDropdown() {
 
         // Handle actions
         if (action === "profile") {
-          window.location.href = "/profile";
+          // Navigate to profile page (if exists)
+          console.log("Navigate to profile");
         } else if (action === "settings") {
           window.location.href = "/settings";
-        } else if (action === "admin") {
-          // Admin page - server-side middleware will verify admin access
-          window.location.href = "/admin";
         } else if (action === "logout") {
           // Use AuthService for secure logout following SOLID principles
           AuthService.logout();
