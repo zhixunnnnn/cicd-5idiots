@@ -1,5 +1,9 @@
 const apiUrl = '.';
 
+console.log('=== Travel Dashboard Script Loaded ===');
+console.log('Current URL:', window.location.href);
+console.log('Query params:', window.location.search);
+
 // Chart instances (created on DOMContentLoaded)
 let stepsChart = null;
 let categoryChart = null;
@@ -306,32 +310,75 @@ function loadDashboard(tripName) {
     return;
   }
 
+  console.log('Loading dashboard for trip:', tripName);
+  
+  // Get token from localStorage (if "Remember Me" was checked)
+  const token = localStorage.getItem('token');
+  console.log('Token from localStorage:', token ? `${token.substring(0, 20)}...` : 'null');
+  
   // Encode trip name for URL (handles spaces and special characters)
   const encodedTripName = encodeURIComponent(tripName);
-  fetch(`${apiUrl}/travel_dashboard/${encodedTripName}`)
+  const url = `${apiUrl}/travel_dashboard/${encodedTripName}`;
+  console.log('Fetching from:', url);
+  
+  // Build headers - only add Authorization if token exists in localStorage
+  const headers = {};
+  if (token && token !== 'null' && token !== 'undefined') {
+    headers['Authorization'] = `Bearer ${token}`;
+    console.log('Using Authorization header with token from localStorage');
+  } else {
+    console.log('No token in localStorage, relying on HttpOnly cookie');
+  }
+  
+  fetch(url, {
+    headers: headers,
+    credentials: 'include' // Important: Send HttpOnly cookies for OAuth users
+  })
     .then((response) => {
+      console.log('Response status:', response.status);
+      console.log('Response ok:', response.ok);
+      
       if (!response.ok) {
-        throw new Error('Failed to fetch dashboard data.');
+        if (response.status === 401) {
+          alert('Session expired. Please log in again.');
+          localStorage.removeItem('token');
+          window.location.href = '/auth.html';
+          return;
+        }
+        if (response.status === 403) {
+          alert('You do not have permission to view this trip.');
+          window.location.href = '/main_dashboard';
+          return;
+        }
+        throw new Error(`Failed to fetch dashboard data. Status: ${response.status}`);
       }
       return response.json();
     })
     .then((data) => {
-      handleDashboardResponse(data);
+      console.log('Data received:', data);
+      if (data) {
+        handleDashboardResponse(data);
+      }
     })
     .catch((error) => {
-      console.error(error);
+      console.error('Error loading dashboard:', error);
       alert('Unable to load dashboard. Please check the trip name and try again.');
     });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  console.log('=== DOMContentLoaded fired ===');
+  
   initCharts();
   initializeStepsModal();
   initializeNavigationButtons();
   
   const initialTripName = getTripNameFromQuery();
+  console.log('Trip name from URL:', initialTripName);
 
+  // Load dashboard if trip name exists in URL
   if (initialTripName) {
+    console.log('Loading dashboard with trip name:', initialTripName);
     loadDashboard(initialTripName);
   } else {
     console.warn('No trip name provided in URL');

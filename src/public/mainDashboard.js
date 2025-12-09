@@ -3,12 +3,27 @@ let userCurrency = 'USD';
 
 async function loadTrips() {
   try {
+    // Get token from localStorage (if "Remember Me" was checked)
     const token = localStorage.getItem('token');
+    
+    // Build headers - only add Authorization if token exists in localStorage
+    const headers = {};
+    if (token && token !== 'null' && token !== 'undefined') {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    
     const response = await fetch(API_BASE, {
-      headers: { 'Authorization': `Bearer ${token}` }
+      headers: headers,
+      credentials: 'include' // Important: Send HttpOnly cookies for OAuth users
     });
     
-    if (!response.ok) throw new Error('Failed to fetch trips');
+    if (!response.ok) {
+      if (response.status === 401) {
+        window.location.href = '/auth.html';
+        return;
+      }
+      throw new Error('Failed to fetch trips');
+    }
     
     const data = await response.json();
     userCurrency = data.userCurrency || 'USD';
@@ -217,13 +232,23 @@ document.getElementById('createTripForm').addEventListener('submit', async (e) =
   };
   
   try {
+    // Get token from localStorage (if "Remember Me" was checked)
     const token = localStorage.getItem('token');
+    
+    // Build headers - always include Content-Type
+    const headers = {
+      'Content-Type': 'application/json'
+    };
+    
+    // Only add Authorization header if token exists in localStorage
+    if (token && token !== 'null' && token !== 'undefined') {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    
     const response = await fetch(`${API_BASE}/create`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-      },
+      headers: headers,
+      credentials: 'include', // Important: Send HttpOnly cookies for OAuth users
       body: JSON.stringify(tripData)
     });
     

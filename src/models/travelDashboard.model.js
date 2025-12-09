@@ -78,8 +78,15 @@ function sumExpenses(expenses = []) {
 }
 
 module.exports.getTravelDashboard = async function getTravelDashboard(tripName, requestingUserId) {
+  // First, try to find a trip where the user is the creator or a member
   const trip = await prisma.trip.findFirst({
-    where: { tripName },
+    where: {
+      tripName,
+      OR: [
+        { createdBy: requestingUserId },
+        { members: { some: { userId: requestingUserId } } }
+      ]
+    },
     include: {
       creator: { include: { personalityProfile: true } },
       destinations: true,
@@ -96,9 +103,20 @@ module.exports.getTravelDashboard = async function getTravelDashboard(tripName, 
     throw createError(404, 'Trip not found');
   }
 
+  // Debug logging for permission check
+  console.log('=== Permission Check Debug ===');
+  console.log('Trip Name:', tripName);
+  console.log('Trip Creator ID:', trip.createdBy);
+  console.log('Requesting User ID:', requestingUserId);
+  console.log('Trip Members:', trip.members.map(m => ({ userId: m.userId, email: m.user?.email })));
+
   //verify user is either the creator or a member
   const isCreator = trip.createdBy === requestingUserId;
   const isMember = trip.members.some(member => member.userId === requestingUserId);
+
+  console.log('Is Creator:', isCreator);
+  console.log('Is Member:', isMember);
+  console.log('===========================');
 
   if (!isCreator && !isMember) {
     throw createError(403, 'You do not have permission to view this trip');
