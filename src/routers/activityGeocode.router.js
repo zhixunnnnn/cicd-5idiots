@@ -8,6 +8,14 @@ const router = express.Router();
 const ORS_API_KEY = process.env.ORS_API_KEY;
 const ORS_GEOCODE_URL = "https://api.openrouteservice.org/geocode/search";
 
+const CITY_CENTERS = {
+  Tokyo: [139.6917, 35.6895],
+  Helsinki: [24.9384, 60.1699],
+  Rovaniemi: [25.7240, 66.5030],
+  Beijing: [116.4074, 39.9042] // add Beijing
+};
+
+
 // Country name → ISO3 code
 const COUNTRY_ISO = {
   Japan: "JPN",
@@ -16,14 +24,9 @@ const COUNTRY_ISO = {
 
 // Geocode a single activity using ORS
 async function geocodeActivity(activity) {
-  let name = activity.name || "";
+  const name = activity.name || "";
   const city = activity.city || "";
   const country = activity.country || "";
-
-  // Special-case: Nordic Unique Travels -> more generic, location-like text
-  if (name === "Nordic Unique Travels" && city === "Rovaniemi" && country === "Finland") {
-    name = "Northern Lights tour";
-  }
 
   const textParts = [name, city, country].filter(Boolean);
   const text = textParts.join(", ");
@@ -34,16 +37,30 @@ async function geocodeActivity(activity) {
     size: 1
   };
 
+  // Country restriction
+  const COUNTRY_ISO = {
+    Japan: "JPN",
+    Finland: "FIN",
+    China: "CHN"
+  };
   const iso = COUNTRY_ISO[country];
   if (iso) {
     params["boundary.country"] = iso;
+  }
+
+  // Bias results near the given city centre
+  const center = CITY_CENTERS[city];
+  if (center) {
+    params.focus_point_lon = center[0];
+    params.focus_point_lat = center[1];
   }
 
   const res = await axios.get(ORS_GEOCODE_URL, { params });
   const features = res.data.features || [];
   if (!features.length) return null;
 
-  const [lon, lat] = features[0].geometry.coordinates;
+  const feat = features[0];
+  const [lon, lat] = feat.geometry.coordinates;
   return { lat, lon };
 }
 

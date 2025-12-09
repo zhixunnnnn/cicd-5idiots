@@ -15,7 +15,6 @@ const airportIcon = L.divIcon({
     iconSize: [24, 24],
     iconAnchor: [12, 12]
   });
-
 function showLoadingState() {
   const el = document.getElementById("map");
   el.innerHTML = `
@@ -131,35 +130,57 @@ function drawRouteOnMap(data) {
   
     const layers = [];
   
-    // Route line (green)
     const coords = data.route.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
-    const line = L.polyline(coords, {
-      color: "#22c55e",
-      weight: 4
-    });
+    const line = L.polyline(coords, { color: "#22c55e", weight: 4 });
     layers.push(line);
   
-    // Airport marker (✈️)
+    // airport ✈️
     const startMarker = L.marker([data.start.lat, data.start.lon], {
       icon: airportIcon,
       title: data.start.label
-    }).bindTooltip("Airport: " + data.start.label, { permanent: false });
+    }).bindTooltip("Airport: " + data.start.label);
     layers.push(startMarker);
   
-    const endMarker = L.marker([data.activity.lat, data.activity.lon], {
-      title: data.activity.name
-    }).bindTooltip("Activity: " + data.activity.name, { permanent: false });
+    // where the route actually ends
+    const end = data.routeEnd || {
+      type: "activity",
+      label: data.activity.name,
+      lon: data.activity.lon,
+      lat: data.activity.lat
+    };
+  
+    const endMarker = L.marker([end.lat, end.lon], {
+      title: end.label
+    }).bindTooltip(
+      end.type === "city_center"
+        ? "Rerouted to nearest drivable point (city centre)"
+        : "Activity: " + end.label
+    );
     layers.push(endMarker);
+  
+    // always show the original activity point too
+    const activityMarker = L.circleMarker(
+      [data.activity.lat, data.activity.lon],
+      {
+        radius: 4,
+        color: "#f97316", // orange
+        weight: 2
+      }
+    ).bindTooltip("Actual activity location (not drivable)");
+    layers.push(activityMarker);
   
     currentRouteLayer = L.layerGroup(layers).addTo(map);
   
     const bounds = L.latLngBounds([
       [data.start.lat, data.start.lon],
+      [end.lat, end.lon],
       [data.activity.lat, data.activity.lon],
       ...coords
     ]);
     map.fitBounds(bounds.pad(0.3));
   }
+  
+  
 
 function formatKm(meters) {
   return (meters / 1000).toFixed(1) + " km";
@@ -171,7 +192,53 @@ function formatMinutes(seconds) {
 
 function renderRouteInfo(data) {
     const info = document.getElementById("route-info");
-    const { start, activity, route } = data;
+    if (!info) return;
+  
+    let totalDistance = 0;
+    let totalDuration = 0;
+    let details = [];
+  
+    // Two-leg style (legs.walk / legs.drive)
+    if (data.legs) {
+      if (data.legs.walk) {
+        totalDistance += data.legs.walk.distanceMeters || 0;
+        totalDuration += data.legs.walk.durationSeconds || 0;
+        details.push(`Walk: activity → city centre`);
+      }
+      if (data.legs.drive) {
+        totalDistance += data.legs.drive.distanceMeters || 0;
+        totalDuration += data.legs.drive.durationSeconds || 0;
+        details.push(`Drive: city centre → airport`);
+      }
+    }
+    // Single route style
+    else if (data.route) {
+      totalDistance += data.route.distanceMeters || 0;
+      totalDuration += data.route.durationSeconds || 0;
+      details.push(`Route: airport ↔ activity`);
+    } else {
+      info.textContent = "No route data available for this activity.";
+      return;
+    }
+
+    if (data.reroutedFromNonDrivable) {
+        details.push("Activity location is not drivable; rerouted to nearest drivable point (city centre).");
+    }
+    const distanceLabel = totalDistance
+      ? formatKm(totalDistance)
+      : "N/A";
+    const durationLabel = totalDuration
+      ? formatMinutes(totalDuration)
+      : "N/A";
+  
+    const fromLabel = data.start ? data.start.label : "Airport";
+    const toLabel = data.activity ? data.activity.name : "Activity";
+    const cityLabel =
+      data.activity && (data.activity.city || data.activity.country)
+        ? `${data.activity.city || ""}${
+            data.activity.city && data.activity.country ? ", " : ""
+          }${data.activity.country || ""}`
+        : "";
   
     info.innerHTML = `
       <div class="space-y-2 text-sm">
@@ -179,40 +246,36 @@ function renderRouteInfo(data) {
           <div class="text-xs uppercase tracking-wide text-slate-400 mb-1">
             Destination
           </div>
-          <div class="font-semibold text-slate-100">${activity.name}</div>
-          <div class="text-xs text-slate-400">
-            ${activity.city || ""}${activity.city && activity.country ? ", " : ""}${activity.country || ""}
-          </div>
+          <div class="font-semibold text-slate-100">${toLabel}</div>
+          <div class="text-xs text-slate-400">${cityLabel}</div>
+        </div>
+  
+        <div class="mt-2 text-xs text-slate-300">
+          ${details.join(" · ")}
         </div>
   
         <div class="grid grid-cols-2 gap-3 mt-2">
           <div class="rounded-lg bg-slate-900 border border-slate-800 px-3 py-2">
-            <div class="text-xs text-slate-400">From</div>
-            <div class="text-sm text-slate-100">${start.label}</div>
+            <div class="text-xs text-slate-400">Total distance</div>
+            <div class="text-sm text-emerald-400 font-semibold">
+              ${distanceLabel}
+            </div>
           </div>
           <div class="rounded-lg bg-slate-900 border border-slate-800 px-3 py-2">
-            <div class="text-xs text-slate-400">Mode</div>
-            <div class="text-sm text-slate-100">Driving</div>
+            <div class="text-xs text-slate-400">Total duration</div>
+            <div class="text-sm text-emerald-400 font-semibold">
+              ${durationLabel}
+            </div>
           </div>
         </div>
   
-        <div class="grid grid-cols-2 gap-3 mt-2">
-          <div class="rounded-lg bg-slate-900 border border-slate-800 px-3 py-2">
-            <div class="text-xs text-slate-400">Distance</div>
-            <div class="text-sm text-emerald-400 font-semibold">
-              ${formatKm(route.distanceMeters)}
-            </div>
-          </div>
-          <div class="rounded-lg bg-slate-900 border border-slate-800 px-3 py-2">
-            <div class="text-xs text-slate-400">Duration</div>
-            <div class="text-sm text-emerald-400 font-semibold">
-              ${formatMinutes(route.durationSeconds)}
-            </div>
-          </div>
+        <div class="mt-2 text-xs text-slate-400">
+          From: <span class="text-slate-200">${fromLabel}</span>
         </div>
       </div>
     `;
   }
+  
 
 window.addEventListener("DOMContentLoaded", () => {
   initMap();
