@@ -1,11 +1,39 @@
-// public/map.js
-
 let map;
 let markersLayer;
 let currentRouteLayer;
 
-function initMap() {
-  map = L.map("map").setView([20, 0], 2); // world view
+const airportIcon = L.divIcon({
+    className: "airport-icon",
+    html: "✈️",
+    iconSize: [24, 24],
+    iconAnchor: [12, 12]
+  });
+  
+  const activityIcon = L.divIcon({
+    className: "activity-icon",
+    html: "📍",
+    iconSize: [24, 24],
+    iconAnchor: [12, 12]
+  });
+
+function showLoadingState() {
+  const el = document.getElementById("map");
+  el.innerHTML = `
+    <div class="w-full h-full flex items-center justify-center">
+      <div class="text-slate-400 text-sm">Loading activities and map...</div>
+    </div>
+  `;
+}
+
+function clearLoadingState() {
+  const el = document.getElementById("map");
+  el.innerHTML = ""; // Leaflet will take over this div
+}
+
+function initMapWithActivities(activities) {
+  clearLoadingState();
+
+  map = L.map("map").setView([20, 0], 2);
 
   L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
     maxZoom: 19,
@@ -13,31 +41,41 @@ function initMap() {
   }).addTo(map);
 
   markersLayer = L.layerGroup().addTo(map);
+
+  activities.forEach(addActivityMarker);
+
+  if (activities.length > 0) {
+    const bounds = L.latLngBounds(
+      activities.map(a => [a.latitude, a.longitude])
+    );
+    map.fitBounds(bounds.pad(0.2));
+  }
 }
 
-async function loadActivities() {
+async function loadActivitiesAndInitMap() {
+  showLoadingState();
   try {
     const res = await fetch("/api/activities/map");
     const activities = await res.json();
-
     if (!Array.isArray(activities)) {
-      console.error("Invalid activities response", activities);
-      return;
+      throw new Error("Invalid activities response");
     }
-
-    activities.forEach(addActivityMarker);
-
-    if (activities.length > 0) {
-      // Fit map to markers
-      const bounds = L.latLngBounds(
-        activities.map(a => [a.latitude, a.longitude])
-      );
-      map.fitBounds(bounds.pad(0.2));
-    }
+    initMapWithActivities(activities);
   } catch (err) {
-    console.error("Failed to load activities", err);
+    const el = document.getElementById("map");
+    el.innerHTML = `
+      <div class="w-full h-full flex items-center justify-center">
+        <div class="text-red-400 text-sm">
+          Failed to load activities/map: ${err.message}
+        </div>
+      </div>
+    `;
   }
 }
+
+window.addEventListener("DOMContentLoaded", () => {
+  loadActivitiesAndInitMap();
+});
 
 function activityPopupHtml(a) {
   return `
@@ -87,21 +125,41 @@ async function requestRouteFromAirport(activityId) {
 }
 
 function drawRouteOnMap(data) {
-  if (currentRouteLayer) {
-    map.removeLayer(currentRouteLayer);
+    if (currentRouteLayer) {
+      map.removeLayer(currentRouteLayer);
+    }
+  
+    const layers = [];
+  
+    // Route line (green)
+    const coords = data.route.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
+    const line = L.polyline(coords, {
+      color: "#22c55e",
+      weight: 4
+    });
+    layers.push(line);
+  
+    // Airport marker (✈️)
+    const startMarker = L.marker([data.start.lat, data.start.lon], {
+      icon: airportIcon,
+      title: data.start.label
+    }).bindTooltip("Airport: " + data.start.label, { permanent: false });
+    layers.push(startMarker);
+  
+    const endMarker = L.marker([data.activity.lat, data.activity.lon], {
+      title: data.activity.name
+    }).bindTooltip("Activity: " + data.activity.name, { permanent: false });
+    layers.push(endMarker);
+  
+    currentRouteLayer = L.layerGroup(layers).addTo(map);
+  
+    const bounds = L.latLngBounds([
+      [data.start.lat, data.start.lon],
+      [data.activity.lat, data.activity.lon],
+      ...coords
+    ]);
+    map.fitBounds(bounds.pad(0.3));
   }
-
-  const coords = data.route.geometry.coordinates; // [lon, lat] pairs
-  const latLngs = coords.map(([lon, lat]) => [lat, lon]);
-
-  currentRouteLayer = L.polyline(latLngs, {
-    color: "#22c55e",
-    weight: 4
-  }).addTo(map);
-
-  const bounds = L.latLngBounds(latLngs);
-  map.fitBounds(bounds.pad(0.3));
-}
 
 function formatKm(meters) {
   return (meters / 1000).toFixed(1) + " km";
