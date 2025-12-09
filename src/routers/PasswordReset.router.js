@@ -1,7 +1,7 @@
 const express = require("express");
 const { PrismaClient } = require("@prisma/client");
 const crypto = require("crypto");
-const bcrypt = require("bcrypt");
+const argon2 = require("argon2");
 const { sendPasswordResetEmail } = require("../utils/emailService");
 
 const prisma = new PrismaClient();
@@ -351,7 +351,7 @@ router.post("/reset-password", async (req, res, next) => {
     }
 
     // Hash the new password
-    const passwordHash = await bcrypt.hash(newPassword, 10);
+    const passwordHash = await argon2.hash(newPassword);
 
     // Update user password and mark token as used
     await prisma.$transaction([
