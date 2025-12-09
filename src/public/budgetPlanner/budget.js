@@ -205,6 +205,20 @@ class BudgetPlanner {
                 this.addExpense();
             }
         });
+
+        // Expense currency change
+        document.getElementById('expenseCurrency').addEventListener('change', (e) => {
+            this.updateSGDEquivalent();
+        });
+
+        // Expense amount input
+        document.getElementById('expenseAmount').addEventListener('input', (e) => {
+            this.updateSGDEquivalent();
+        });
+
+        // Set default expense date to today
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('expenseDate').value = today;
     }
 
     updateBudget() {
@@ -262,19 +276,37 @@ class BudgetPlanner {
         });
 
         Object.entries(this.state.budget.categories).forEach(([key, category]) => {
-            const div = document.createElement('div');
-            div.className = 'flex justify-between items-center p-3 bg-gray-50 rounded-lg';
-            div.innerHTML = `
-                <div class="flex items-center gap-3">
-                    <div class="w-4 h-4 rounded-full" style="background-color: ${category.color}"></div>
-                    <span class="font-medium">${category.label}</span>
+            const categoryDiv = document.createElement('div');
+            categoryDiv.className = 'bg-gray-50 rounded-lg p-4 mb-4 border border-gray-200';
+
+            categoryDiv.innerHTML = `
+                <div class="flex justify-between items-center mb-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-4 h-4 rounded-full" style="background-color: ${category.color}"></div>
+                        <span class="font-medium text-gray-900">${category.label}</span>
+                    </div>
+                    <div class="text-right">
+                        <div class="font-semibold text-gray-900">${formatter.format(this.convertFromBase(category.amount, currency))}</div>
+                        <div class="text-sm text-gray-500">${category.percentage.toFixed(2)}%</div>
+                    </div>
                 </div>
-                <div class="text-right">
-                    <div class="font-semibold">${formatter.format(this.convertFromBase(category.amount, currency))}</div>
-                    <div class="text-sm text-gray-500">${category.percentage}%</div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-gray-500">0%</span>
+                    <input type="range" min="0" max="100" value="${category.percentage}" step="0.01"
+                           class="percentage-slider flex-1" data-category="${key}">
+                    <span class="text-xs text-gray-500">100%</span>
                 </div>
             `;
-            container.appendChild(div);
+
+            // Add event listeners
+            const slider = categoryDiv.querySelector('.percentage-slider');
+
+            slider.addEventListener('input', (e) => {
+                const newValue = parseFloat(e.target.value);
+                this.updateCategoryPercentage(key, newValue);
+            });
+
+            container.appendChild(categoryDiv);
         });
     }
 
@@ -318,18 +350,27 @@ class BudgetPlanner {
         const description = document.getElementById('expenseDescription').value.trim();
         const amount = parseFloat(document.getElementById('expenseAmount').value);
         const category = document.getElementById('expenseCategory').value;
+        const expenseDate = document.getElementById('expenseDate').value;
+        const expenseCurrency = document.getElementById('expenseCurrency').value;
+        const traveller = document.getElementById('expenseTraveller').value.trim();
 
         if (!description || isNaN(amount) || amount <= 0) {
             alert('Please enter a valid description and amount');
             return;
         }
 
+        // Convert amount to SGD base
+        const sgdAmount = expenseCurrency ? this.convertToBase(amount, expenseCurrency) : amount;
+
         const expense = {
             id: Date.now(),
             description,
-            amount,
+            amount: sgdAmount,
             category: category || this.autoCategorize(description),
-            date: new Date().toISOString()
+            date: expenseDate ? new Date(expenseDate).toISOString() : new Date().toISOString(),
+            originalAmount: amount,
+            originalCurrency: expenseCurrency || 'SGD',
+            traveller: traveller || null
         };
 
         this.state.expenses.push(expense);
@@ -338,6 +379,8 @@ class BudgetPlanner {
         // Clear inputs
         document.getElementById('expenseDescription').value = '';
         document.getElementById('expenseAmount').value = '';
+        document.getElementById('expenseTraveller').value = '';
+        document.getElementById('sgdEquivalent').textContent = '';
 
         this.renderExpenses();
         this.updateUI();
@@ -374,14 +417,24 @@ class BudgetPlanner {
         });
 
         this.state.expenses.slice(-10).reverse().forEach(expense => {
+            const displayAmount = expense.originalAmount && expense.originalCurrency
+                ? this.convertFromBase(expense.amount, currency)
+                : this.convertFromBase(expense.amount, currency);
+
             const div = document.createElement('div');
             div.className = 'flex justify-between items-center p-3 bg-gray-50 rounded-lg';
             div.innerHTML = `
                 <div>
                     <div class="font-medium">${expense.description}</div>
-                    <div class="text-sm text-gray-500 capitalize">${expense.category}</div>
+                    <div class="text-sm text-gray-500 capitalize">${expense.category}${expense.traveller ? ` • ${expense.traveller}` : ''}</div>
+                    <div class="text-xs text-gray-400">${new Date(expense.date).toLocaleDateString()}</div>
                 </div>
-                <div class="font-semibold">${formatter.format(this.convertFromBase(expense.amount, currency))}</div>
+                <div class="text-right">
+                    <div class="font-semibold">${formatter.format(displayAmount)}</div>
+                    ${expense.originalAmount && expense.originalCurrency && expense.originalCurrency !== currency
+                        ? `<div class="text-xs text-gray-500">${expense.originalCurrency} ${expense.originalAmount.toFixed(2)}</div>`
+                        : ''}
+                </div>
             `;
             container.appendChild(div);
         });
@@ -653,6 +706,77 @@ class BudgetPlanner {
             statusDiv.textContent = `${absDifference.toFixed(0)}% below recommendation`;
             statusDiv.className = 'w-full px-4 py-3 border border-orange-300 bg-orange-50 text-orange-800 text-center font-medium';
         }
+    }
+
+    updateSGDEquivalent() {
+        const amountInput = document.getElementById('expenseAmount');
+        const currencySelect = document.getElementById('expenseCurrency');
+        const sgdEquivalentDiv = document.getElementById('sgdEquivalent');
+
+        if (!amountInput || !currencySelect || !sgdEquivalentDiv) return;
+
+        const amount = parseFloat(amountInput.value);
+        const selectedCurrency = currencySelect.value;
+
+        if (isNaN(amount) || amount <= 0 || !selectedCurrency) {
+            sgdEquivalentDiv.textContent = '';
+            return;
+        }
+
+        const sgdAmount = this.convertToBase(amount, selectedCurrency);
+        sgdEquivalentDiv.textContent = `≈ SGD ${sgdAmount.toFixed(2)}`;
+    }
+
+    updateCategoryPercentage(categoryKey, newPercentage) {
+        // Ensure percentage is between 0 and 100
+        newPercentage = Math.max(0, Math.min(100, newPercentage));
+
+        const currentPercentage = this.state.budget.categories[categoryKey].percentage;
+        const difference = newPercentage - currentPercentage;
+
+        if (difference === 0) return; // No change needed
+
+        // Get all other categories
+        const otherCategories = Object.keys(this.state.budget.categories).filter(key => key !== categoryKey);
+
+        // Calculate total percentage of other categories
+        const totalOtherPercentage = otherCategories.reduce((sum, key) => sum + this.state.budget.categories[key].percentage, 0);
+
+        if (totalOtherPercentage === 0) {
+            // If all other categories are 0, distribute evenly among them
+            const evenShare = (100 - newPercentage) / otherCategories.length;
+            otherCategories.forEach(key => {
+                this.state.budget.categories[key].percentage = Math.max(0, evenShare);
+            });
+        } else {
+            // Distribute the difference proportionally among other categories
+            otherCategories.forEach(key => {
+                const category = this.state.budget.categories[key];
+                const proportion = category.percentage / totalOtherPercentage;
+                const adjustment = difference * proportion;
+                category.percentage = Math.max(0, category.percentage - adjustment);
+            });
+        }
+
+        // Set the new percentage for the changed category
+        this.state.budget.categories[categoryKey].percentage = newPercentage;
+
+        // Ensure total is exactly 100% (handle floating point precision issues)
+        const total = Object.values(this.state.budget.categories).reduce((sum, cat) => sum + cat.percentage, 0);
+        if (Math.abs(total - 100) > 0.01) {
+            // Adjust the largest category to make total exactly 100
+            const largestCategory = Object.keys(this.state.budget.categories).reduce((a, b) =>
+                this.state.budget.categories[a].percentage > this.state.budget.categories[b].percentage ? a : b
+            );
+            this.state.budget.categories[largestCategory].percentage += (100 - total);
+        }
+
+        // Recalculate amounts
+        this.updateBudget();
+
+        // Save to localStorage and update UI
+        this.saveToLocalStorage();
+        this.updateUI();
     }
 }
 

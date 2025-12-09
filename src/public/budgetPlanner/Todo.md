@@ -1,34 +1,91 @@
-## TODO
+## 6. Budget Breakdown (Categories + Chart)
 
-- [x] Update "Others" allocation logic
-  - When a category slider increases and there is not enough remaining budget in "Others", do not allow "Others" to go negative.
-  - Instead, only adjust the category's own value (and any other unlocked categories as per existing rules).
-  - Only increase or decrease the "Others" category when there is surplus budget to be allocated or reclaimed.
+- [ ] Keep a fixed set of categories:
+  - [ ] Accommodation, Food, Transport, Attractions, Shopping, Other.
+  - [ ] Do NOT allow users to rename or add/remove categories.
 
-- [x] Add direct amount edit popup
-  - [x] Add an "Edit" button at the end of each category row, next to the displayed amount.
-  - [x] When the user clicks "Edit", open a modal popup that asks for the amount they want to allocate directly to that category.
-  - [x] On Save, update:
-    - The category's amount display.
-    - The corresponding slider position (percentage).
-    - The allocation chart and any related totals that depend on this category.
+- [ ] Show a table/list for the breakdown:
+  - [ ] One row per category.
+  - [ ] Columns: Category name, Percentage of total budget, Calculated amount (in SGD base).
+  - [ ] Display the percentage with exactly 2 decimal places (e.g. `25.00%`).
 
-3. Standardize and brighten button colors  
-   - Update the "Edit", "Lock", and any other action buttons in the category breakdown section to use a single, consistent color style (background, text color, hover state).  
-   - Change these buttons to a brighter color that matches the current palette so they stand out more clearly against the background.  
-   - Ensure the updated styling is applied across all categories (accom, food, shop, attr, trans, buffer, others) so the interface looks visually unified.
+- [ ] Ensure category percentages are valid:
+  - [ ] Validate that the sum of all category percentages is 100.00% (within rounding).
+  - [ ] If user edits a percentage and the total is not 100.00%, either:
+    - [ ] Show a validation message, OR
+    - [ ] Auto-adjust the “Other” category to make the total 100.00%.
 
-4. Adjust per-category row layout  
-   For each main category block (e.g. Accommodation, Food, etc.), update the structure to:
+- [ ] Link breakdown to a visual chart:
+  - [ ] Use the category percentages to drive a pie chart.
+  - [ ] When percentages change, update the chart data and redraw so the visual always matches the table.
 
-   - **Row 1:**  
-     - Show the category name.  
-     - Show the current percentage value.  
-     - Show the lock/unlock button.
+## 7. Category Editing Interaction
 
-   - **Row 2:**  
-     - Show only the slider control for adjusting the percentage.
+- [ ] Provide a way for users to change category percentages:
+  - [ ] Option A: Clicking a category row opens a popup/modal where they can type a new percentage.
+  - [ ] Option B: Show sliders (0–100) for each category and update the percentage label as they move it.
 
+<<<<<<< Updated upstream
    - **Row 3:**  
      - Show the allocated amount.  
      - Place the "Edit" button at the end of this row, aligned with the amount.
+=======
+- [ ] Handle edge cases when editing:
+  - [ ] Prevent negative percentages.
+  - [ ] Prevent any single category from exceeding 100%.
+  - [ ] Prevent overall total from drifting too far from 100% (either block save or auto-correct “Other”).
+  - [ ] Always re-format to 2 decimal places after edits.
+
+- [ ] After any edit:
+  - [ ] Recalculate each category amount = `totalBudgetSGD * (categoryPercent / 100)`.
+  - [ ] Update the pie chart and the amounts shown in the table.
+
+## 8. Add Expense (MVC + Database + Currency)
+
+- [ ] “Add Expense” form:
+  - [ ] Fields: Description, Category, Date, Amount, Currency, (optional) Traveller, (optional) Country/City.
+  - [ ] Show the Amount label as “Amount (in selected currency)” to make it clear to users.
+
+- [ ] Tie expense currency to the selected display currency:
+  - [ ] When the user opens the form, default the Currency field to the current `state.currency.selected`.
+  - [ ] When the user types an amount, treat it as being in that selected currency.
+
+- [ ] Convert and store expenses in base SGD:
+  - [ ] On submit:
+    - [ ] Convert the entered amount from the selected currency into base SGD using the exchange rates.
+    - [ ] Store this base SGD value in the database (and/or state) so all totals use a consistent base.
+  - [ ] Also keep the original currency code and original amount if needed for display.
+
+- [ ] Show SGD equivalent under the Amount input:
+  - [ ] While the user is typing an amount:
+    - [ ] Calculate the equivalent in SGD using the current rates.
+    - [ ] Display helper text like: “≈ SGD X.XX” right below the input.
+  - [ ] Update this helper text whenever the amount or selected currency changes.
+
+- [ ] Backend integration (MVC with Prisma & NeonDB):
+  - [ ] In the controller handling “Add Expense”:
+    - [ ] Receive the form data (description, category, date, amount in base SGD, currency, etc.).
+    - [ ] Use Prisma and the `Expense` model from `schema.prisma` to insert a new row into the `expense` table.
+    - [ ] Confirm using the provided NeonDB connection string.
+  - [ ] Return the created expense as JSON to the front-end.
+
+- [ ] After successful insert:
+  - [ ] Add the new expense to the client-side expenses list.
+  - [ ] Recalculate total spent (in SGD) and remaining budget.
+  - [ ] Refresh any summaries, daily recommendation, and charts that depend on expenses.
+
+## 9. Final Wiring and Testing
+
+- [ ] Ensure all sections react together:
+  - [ ] Changing country/dates/trip type affects recommended budget and Budget Status.
+  - [ ] Changing total budget affects category amounts and pie chart.
+  - [ ] Changing selected currency affects all displayed amounts but does not change stored SGD values.
+  - [ ] Adding an expense instantly updates totals and Budget Status.
+
+- [ ] Testing:
+  - [ ] Try different countries and confirm city dropdown filters correctly.
+  - [ ] Try changing category percentages and check they stay at 2 decimal places and total 100%.
+  - [ ] Add expenses in multiple currencies and verify:
+    - [ ] The SGD equivalent shown is correct.
+    - [ ] The totals and remaining budget look right when you switch display currency.
+>>>>>>> Stashed changes
