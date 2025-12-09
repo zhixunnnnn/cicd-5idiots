@@ -231,6 +231,11 @@ function handleDashboardResponse(data) {
   const cities = data.tripMeta?.cities?.join(', ') || '—';
   setText('tripCities', cities);
   
+  // Store trip ID and dates globally
+  if (data.tripMeta?.tripId) {
+    window.tripId = data.tripMeta.tripId;
+  }
+  
   // Store trip dates for date validation in modal
   if (data.tripMeta?.startDate && data.tripMeta?.endDate) {
     window.tripDateRange = {
@@ -322,6 +327,7 @@ function loadDashboard(tripName) {
 document.addEventListener('DOMContentLoaded', () => {
   initCharts();
   initializeStepsModal();
+  initializeNavigationButtons();
   
   const initialTripName = getTripNameFromQuery();
 
@@ -331,6 +337,32 @@ document.addEventListener('DOMContentLoaded', () => {
     console.warn('No trip name provided in URL');
   }
 });
+
+// Navigation Buttons for Packing List and Trip Members
+function initializeNavigationButtons() {
+  const packingListBtn = document.getElementById('packingListBtn');
+  const tripMembersBtn = document.getElementById('tripMembersBtn');
+  
+  if (packingListBtn) {
+    packingListBtn.addEventListener('click', () => {
+      if (window.tripId) {
+        window.location.href = `/packingListHTML/packingList.html?tripId=${encodeURIComponent(window.tripId)}`;
+      } else {
+        alert('Trip ID not found');
+      }
+    });
+  }
+  
+  if (tripMembersBtn) {
+    tripMembersBtn.addEventListener('click', () => {
+      if (window.tripId) {
+        window.location.href = `/packingListHTML/memberList.html?tripId=${encodeURIComponent(window.tripId)}`;
+      } else {
+        alert('Trip ID not found');
+      }
+    });
+  }
+}
 
 // Steps Modal Functionality
 function initializeStepsModal() {
