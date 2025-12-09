@@ -78,7 +78,18 @@ function sumExpenses(expenses = []) {
 }
 
 module.exports.getTravelDashboard = async function getTravelDashboard(tripName, requestingUserId) {
-  // First, try to find a trip where the user is the creator or a member
+  console.log('=== Travel Dashboard Query Debug ===');
+  console.log('Looking for trip:', tripName);
+  console.log('Requesting user:', requestingUserId);
+  
+  // First, let's see ALL trips with this name
+  const allTripsWithName = await prisma.trip.findMany({
+    where: { tripName },
+    select: { id: true, tripName: true, createdBy: true }
+  });
+  console.log('All trips with this name:', allTripsWithName);
+  
+  // Now try to find a trip where the user is the creator or a member
   const trip = await prisma.trip.findFirst({
     where: {
       tripName,
@@ -98,6 +109,9 @@ module.exports.getTravelDashboard = async function getTravelDashboard(tripName, 
       members: true,
     },
   });
+  
+  console.log('Trip found with access filter:', trip ? trip.id : 'null');
+  console.log('=====================================');
 
   if (!trip) {
     throw createError(404, 'Trip not found');
