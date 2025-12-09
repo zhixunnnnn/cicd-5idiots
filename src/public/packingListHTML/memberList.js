@@ -27,16 +27,17 @@ fetch(`${apiUrl}/trip/${tripId}/members`, {
 function renderMembers(data) {
   const tableBody = document.getElementById("membersTableBody");
   tableBody.innerHTML = "";
+
   if (data.members.length === 0) {
-    tableBody.innerHTML = `<tr><td colspan="2">No members found</td></tr>`;
+    tableBody.innerHTML = `<tr><td colspan="3">No members found</td></tr>`;
     return;
   }
-  console.log("Rendering members:", data);
+
   data.members.forEach(member => {
-    console.log(member);
-    const userId = member.user.id;         // always use related user.id
+    const userId = member.user.id;
     const email = member.user.email;
 
+    // Check if this is the current logged-in user
     const isSelf = (userId === data.user.userId);
 
     const row = document.createElement("tr");
@@ -49,10 +50,19 @@ function renderMembers(data) {
             : `<button onclick="removeMember('${userId}')">Remove</button>`
         }
       </td>
+      <td>
+        <button onclick="viewPackingList('${tripId}', '${userId}')">View Packing List</button>
+      </td>
     `;
     tableBody.appendChild(row);
   });
 }
+
+// Navigate to packing list for specific user
+function viewPackingList(tripId, userId) {
+  window.location.href = `packingList.html?tripId=${tripId}&userId=${userId}`;
+}
+
 
 
 function filterMembers() {

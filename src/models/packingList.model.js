@@ -1,9 +1,10 @@
 const prisma = require('./prismaClient');
 
-module.exports.getAllPackingList = async function getAllPackingList(tripId) {
+module.exports.getAllPackingList = async function getAllPackingList(tripId, userId) {
   return prisma.packingSelection.findMany({
     where: {
-      tripId: tripId
+      tripId: tripId,
+      userId: userId
     },
     include:{
       template: true

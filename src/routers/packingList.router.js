@@ -4,10 +4,11 @@ const { verifyToken } = require('../middleware/auth.middleware');
 const router = express.Router();
 
 // GET packing list for a trip
-router.get('/:id', (req, res, next) => {
+router.get('/:id', verifyToken, (req, res, next) => {
   const tripId = req.params.id || null;
+  const userId = req.user.userId;
   console.log("Fetching packing list for tripId:", tripId);
-  getAllPackingList(tripId)
+  getAllPackingList(tripId, userId)
     .then((items) => res.status(200).json(items))
     .catch(next);
 });

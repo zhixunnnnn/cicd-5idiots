@@ -4,14 +4,17 @@ const { geocodeCity } = require('../services/weatherService');
 module.exports.getUserTripsAndSettings = async function getUserTripsAndSettings(userId) {
   console.log('=== Main Dashboard Query Debug ===');
   console.log('Fetching trips for userId:', userId);
-  
-  const [trips, user] = await Promise.all([
-    prisma.trip.findMany({
-      where: { createdBy: userId },
+
+  const [memberships, user] = await Promise.all([
+    prisma.tripMember.findMany({
+      where: { userId },
       include: {
-        destinations: true
-      },
-      orderBy: { startDate: 'desc' }
+        trip: {
+          include: {
+            destinations: true,
+          }
+        }
+      }
     }),
     prisma.user.findUnique({
       where: { id: userId },
@@ -19,22 +22,26 @@ module.exports.getUserTripsAndSettings = async function getUserTripsAndSettings(
     })
   ]);
 
-  console.log('Found trips count:', trips.length);
-  console.log('Trip creators:', trips.map(t => ({ name: t.tripName, createdBy: t.createdBy })));
-  console.log('===================================');
+  console.log("Found trip memberships:", memberships.length);
 
-  // Sort destinations by orderIndex manually
-  trips.forEach(trip => {
-    if (trip.destinations) {
-      trip.destinations.sort((a, b) => a.orderIndex - b.orderIndex);
+  // --- Sort trips by trip.startDate (descending)
+  memberships.sort((a, b) => 
+    new Date(b.trip.startDate) - new Date(a.trip.startDate)
+  );
+
+  // --- Sort trip.destinations by orderIndex
+  memberships.forEach(m => {
+    if (m.trip?.destinations) {
+      m.trip.destinations.sort((a, b) => a.orderIndex - b.orderIndex);
     }
   });
 
   return {
-    trips,
-    userCurrency: user?.currency || 'USD'
+    trips: memberships.map(m => m.trip),
+    userCurrency: user?.currency || "USD"
   };
 };
+
 
 module.exports.createTrip = async function createTrip(tripData) {
   const { tripName, startDate, endDate, budgetTotal, currency, destinations } = tripData;
