@@ -86,14 +86,23 @@ function buildUserFilters(filters = {}) {
  * @param {string} [options.filters.role] - Filter by user role (user, admin, premium)
  * @param {string} [options.filters.dateFrom] - Filter users created from this date (ISO string)
  * @param {string} [options.filters.dateTo] - Filter users created until this date (ISO string)
+ * @param {Object} [options.sort] - Sort object
+ * @param {string} [options.sort.sortBy] - Field to sort by (name, email, userRole, createdAt, updatedAt, authProvider)
+ * @param {string} [options.sort.sortOrder] - Sort order (asc, desc)
  * @returns {Promise<Object>} Object with users array, pagination info, and total count
  * @throws {AppError} If validation fails
  */
 module.exports.getAllUsers = withErrorHandling(
   async function getAllUsers(options = {}) {
-    const { page = 1, limit = 20, filters = {} } = options;
+    const { page = 1, limit = 20, filters = {}, sort = {} } = options;
     const pagination = validatePagination(page, limit);
     const where = buildUserFilters(filters);
+
+    // Build orderBy clause
+    const validSortFields = ["name", "email", "userRole", "createdAt", "updatedAt", "authProvider"];
+    const sortBy = validSortFields.includes(sort.sortBy) ? sort.sortBy : "createdAt";
+    const sortOrder = sort.sortOrder === "asc" ? "asc" : "desc";
+    const orderBy = { [sortBy]: sortOrder };
 
     // Get total count for pagination
     const total = await prisma.user.count({ where });
@@ -121,9 +130,7 @@ module.exports.getAllUsers = withErrorHandling(
           },
         },
       },
-      orderBy: {
-        createdAt: "desc",
-      },
+      orderBy,
     });
 
     return {
@@ -442,8 +449,12 @@ module.exports.getUserStats = withErrorHandling(
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
+    // Get start of today
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
     // Get total counts in parallel
-    const [totalUsers, activeUsers, totalTrips, quizCompletions, totalPersonas] = await Promise.all([
+    const [totalUsers, activeUsers, totalTrips, quizCompletions, totalPersonas, newUsersToday] = await Promise.all([
       prisma.user.count(),
       prisma.user.count({
         where: {
@@ -461,6 +472,13 @@ module.exports.getUserStats = withErrorHandling(
         },
       }),
       prisma.persona.count(),
+      prisma.user.count({
+        where: {
+          createdAt: {
+            gte: startOfToday,
+          },
+        },
+      }),
     ]);
 
     // Get user role distribution
@@ -482,6 +500,7 @@ module.exports.getUserStats = withErrorHandling(
       totalTrips,
       quizCompletions,
       totalPersonas,
+      newUsersToday,
       roleDistribution: roleCounts,
     };
   },
@@ -610,10 +629,6 @@ module.exports.getAnalyticsData = withErrorHandling(
           personaId: {
             not: null,
           },
-        },
-        select: {
-          personaId: true,
-          lastQuizCompletedAt: true,
         },
         include: {
           persona: {

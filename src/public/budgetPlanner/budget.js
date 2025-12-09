@@ -406,6 +406,7 @@ class BudgetPlanner {
 
     renderExpenses() {
         const container = document.getElementById('expensesList');
+        if (!container) return;
         container.innerHTML = '';
 
         const currency = this.state.currency.selected;
@@ -442,6 +443,7 @@ class BudgetPlanner {
 
     checkAlerts() {
         const container = document.getElementById('alertsContainer');
+        if (!container) return;
         container.innerHTML = '';
 
         const totalSpent = this.state.expenses.reduce((sum, exp) => sum + exp.amount, 0);
