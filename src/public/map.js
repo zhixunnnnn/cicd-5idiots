@@ -40,24 +40,24 @@ async function loadActivities() {
 }
 
 function activityPopupHtml(a) {
-    return `
-      <div class="text-sm">
-        <div class="font-semibold">${a.name}</div>
-        <div class="text-xs text-slate-500">${a.city || ""}, ${a.country || ""}</div>
-        <div class="text-xs mt-1 text-slate-400">
-          Type: <span class="font-medium text-slate-200">${a.type || "N/A"}</span>
-          · Rating: <span class="font-medium text-amber-300">${a.rating ?? "N/A"}</span>
-        </div>
-        <button
-          data-activity-id="${a.id}"
-          class="mt-2 px-3 py-1 rounded bg-emerald-500 text-slate-900 text-xs font-semibold hover:bg-emerald-400"
-          onclick="requestRouteFromAirport(${a.id})"
-        >
-          Route from airport
-        </button>
+  return `
+    <div class="text-sm">
+      <div class="font-semibold">${a.name}</div>
+      <div class="text-xs text-slate-500">${a.city || ""}, ${a.country || ""}</div>
+      <div class="text-xs mt-1 text-slate-400">
+        Type: <span class="font-medium text-slate-200">${a.type || "N/A"}</span>
+        · Rating: <span class="font-medium text-amber-300">${a.rating ?? "N/A"}</span>
       </div>
-    `;
-  }
+      <button
+        data-activity-id="${a.id}"
+        class="mt-2 px-3 py-1 rounded bg-emerald-500 text-slate-900 text-xs font-semibold hover:bg-emerald-400"
+        onclick="requestRouteFromAirport(${a.id})"
+      >
+        Route from airport
+      </button>
+    </div>
+  `;
+}
 
 function addActivityMarker(a) {
   const marker = L.marker([a.latitude, a.longitude]);

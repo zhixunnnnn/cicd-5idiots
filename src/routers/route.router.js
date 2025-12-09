@@ -1,4 +1,3 @@
-// src/routers/route.router.js
 const express = require("express");
 const { requireAuth } = require("../middleware/auth.middleware");
 const { getRouteToActivity } = require("../controller/route.controller");
