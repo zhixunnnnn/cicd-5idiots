@@ -341,10 +341,70 @@ async function requireAdmin(req, res, next) {
   }
 }
 
+/**
+ * Middleware to enforce admin access for page routes
+ * - Redirects unauthenticated users to /auth (same pattern as requireAuth)
+ * - Redirects non-admin users to /auth instead of returning JSON
+ */
+async function requireAdminAuth(req, res, next) {
+  try {
+    // Extract token from cookies or Authorization header
+    let token = null;
+
+    if (req.cookies && req.cookies.token) {
+      token = req.cookies.token;
+    }
+
+    if (!token) {
+      const authHeader = req.headers.authorization;
+      if (authHeader && authHeader.startsWith("Bearer ")) {
+        token = authHeader.substring(7);
+      }
+    }
+
+    const payload = await verifyTokenSilent(token);
+
+    if (!payload) {
+      if (req.cookies && req.cookies.token) {
+        res.clearCookie("token", {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "lax",
+          path: "/",
+        });
+      }
+      return res.redirect("/auth");
+    }
+
+    if (payload.userRole !== "admin") {
+      return res.redirect("/auth");
+    }
+
+    req.user = {
+      userId: payload.userId,
+      email: payload.email,
+      userRole: payload.userRole,
+    };
+
+    next();
+  } catch (error) {
+    if (req.cookies && req.cookies.token) {
+      res.clearCookie("token", {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+      });
+    }
+    return res.redirect("/auth");
+  }
+}
+
 module.exports = {
   verifyToken,
   requireAuth,
   redirectIfAuth,
   handleRootRedirect,
   requireAdmin,
+  requireAdminAuth,
 };

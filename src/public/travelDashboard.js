@@ -1,5 +1,9 @@
 const apiUrl = '.';
 
+console.log('=== Travel Dashboard Script Loaded ===');
+console.log('Current URL:', window.location.href);
+console.log('Query params:', window.location.search);
+
 // Chart instances (created on DOMContentLoaded)
 let stepsChart = null;
 let categoryChart = null;
@@ -231,6 +235,11 @@ function handleDashboardResponse(data) {
   const cities = data.tripMeta?.cities?.join(', ') || '—';
   setText('tripCities', cities);
   
+  // Store trip ID and dates globally
+  if (data.tripMeta?.tripId) {
+    window.tripId = data.tripMeta.tripId;
+  }
+  
   // Store trip dates for date validation in modal
   if (data.tripMeta?.startDate && data.tripMeta?.endDate) {
     window.tripDateRange = {
@@ -301,20 +310,48 @@ function loadDashboard(tripName) {
     return;
   }
 
+  // Get token from localStorage (if "Remember Me" was checked)
+  const token = localStorage.getItem('token');
+  
   // Encode trip name for URL (handles spaces and special characters)
   const encodedTripName = encodeURIComponent(tripName);
-  fetch(`${apiUrl}/travel_dashboard/${encodedTripName}`)
+  const url = `${apiUrl}/travel_dashboard/${encodedTripName}`;
+  
+  // Build headers - only add Authorization if token exists in localStorage
+  const headers = {};
+  if (token && token !== 'null' && token !== 'undefined') {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  
+  fetch(url, {
+    headers: headers,
+    credentials: 'include' // Important: Send HttpOnly cookies for OAuth users
+  })
     .then((response) => {
+      
       if (!response.ok) {
-        throw new Error('Failed to fetch dashboard data.');
+        if (response.status === 401) {
+          alert('Session expired. Please log in again.');
+          localStorage.removeItem('token');
+          window.location.href = '/auth.html';
+          return;
+        }
+        if (response.status === 403) {
+          alert('You do not have permission to view this trip.');
+          window.location.href = '/main_dashboard';
+          return;
+        }
+        throw new Error(`Failed to fetch dashboard data. Status: ${response.status}`);
       }
       return response.json();
     })
     .then((data) => {
-      handleDashboardResponse(data);
+      if (data) {
+        handleDashboardResponse(data);
+      }
     })
     .catch((error) => {
-      console.error(error);
+      console.error('Error loading dashboard:', error);
       alert('Unable to load dashboard. Please check the trip name and try again.');
     });
 }
@@ -322,15 +359,44 @@ function loadDashboard(tripName) {
 document.addEventListener('DOMContentLoaded', () => {
   initCharts();
   initializeStepsModal();
+  initializeNavigationButtons();
   
   const initialTripName = getTripNameFromQuery();
+  console.log('Trip name from URL:', initialTripName);
 
+  // Load dashboard if trip name exists in URL
   if (initialTripName) {
     loadDashboard(initialTripName);
   } else {
     console.warn('No trip name provided in URL');
   }
 });
+
+// Navigation Buttons for Packing List and Trip Members
+function initializeNavigationButtons() {
+  const packingListBtn = document.getElementById('packingListBtn');
+  const tripMembersBtn = document.getElementById('tripMembersBtn');
+  
+  if (packingListBtn) {
+    packingListBtn.addEventListener('click', () => {
+      if (window.tripId) {
+        window.location.href = `/packingList/packingList.html?tripId=${encodeURIComponent(window.tripId)}`;
+      } else {
+        alert('Trip ID not found');
+      }
+    });
+  }
+  
+  if (tripMembersBtn) {
+    tripMembersBtn.addEventListener('click', () => {
+      if (window.tripId) {
+        window.location.href = `/packingList/memberList.html?tripId=${encodeURIComponent(window.tripId)}`;
+      } else {
+        alert('Trip ID not found');
+      }
+    });
+  }
+}
 
 // Steps Modal Functionality
 function initializeStepsModal() {
@@ -411,7 +477,7 @@ async function saveSteps() {
     // Reload dashboard to show updated data
     await loadDashboard(tripName);
   } catch (error) {
-    console.error('❌ Error saving steps:', error);
+    console.error('Error saving steps:', error);
     alert(`Failed to save steps: ${error.message}`);
   }
 }

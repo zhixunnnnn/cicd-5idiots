@@ -78,8 +78,15 @@ function sumExpenses(expenses = []) {
 }
 
 module.exports.getTravelDashboard = async function getTravelDashboard(tripName, requestingUserId) {
+  // Find a trip where the user is the creator or a member
   const trip = await prisma.trip.findFirst({
-    where: { tripName },
+    where: {
+      tripName,
+      OR: [
+        { createdBy: requestingUserId },
+        { members: { some: { userId: requestingUserId } } }
+      ]
+    },
     include: {
       creator: { include: { personalityProfile: true } },
       destinations: true,
@@ -96,7 +103,7 @@ module.exports.getTravelDashboard = async function getTravelDashboard(tripName, 
     throw createError(404, 'Trip not found');
   }
 
-  //verify user is either the creator or a member
+  // Verify user is either the creator or a member
   const isCreator = trip.createdBy === requestingUserId;
   const isMember = trip.members.some(member => member.userId === requestingUserId);
 
@@ -289,6 +296,7 @@ module.exports.getTravelDashboard = async function getTravelDashboard(tripName, 
 
   return {
     tripMeta: {
+      tripId: trip.id,
       title: trip.tripName,
       dateRange: formatDateRange(trip.startDate, trip.endDate),
       startDate: trip.startDate.toISOString().split('T')[0],
