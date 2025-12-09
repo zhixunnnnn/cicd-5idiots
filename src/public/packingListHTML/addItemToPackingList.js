@@ -2,7 +2,7 @@ const apiUrl = "http://localhost:3000";
 const urlParams = new URLSearchParams(window.location.search);
 const tripId = urlParams.get("tripId");
 
-const token = localStorage.getItem("token");
+const token = localStorage.getItem("token")  || cookieStore.get("token")?.value;
 
 // Will hold all catalog items for searching
 let catalogItems = [];

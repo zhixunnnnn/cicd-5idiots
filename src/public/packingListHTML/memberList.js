@@ -1,23 +1,21 @@
 const apiUrl = "http://localhost:3000";
 const urlParams = new URLSearchParams(window.location.search);
 const tripId = urlParams.get("tripId");
-const token = localStorage.getItem("token");
-const user = JSON.parse(localStorage.getItem("user"));
-console.log(user.id); // ✅ works
+const token = localStorage.getItem("token")  || cookieStore.get("token")?.value;
 
 let allMembers = [];
 
 window.onload = () => {
   if (!tripId) return alert("No tripId found");
-
   fetchMembers();
   document.getElementById("searchInput").addEventListener("input", filterMembers);
 };
 
 function fetchMembers() {
-  fetch(`${apiUrl}/trip/${tripId}/members`, {
-    headers: { "Authorization": `Bearer ${token}` }
-  })
+fetch(`${apiUrl}/trip/${tripId}/members`, {
+  method: "GET",
+  credentials: "include" // <-- send cookies automatically
+})
     .then(res => res.json())
     .then(data => {
       allMembers = data;
@@ -29,7 +27,6 @@ function fetchMembers() {
 function renderMembers(members) {
   const tableBody = document.getElementById("membersTableBody");
   tableBody.innerHTML = "";
-
   if (members.length === 0) {
     tableBody.innerHTML = `<tr><td colspan="2">No members found</td></tr>`;
     return;

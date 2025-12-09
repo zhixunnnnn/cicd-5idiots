@@ -3,7 +3,7 @@ const apiUrl = 'http://localhost:3000';
 // Read tripId from URL
 const urlParams = new URLSearchParams(window.location.search);
 const tripId = urlParams.get("tripId");
-let token = localStorage.getItem("token");
+let token = localStorage.getItem("token") || cookieStore.get("token")?.value;
 
 // store items for searching
 let packingItems = [];
