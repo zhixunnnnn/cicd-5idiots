@@ -115,6 +115,7 @@ function openModal() {
 function closeModal() {
   modal.classList.remove('active');
   document.getElementById('createTripForm').reset();
+  hideError();
   const container = document.getElementById('destinationsContainer');
   container.innerHTML = `
     <div class="destination-entry flex gap-2">
@@ -141,6 +142,34 @@ document.querySelectorAll('.close-modal-trigger').forEach(btn => {
 modal.addEventListener('click', (e) => {
   if (e.target === modal) closeModal();
 });
+
+// Error handling
+function showError(message) {
+  const errorAlert = document.getElementById('errorAlert');
+  const errorList = document.getElementById('errorList');
+  
+  // Parse error message - split by commas or semicolons
+  const errors = message.split(/[;,]/).map(e => e.trim()).filter(e => e);
+  
+  errorList.innerHTML = '';
+  errors.forEach(error => {
+    const li = document.createElement('li');
+    li.textContent = error.replace('Invalid destinations: ', '');
+    errorList.appendChild(li);
+  });
+  
+  errorAlert.classList.remove('hidden');
+  lucide.createIcons();
+  
+  // Scroll to error
+  errorAlert.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function hideError() {
+  document.getElementById('errorAlert').classList.add('hidden');
+}
+
+document.getElementById('closeError').addEventListener('click', hideError);
 
 // Add destination
 document.getElementById('addDestination').addEventListener('click', () => {
@@ -178,7 +207,7 @@ document.getElementById('createTripForm').addEventListener('submit', async (e) =
   });
   
   if (destinations.length === 0) {
-    alert('Please add at least one destination');
+    showError('Please add at least one destination');
     return;
   }
   
@@ -202,13 +231,17 @@ document.getElementById('createTripForm').addEventListener('submit', async (e) =
       body: JSON.stringify(tripData)
     });
     
-    if (!response.ok) throw new Error('Failed to create trip');
+    const data = await response.json();
+    
+    if (!response.ok) {
+      throw new Error(data.error || 'Failed to create trip');
+    }
     
     closeModal();
     loadTrips();
   } catch (error) {
     console.error('Error creating trip:', error);
-    alert('Failed to create trip. Please try again.');
+    showError(error.message || 'Failed to create trip. Please try again.');
   }
 });
 
