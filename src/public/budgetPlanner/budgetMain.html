@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Budget Planner – Kōsui</title>
+    <title>Budget Planner — Kōsui</title>
     <link rel="stylesheet" href="../output.css">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
@@ -146,24 +146,6 @@
                 opacity: 1;
             }
         }
-
-        /* ========================================================================
-           CHART CONTAINER
-           ======================================================================== */
-        .chart-container {
-            width: 100%;
-            max-width: 400px;
-            height: 400px;
-            position: relative;
-            margin: 0 auto;
-        }
-
-        @media (max-width: 768px) {
-            .chart-container {
-                max-width: 100%;
-                height: 300px;
-            }
-        }
     </style>
 </head>
 <body class="min-h-screen bg-canvas font-sans text-ink antialiased">
@@ -279,24 +261,21 @@
             </div>
         </div>
 
-        <!-- Budget Breakdown Section (NEW) -->
+        <!-- Budget Breakdown -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
             <!-- Chart -->
             <div class="card-reveal bg-sheet border border-border p-8">
                 <h2 class="text-xl font-semibold mb-6">Budget Breakdown</h2>
                 <div class="chart-container">
-                    <canvas id="budgetChart"></canvas>
+                    <canvas id="budgetChart" width="400" height="300"></canvas>
                 </div>
             </div>
 
             <!-- Categories -->
             <div class="card-reveal bg-sheet border border-border p-8">
-                <h2 class="text-xl font-semibold mb-6">Adjust Budget Categories</h2>
-                <div class="mb-4 text-sm text-muted">
-                    Adjust the percentage allocation for each category. The total must equal 100%.
-                </div>
-                <div class="space-y-4" id="budgetCategories">
-                    <!-- Categories will be populated here by JavaScript -->
+                <h2 class="text-xl font-semibold mb-6">Categories</h2>
+                <div class="space-y-4" id="categoriesContainer">
+                    <!-- Categories will be populated here -->
                 </div>
             </div>
         </div>
@@ -317,7 +296,7 @@
                     <option value="shopping">Shopping</option>
                     <option value="attractions">Attractions</option>
                     <option value="transport">Transport</option>
-                    <option value="buffer">Emergency Buffer</option>
+                    <option value="other">Other</option>
                 </select>
                 <button id="addExpenseBtn" class="bg-navy text-sheet border-2 border-navy px-6 py-3 text-sm font-semibold uppercase tracking-[0.1em] transition-all hover:bg-transparent hover:text-navy hover:-translate-y-0.5">
                     Add Expense
