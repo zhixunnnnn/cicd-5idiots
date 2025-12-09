@@ -1,5 +1,9 @@
 const apiUrl = '.';
 
+console.log('=== Travel Dashboard Script Loaded ===');
+console.log('Current URL:', window.location.href);
+console.log('Query params:', window.location.search);
+
 // Chart instances (created on DOMContentLoaded)
 let stepsChart = null;
 let categoryChart = null;
@@ -358,6 +362,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initializeNavigationButtons();
   
   const initialTripName = getTripNameFromQuery();
+  console.log('Trip name from URL:', initialTripName);
 
   // Load dashboard if trip name exists in URL
   if (initialTripName) {

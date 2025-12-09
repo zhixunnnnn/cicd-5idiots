@@ -1,36 +1,41 @@
 const express = require("express");
 const createError = require("http-errors");
 const cookieParser = require("cookie-parser");
-const path = require('path');
+const path = require("path");
 
-const travelDashboardRouter = require('./routers/travelDashboard.router');
-const packingListRouter = require('./routers/packingList.router');
-const tripRouter = require('./routers/trip.router');
-const weatherRouter = require('./routers/weather.router');
+const travelDashboardRouter = require("./routers/travelDashboard.router");
+const packingListRouter = require("./routers/packingList.router");
+const tripRouter = require("./routers/trip.router");
+const weatherRouter = require("./routers/weather.router");
 const authRouter = require("./routers/Auth.router");
 const userSettingsRouter = require("./routers/UserSettings.router");
+const stepsRouter = require("./routers/steps.router");
 const mainDashboardRouter = require("./routers/mainDashboard.router");
+const flightRouter = require("./routers/Flight.router");
+const packingItemTemplateRouter = require("./routers/packingItemTemplate.router");
+const quizRouter = require("./routers/Quiz.router");
+const adminRouter = require("./routers/Admin.router");
 const {
   requireAuth,
   redirectIfAuth,
   handleRootRedirect,
+  requireAdmin,
 } = require("./middleware/auth.middleware");
 const activityRouter = require("./routers/activity.router");
-
 
 const app = express();
 app.use(express.json());
 app.use(cookieParser(process.env.COOKIE_SECRET));
 
-app.use(express.static(path.join(__dirname, 'public')));
-app.use('/travel_dashboard', travelDashboardRouter);
-app.use('/packingList', packingListRouter);
-app.use('/trip', tripRouter);
-app.use('/weather', weatherRouter);
+app.use(express.static(path.join(__dirname, "public")));
+app.use("/travel_dashboard", travelDashboardRouter);
+app.use("/packingList", packingListRouter);
+app.use("/packingItemTemplate", packingItemTemplateRouter);
+app.use("/trip", tripRouter);
+app.use("/weather", weatherRouter);
 app.use("/api/activities", activityRouter);
 
 // Handle favicon requests gracefully (before static middleware)
-// Handle favicon requests gracefully
 app.get("/favicon.ico", (req, res) => {
   res.status(204).end();
 });
@@ -48,10 +53,16 @@ app.get("/", handleRootRedirect, (req, res) => {
 
 // API routes
 app.use("/travel_dashboard", travelDashboardRouter);
+app.use("/travel_dashboard", stepsRouter);
 app.use("/packingList", packingListRouter);
 app.use("/trip", tripRouter);
+//app.use("/packingItemTemplate", packingItemTemplateRouter);
 app.use("/api/user", userSettingsRouter);
+app.use("/weather", weatherRouter);
 app.use("/api/main_dashboard", mainDashboardRouter);
+app.use("/api/flights", flightRouter);
+app.use("/api/quiz", quizRouter);
+app.use("/api/admin", adminRouter);
 
 // Route for /auth to serve auth.html
 // Uses redirectIfAuth middleware to redirect already-authenticated users to /home
@@ -75,16 +86,46 @@ app.get("/settings", requireAuth, (req, res) => {
   res.sendFile(path.join(__dirname, "public", "settings.html"));
 });
 
+// Route for /profile to serve profile.html - Protected route (own profile)
+app.get("/profile", requireAuth, (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "profile.html"));
+});
+
+// Route for /profile/:userId to serve profile.html - Public/Protected (depending on privacy)
+app.get("/profile/:userId", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "profile.html"));
+});
+
 // Route for /main_dashboard to serve mainDashboard.html - Protected route
 // Users can select trips to view and create new trips
 app.get("/main_dashboard", requireAuth, (req, res) => {
   res.sendFile(path.join(__dirname, "public", "mainDashboard.html"));
 });
 
+// Route for /quiz to serve quiz.html - Protected route
+// Personality quiz page
+app.get("/quiz", requireAuth, (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "quiz.html"));
+});
+
+// Route for /admin to serve admin.html - Protected route (admin only)
+// Admin dashboard for user management and analytics
+app.get("/admin", requireAdmin, (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "admin.html"));
+});
+
 // Serve static files (CSS, JS, images, etc.)
 // IMPORTANT: This comes AFTER specific routes to prevent serving index.html at /
 app.use(express.static(path.join(__dirname, "public")));
 
+// Handle Chrome DevTools and source map requests silently
+app.get("/.well-known/*", (req, res) => {
+  res.status(204).end();
+});
+
+app.get("*.map", (req, res) => {
+  res.status(204).end();
+});
 
 // 404
 app.use((req, res, next) => {
