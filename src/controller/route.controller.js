@@ -1,4 +1,4 @@
-// src/controller/route.controller.js
+// src/controllers/route.controller.js
 const {
     getActivityById,
     findAirportForActivity,
@@ -9,7 +9,7 @@ const {
   async function getRouteToActivity(req, res, next) {
     try {
       const activityId = req.params.activityId;
-      const { mode = "driving" } = req.query;
+      const { mode = "driving", airportSize = "all" } = req.query;
   
       const activity = await getActivityById(activityId);
       if (!activity) {
@@ -22,32 +22,25 @@ const {
   
       const to = [activity.longitude, activity.latitude];
   
-      const airport = await findAirportForActivity(activity);
+      const airport = await findAirportForActivity(activity, airportSize);
       if (!airport) {
         return res
           .status(400)
           .json({ error: "Could not find airport near this activity" });
       }
   
-      let route;
-      try {
-        route = await fetchDirections({
-          from: airport.coords,
-          to,
-          profile: mode
-        });
-      } catch (err) {
-        if (err.status) {
-          return res.status(err.status).json({ error: err.message });
-        }
-        throw err;
-      }
+      const route = await fetchDirections({
+        from: airport.coords,
+        to,
+        profile: mode
+      });
   
       res.json({
         start: {
           label: airport.name,
           lon: airport.coords[0],
-          lat: airport.coords[1]
+          lat: airport.coords[1],
+          type: airport.type
         },
         activity: {
           id: activity.id,
@@ -60,6 +53,9 @@ const {
         route
       });
     } catch (err) {
+      if (err.status) {
+        return res.status(err.status).json({ error: err.message });
+      }
       next(err);
     }
   }

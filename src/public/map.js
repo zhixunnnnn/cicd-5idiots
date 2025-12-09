@@ -127,38 +127,38 @@ function addActivityMarker(a) {
 }
 
 function activityPopupHtml(a) {
-    return `
-      <div style="font-size:12px; line-height:1.4; color:#e5e7eb;">
-        <div style="font-size:13px; font-weight:600; color:#121112;">
-          ${a.name}
-        </div>
-        <div style="font-size:11px; color:#2373eb; margin-top:2px;">
-          ${a.city || ""}${a.city && a.country ? ", " : ""}${a.country || ""}
-        </div>
-        <div style="font-size:11px; color:#2373eb; margin-top:4px;">
-          Type: <span style="color:#121112; font-weight:500;">${a.type || "N/A"}</span>
-          · Rating: <span style="color:#fbbf24; font-weight:500;">${a.rating ?? "N/A"}</span>
-        </div>
-        <button
-          style="
-            margin-top:8px;
-            width:100%;
-            border-radius:6px;
-            background:#22c55e;
-            color:#020617;
-            font-size:11px;
-            font-weight:600;
-            padding:4px 0;
-            border:none;
-            cursor:pointer;
-          "
-          onclick="onRouteFromAirportClick(${a.id})"
-        >
-          Route from airport
-        </button>
+  return `
+    <div style="font-size:12px; line-height:1.4; color:#e5e7eb;">
+      <div style="font-size:13px; font-weight:600; color:#121112;">
+        ${a.name}
       </div>
-    `;
-  }
+      <div style="font-size:11px; color:#2373eb; margin-top:2px;">
+        ${a.city || ""}${a.city && a.country ? ", " : ""}${a.country || ""}
+      </div>
+      <div style="font-size:11px; color:#2373eb; margin-top:4px;">
+        Type: <span style="color:#121112; font-weight:500;">${a.type || "N/A"}</span>
+        · Rating: <span style="color:#fbbf24; font-weight:500;">${a.rating ?? "N/A"}</span>
+      </div>
+      <button
+        style="
+          margin-top:8px;
+          width:100%;
+          border-radius:6px;
+          background:#22c55e;
+          color:#020617;
+          font-size:11px;
+          font-weight:600;
+          padding:4px 0;
+          border:none;
+          cursor:pointer;
+        "
+        onclick="onRouteFromAirportClick(${a.id})"
+      >
+        Route from airport
+      </button>
+    </div>
+  `;
+}
 
 window.onRouteFromAirportClick = function (id) {
   requestRouteFromAirport(id);
@@ -169,8 +169,13 @@ async function requestRouteFromAirport(activityId) {
   const info = document.getElementById("route-info");
   info.textContent = "Loading route...";
 
+  const sizeSelect = document.getElementById("airportSizeSelect");
+  const airportSize = sizeSelect ? sizeSelect.value : "all";
+
   try {
-    const res = await fetch(`/api/routes/activity/${activityId}`);
+    const res = await fetch(
+      `/api/routes/activity/${activityId}?airportSize=${encodeURIComponent(airportSize)}`
+    );
     const data = await res.json();
 
     if (!res.ok) {
@@ -187,31 +192,38 @@ async function requestRouteFromAirport(activityId) {
 }
 
 function drawRouteOnMap(data) {
-  const map = appState.map;
-  if (!data.route || !data.route.geometry) return;
+    const map = appState.map;
+    if (!data.route || !data.route.geometry) return;
+  
+    const geojson = {
+      type: "Feature",
+      geometry: data.route.geometry
+    };
+    map.getSource(appState.routeSourceId).setData(geojson);
+  
+    if (appState.startMarker) appState.startMarker.remove();
+    if (appState.endMarker) appState.endMarker.remove();
+  
+    // Map CSV type -> readable label
+    const rawType = data.start.type || "";
+    const sizeLabel =
+      rawType === "large_airport" ? "Large airport" :
+      rawType === "medium_airport" ? "Medium airport" :
+      rawType === "small_airport" ? "Small airport" :
+      rawType === "heliport" ? "Heliport" :
+      rawType || "Unknown";
 
-  // Update route line
-  const geojson = {
-    type: "Feature",
-    geometry: data.route.geometry
-  };
-  map.getSource(appState.routeSourceId).setData(geojson);
-
-  // Clear old markers
-  if (appState.startMarker) appState.startMarker.remove();
-  if (appState.endMarker) appState.endMarker.remove();
-
-  // Airport marker
-  appState.startMarker = new mapboxgl.Marker({ color: "#0f0f0f" })
-  .setLngLat([data.start.lon, data.start.lat])
-  .setPopup(
-    new mapboxgl.Popup({ offset: 16 }).setHTML(
-      `<div style="font-size:12px;color:#0f0f0f;">
-         <strong>Airport:</strong> ${data.start.label}
-       </div>`
-    )
-  )
-  .addTo(map);
+    appState.startMarker = new mapboxgl.Marker({ color: "#3b82f6" })
+      .setLngLat([data.start.lon, data.start.lat])
+      .setPopup(
+        new mapboxgl.Popup({ offset: 16 }).setHTML(
+          `<div style="font-size:12px;color:#0f0f0f;">
+             <strong>Airport:</strong> ${data.start.label}<br/>
+             <span style="font-size:11px;color:#4b5563;">${sizeLabel}</span>
+           </div>`
+        )
+      )
+      .addTo(map);
 
   // End location (city centre or activity)
   const end =
@@ -224,18 +236,20 @@ function drawRouteOnMap(data) {
           lat: data.activity.lat
         };
 
-        appState.endMarker = new mapboxgl.Marker({ color: "#0f0f0f" })
-        .setLngLat([end.lon, end.lat])
-        .setPopup(
-          new mapboxgl.Popup({ offset: 16 }).setHTML(
-            `<div style="font-size:12px;color:#0f0f0f;">
-               ${data.reroutedFromNonDrivable && end.type === "city_center"
-                 ? "<strong>Nearest drivable point</strong>"
-                 : "<strong>Activity:</strong> " + end.label}
-             </div>`
-          )
-        )
-        .addTo(map);
+  appState.endMarker = new mapboxgl.Marker({ color: "#f97316" })
+    .setLngLat([end.lon, end.lat])
+    .setPopup(
+      new mapboxgl.Popup({ offset: 16 }).setHTML(
+        `<div style="font-size:12px;color:#0f0f0f;">
+           ${
+             data.reroutedFromNonDrivable && end.type === "city_center"
+               ? "<strong>Nearest drivable point</strong>"
+               : "<strong>Activity:</strong> " + end.label
+           }
+         </div>`
+      )
+    )
+    .addTo(map);
 
   // Fit bounds around route and endpoints
   const bounds = new mapboxgl.LngLatBounds();
@@ -247,63 +261,72 @@ function drawRouteOnMap(data) {
 
 // ===== Route info panel =====
 function renderRouteInfo(data) {
-  const info = document.getElementById("route-info");
-  if (!info || !data.route) return;
-
-  const distance = data.route.distanceMeters || 0;
-  const duration = data.route.durationSeconds || 0;
-
-  const details = [];
-  if (data.reroutedFromNonDrivable) {
-    details.push(
-      "Activity location is not directly drivable; route ends at the nearest drivable point (city centre)."
-    );
-  }
-
-  const distanceLabel = (distance / 1000).toFixed(1) + " km";
-  const durationLabel = Math.round(duration / 60) + " min";
-
-  const fromLabel = data.start ? data.start.label : "Airport";
-  const toLabel = data.activity ? data.activity.name : "Activity";
-  const cityLabel =
-    data.activity && (data.activity.city || data.activity.country)
-      ? `${data.activity.city || ""}${
-          data.activity.city && data.activity.country ? ", " : ""
-        }${data.activity.country || ""}`
-      : "";
-
+    const info = document.getElementById("route-info");
+    if (!info || !data.route) return;
+  
+    const distance = data.route.distanceMeters || 0;
+    const duration = data.route.durationSeconds || 0;
+  
+    const details = [];
+    if (data.reroutedFromNonDrivable) {
+      details.push(
+        "Activity location is not directly drivable; route ends at the nearest drivable point (city centre)."
+      );
+    }
+  
+    const distanceLabel = (distance / 1000).toFixed(1) + " km";
+    const durationLabel = Math.round(duration / 60) + " min";
+  
+    const fromLabel = data.start ? data.start.label : "Airport";
+    const toLabel = data.activity ? data.activity.name : "Activity";
+    const cityLabel =
+      data.activity && (data.activity.city || data.activity.country)
+        ? `${data.activity.city || ""}${
+            data.activity.city && data.activity.country ? ", " : ""
+          }${data.activity.country || ""}`
+        : "";
+  
+    const rawType = data.start?.type || "";
+    const sizeLabel =
+      rawType === "large_airport" ? "Large airport" :
+      rawType === "medium_airport" ? "Medium airport" :
+      rawType === "small_airport" ? "Small airport" :
+      rawType === "heliport" ? "Heliport" :
+      rawType || "Unknown";
+  
     info.innerHTML = `
-    <div class="space-y-2 text-sm">
-    <div>
-        <div class="text-xs uppercase tracking-wide" style="color:#9ca3af;margin-bottom:0.25rem;">
-        Destination
+      <div class="space-y-2 text-sm">
+        <div>
+          <div class="text-xs uppercase tracking-wide" style="color:#9ca3af;margin-bottom:0.25rem;">
+            Destination
+          </div>
+          <div class="font-semibold" style="color:#f9fafb;">${toLabel}</div>
+          <div class="text-xs" style="color:#9ca3af;">${cityLabel}</div>
         </div>
-        <div class="font-semibold" style="color:#f9fafb;">${toLabel}</div>
-        <div class="text-xs" style="color:#9ca3af;">${cityLabel}</div>
-    </div>
-
-    <div class="mt-2 text-xs" style="color:#d1d5db;">
-        ${details.join(" · ")}
-    </div>
-
-    <div class="grid grid-cols-2 gap-3 mt-2">
-        <div style="border-radius:0.5rem;background:#020617;border:1px solid #1f2937;padding:0.5rem 0.75rem;">
-        <div class="text-xs" style="color:#9ca3af;">Total distance</div>
-        <div class="text-sm font-semibold" style="color:#22c55e;">
-            ${distanceLabel}
+  
+        <div class="mt-2 text-xs" style="color:#d1d5db;">
+          ${details.join(" · ")}
         </div>
+  
+        <div class="grid grid-cols-2 gap-3 mt-2">
+          <div style="border-radius:0.5rem;background:#020617;border:1px solid #1f2937;padding:0.5rem 0.75rem;">
+            <div class="text-xs" style="color:#9ca3af;">Total distance</div>
+            <div class="text-sm font-semibold" style="color:#22c55e;">
+              ${distanceLabel}
+            </div>
+          </div>
+          <div style="border-radius:0.5rem;background:#020617;border:1px solid #1f2937;padding:0.5rem 0.75rem;">
+            <div class="text-xs" style="color:#9ca3af;">Total duration</div>
+            <div class="text-sm font-semibold" style="color:#22c55e;">
+              ${durationLabel}
+            </div>
+          </div>
         </div>
-        <div style="border-radius:0.5rem;background:#020617;border:1px solid #1f2937;padding:0.5rem 0.75rem;">
-        <div class="text-xs" style="color:#9ca3af;">Total duration</div>
-        <div class="text-sm font-semibold" style="color:#22c55e;">
-            ${durationLabel}
+  
+        <div class="mt-2 text-xs" style="color:#9ca3af;">
+          From: <span style="color:#e5e7eb;">${fromLabel}</span>
+          <span style="color:#6b7280;"> · ${sizeLabel}</span>
         </div>
-        </div>
-    </div>
-
-    <div class="mt-2 text-xs" style="color:#9ca3af;">
-        From: <span style="color:#e5e7eb;">${fromLabel}</span>
-    </div>
-    </div>
-`;
-}
+      </div>
+    `;
+  }

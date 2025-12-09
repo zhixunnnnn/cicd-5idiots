@@ -25,59 +25,54 @@ const CITY_CENTERS = {
 let airports = [];
 
 function loadAirports() {
-    if (airports.length) return;
-  
-    const filePath = path.join(__dirname, "..", "data", "airports.csv");
-    const raw = fs.readFileSync(filePath, "utf8");
-    const lines = raw.split(/\r?\n/);
-    if (!lines.length) throw new Error("airports.csv is empty or missing");
-  
-    // Split and strip double quotes
-    const header = lines[0]
-      .split(",")
-      .map(h => h.replace(/^"|"$/g, ""));
-  
-    const idx = name => header.indexOf(name);
-  
-    const idxType = idx("type");
-    const idxName = idx("name");
-    const idxCountry = idx("iso_country");
-    const idxLat = idx("latitude_deg");
-    const idxLon = idx("longitude_deg");
-  
-    if (
-      idxType === -1 ||
-      idxName === -1 ||
-      idxCountry === -1 ||
-      idxLat === -1 ||
-      idxLon === -1
-    ) {
-      console.log("Airports header:", header);
-      throw new Error(
-        "airports.csv does not have expected OurAirports columns (type,name,iso_country,latitude_deg,longitude_deg)."
-      );
-    }
-  
-    airports = lines
+  if (airports.length) return;
+
+  const filePath = path.join(__dirname, "..", "data", "airports.csv");
+  const raw = fs.readFileSync(filePath, "utf8");
+  const lines = raw.split(/\r?\n/);
+  if (!lines.length) throw new Error("airports.csv is empty or missing");
+
+  // Split and strip double quotes
+  const header = lines[0]
+    .split(",")
+    .map(h => h.replace(/^"|"$/g, ""));
+
+  const idx = name => header.indexOf(name);
+
+  const idxType = idx("type");
+  const idxName = idx("name");
+  const idxCountry = idx("iso_country");
+  const idxLat = idx("latitude_deg");
+  const idxLon = idx("longitude_deg");
+
+  if (
+    idxType === -1 ||
+    idxName === -1 ||
+    idxCountry === -1 ||
+    idxLat === -1 ||
+    idxLon === -1
+  ) {
+    console.log("Airports header:", header);
+    throw new Error(
+      "airports.csv does not have expected OurAirports columns (type,name,iso_country,latitude_deg,longitude_deg)."
+    );
+  }
+
+  airports = lines
     .slice(1)
     .filter(line => line.trim().length > 0)
     .map(line => {
       const cols = line
         .split(",")
         .map(v => v.replace(/^"|"$/g, "")); // strip quotes
-  
-      const type = cols[idxType];          // large_airport / medium_airport / small_airport / ...
-      const name = cols[idxName];          // e.g. "Edwards Air Force Base"
+
+      const type = cols[idxType];      // large_airport / medium_airport / small_airport / ...
+      const name = cols[idxName];      // e.g. "Edwards Air Force Base"
       const country = cols[idxCountry];
       const lat = parseFloat(cols[idxLat]);
       const lon = parseFloat(cols[idxLon]);
       if (!name || !country || isNaN(lat) || isNaN(lon)) return null;
-  
-      // keep only real civil airports, no heliports, no airforce/air base
-      if (!["large_airport"].includes(type)) {
-        return null;
-      }
-  
+
       const lowerName = name.toLowerCase();
       if (
         lowerName.includes("air force base") ||
@@ -88,13 +83,14 @@ function loadAirports() {
       ) {
         return null;
       }
-  
+
+      // keep type so we can filter later
       return { type, name, country, lat, lon };
     })
     .filter(a => a);
-  
-    console.log("Loaded airports:", airports.length);
-  }
+
+  console.log("Loaded airports:", airports.length);
+}
 
 // ---- Haversine distance (km) ----
 function haversineKm(lat1, lon1, lat2, lon2) {
@@ -109,8 +105,18 @@ function haversineKm(lat1, lon1, lat2, lon2) {
   return R * c;
 }
 
+// Accept: "large" | "medium" | "small" | "all"
+function airportMatchesSize(airport, size) {
+  if (!size || size === "all") return true;
+  if (size === "large") return airport.type === "large_airport";
+  if (size === "medium") return airport.type === "medium_airport";
+  if (size === "small") return airport.type === "small_airport";
+  if (size === "heliport") return airport.type === "heliport";
+  return true;
+}
+
 // ---- Find nearest airport to an activity coordinate ----
-async function findAirportNearActivity(lat, lon, countryIso2) {
+async function findAirportNearActivity(lat, lon, countryIso2, airportSize) {
   loadAirports();
 
   let best = null;
@@ -118,6 +124,7 @@ async function findAirportNearActivity(lat, lon, countryIso2) {
 
   for (const a of airports) {
     if (countryIso2 && a.country && a.country !== countryIso2) continue;
+    if (!airportMatchesSize(a, airportSize)) continue;
 
     const d = haversineKm(lat, lon, a.lat, a.lon);
     if (d < bestDist) {
@@ -130,7 +137,8 @@ async function findAirportNearActivity(lat, lon, countryIso2) {
 
   return {
     name: best.name,
-    coords: [best.lon, best.lat]
+    coords: [best.lon, best.lat],
+    type: best.type
   };
 }
 
@@ -168,9 +176,14 @@ async function findAirportNearCity(city, country) {
 }
 
 // New: controller calls this
-async function findAirportForActivity(activity) {
+async function findAirportForActivity(activity, airportSize) {
   const countryIso2 = COUNTRY_ISO2[activity.country] || null;
-  return findAirportNearActivity(activity.latitude, activity.longitude, countryIso2);
+  return findAirportNearActivity(
+    activity.latitude,
+    activity.longitude,
+    countryIso2,
+    airportSize
+  );
 }
 
 // Mapbox directions
