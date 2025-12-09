@@ -13,7 +13,7 @@ test.describe('Budget Planner - Updated Category Layout', () => {
       await expect(categoryRow).toBeVisible();
     }
   });
-oka
+
   test('Should display percentage values for all categories', async ({ page }) => {
     const categories = ['accom', 'food', 'shop', 'attr', 'trans', 'buffer', 'others'];
     for (const category of categories) {

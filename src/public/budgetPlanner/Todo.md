@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 ## 6. Budget Breakdown (Categories + Chart)
 
 - [ ] Keep a fixed set of categories:
@@ -88,4 +89,40 @@
   - [ ] Add expenses in multiple currencies and verify:
     - [ ] The SGD equivalent shown is correct.
     - [ ] The totals and remaining budget look right when you switch display currency.
+>>>>>>> Stashed changes
+=======
+# Budget Planner - Budget Breakdown Removal
+
+## Removal Summary
+Removed all budget breakdown and adjust budget categories functionality from budgetMain.html, budget.js, and budget.css.
+
+## Removed Tasks
+
+### 1. HTML Updates (budgetMain.html)
+- [x] Removed entire "Budget Breakdown" section containing chart and categories adjustment interface
+- [x] Removed "Adjust Budget Categories" section with sliders
+
+### 2. JavaScript Updates (budget.js)
+- [x] Reverted `renderSliders()` method to original simple form
+- [x] Removed complex card-based layout for budget categories
+- [x] Removed color indicators, percentage displays, and amount displays
+- [x] Removed chart update logic for slider changes
+- [x] Simplified slider rendering to basic range inputs
+
+### 3. CSS Updates (budget.css)
+- [x] Removed `.modal-percentage-slider` styles
+- [x] Removed hover effects and transitions for advanced sliders
+- [x] Removed navy color and shadow effects for slider thumbs
+
+## Current State
+- Budget planner operates without budget breakdown visualization
+- No category adjustment sliders
+- Simplified budget overview with total, spent, and remaining amounts
+- Chart.js library still included but not used for budget breakdown
+- Basic slider functionality retained for future use if needed
+
+## Notes
+- All existing core functionality preserved (expense tracking, budget calculation, etc.)
+- Reverted to original simpler budget planner design
+- Ready for future enhancements if needed
 >>>>>>> Stashed changes
