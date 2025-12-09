@@ -1,3 +1,4 @@
+const axios = require("axios");
 const express = require("express");
 const createError = require("http-errors");
 const cookieParser = require("cookie-parser");
@@ -23,6 +24,10 @@ const {
   requireAdmin,
 } = require("./middleware/auth.middleware");
 const activityRouter = require("./routers/activity.router");
+const routeRouter = require("./routers/route.router");
+const activityMapRouter = require("./routers/activityMap.router");
+const activityGeocodeRouter = require("./routers/activityGeocode.router");
+
 
 const app = express();
 app.use(express.json());
@@ -35,6 +40,10 @@ app.use("/packingItemTemplate", packingItemTemplateRouter);
 app.use("/trip", tripRouter);
 app.use("/weather", weatherRouter);
 app.use("/api/activities", activityRouter);
+app.use("/api/routes", routeRouter);
+app.use("/api/activities", activityMapRouter);
+app.use("/api/activities", activityGeocodeRouter);
+
 
 // Handle favicon requests gracefully (before static middleware)
 app.get("/favicon.ico", (req, res) => {
