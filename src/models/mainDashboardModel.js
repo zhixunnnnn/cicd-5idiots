@@ -2,9 +2,6 @@ const prisma = require('./prismaClient');
 const { geocodeCity } = require('../services/weatherService');
 
 module.exports.getUserTripsAndSettings = async function getUserTripsAndSettings(userId) {
-  console.log('=== Main Dashboard Query Debug ===');
-  console.log('Fetching trips for userId:', userId);
-  
   const [trips, user] = await Promise.all([
     prisma.trip.findMany({
       where: { createdBy: userId },
@@ -18,10 +15,6 @@ module.exports.getUserTripsAndSettings = async function getUserTripsAndSettings(
       select: { currency: true }
     })
   ]);
-
-  console.log('Found trips count:', trips.length);
-  console.log('Trip creators:', trips.map(t => ({ name: t.tripName, createdBy: t.createdBy })));
-  console.log('===================================');
 
   // Sort destinations by orderIndex manually
   trips.forEach(trip => {

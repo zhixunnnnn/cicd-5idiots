@@ -1,9 +1,5 @@
 const apiUrl = '.';
 
-console.log('=== Travel Dashboard Script Loaded ===');
-console.log('Current URL:', window.location.href);
-console.log('Query params:', window.location.search);
-
 // Chart instances (created on DOMContentLoaded)
 let stepsChart = null;
 let categoryChart = null;
@@ -310,24 +306,17 @@ function loadDashboard(tripName) {
     return;
   }
 
-  console.log('Loading dashboard for trip:', tripName);
-  
   // Get token from localStorage (if "Remember Me" was checked)
   const token = localStorage.getItem('token');
-  console.log('Token from localStorage:', token ? `${token.substring(0, 20)}...` : 'null');
   
   // Encode trip name for URL (handles spaces and special characters)
   const encodedTripName = encodeURIComponent(tripName);
   const url = `${apiUrl}/travel_dashboard/${encodedTripName}`;
-  console.log('Fetching from:', url);
   
   // Build headers - only add Authorization if token exists in localStorage
   const headers = {};
   if (token && token !== 'null' && token !== 'undefined') {
     headers['Authorization'] = `Bearer ${token}`;
-    console.log('Using Authorization header with token from localStorage');
-  } else {
-    console.log('No token in localStorage, relying on HttpOnly cookie');
   }
   
   fetch(url, {
@@ -335,8 +324,6 @@ function loadDashboard(tripName) {
     credentials: 'include' // Important: Send HttpOnly cookies for OAuth users
   })
     .then((response) => {
-      console.log('Response status:', response.status);
-      console.log('Response ok:', response.ok);
       
       if (!response.ok) {
         if (response.status === 401) {
@@ -355,7 +342,6 @@ function loadDashboard(tripName) {
       return response.json();
     })
     .then((data) => {
-      console.log('Data received:', data);
       if (data) {
         handleDashboardResponse(data);
       }
@@ -367,18 +353,14 @@ function loadDashboard(tripName) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  console.log('=== DOMContentLoaded fired ===');
-  
   initCharts();
   initializeStepsModal();
   initializeNavigationButtons();
   
   const initialTripName = getTripNameFromQuery();
-  console.log('Trip name from URL:', initialTripName);
 
   // Load dashboard if trip name exists in URL
   if (initialTripName) {
-    console.log('Loading dashboard with trip name:', initialTripName);
     loadDashboard(initialTripName);
   } else {
     console.warn('No trip name provided in URL');
@@ -393,7 +375,7 @@ function initializeNavigationButtons() {
   if (packingListBtn) {
     packingListBtn.addEventListener('click', () => {
       if (window.tripId) {
-        window.location.href = `/packingListHTML/packingList.html?tripId=${encodeURIComponent(window.tripId)}`;
+        window.location.href = `/packingList/packingList.html?tripId=${encodeURIComponent(window.tripId)}`;
       } else {
         alert('Trip ID not found');
       }
@@ -403,7 +385,7 @@ function initializeNavigationButtons() {
   if (tripMembersBtn) {
     tripMembersBtn.addEventListener('click', () => {
       if (window.tripId) {
-        window.location.href = `/packingListHTML/memberList.html?tripId=${encodeURIComponent(window.tripId)}`;
+        window.location.href = `/packingList/memberList.html?tripId=${encodeURIComponent(window.tripId)}`;
       } else {
         alert('Trip ID not found');
       }
