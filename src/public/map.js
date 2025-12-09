@@ -1,123 +1,157 @@
-// ====== Simple app state ======
-const state = {
-    map: null,
-    markersLayer: null,
-    routeLayer: null,
-    activities: [],
-    selectedActivity: null,
-    routeInfo: null // last route response from backend
-  };
-  
-  // ====== Icons ======
-  const airportIcon = L.divIcon({
-    className: "airport-icon",
-    html: "✈️",
-    iconSize: [24, 24],
-    iconAnchor: [12, 12]
-  });
-  
-  const activityIcon = L.divIcon({
-    className: "activity-icon",
-    html: "📍",
-    iconSize: [24, 24],
-    iconAnchor: [12, 12]
-  });
-  
-  // ====== State setters ======
-  function setActivities(activities) {
-    state.activities = activities;
-  }
-  
-  function setSelectedActivity(activity) {
-    state.selectedActivity = activity;
-  }
-  
-  function setRouteInfo(routeData) {
-    state.routeInfo = routeData;
-  }
-  
-  // ====== Map loading UI ======
-  function showLoadingState() {
-    const el = document.getElementById("map");
-    el.innerHTML = `
-      <div class="w-full h-full flex items-center justify-center">
-        <div class="text-slate-400 text-sm">Loading activities and map...</div>
-      </div>
-    `;
-  }
-  
-  function clearLoadingState() {
-    const el = document.getElementById("map");
-    el.innerHTML = "";
-  }
-  
-  function showMapError(message) {
-    const el = document.getElementById("map");
-    el.innerHTML = `
-      <div class="w-full h-full flex items-center justify-center">
-        <div class="text-red-400 text-sm">
-          Failed to load map: ${message}
-        </div>
-      </div>
-    `;
-  }
-  
-  // ====== Initial load ======
-  async function loadActivitiesAndInitMap() {
-    showLoadingState();
-    try {
-      const res = await fetch("/api/activities/map");
-      const activities = await res.json();
-      if (!Array.isArray(activities)) {
-        throw new Error("Invalid activities response");
-      }
-  
-      setActivities(activities);
-      initMapWithActivities();
-    } catch (err) {
-      console.error("Failed to load activities", err);
-      showMapError(err.message);
+// public/map.js
+
+// ===== Mapbox token from window (set in map.html) =====
+mapboxgl.accessToken = window.MAPBOX_TOKEN;
+
+// ===== Simple state =====
+const appState = {
+  map: null,
+  activities: [],
+  routeSourceId: "route-line",
+  routeLayerId: "route-layer",
+  startMarker: null,
+  endMarker: null,
+  activityMarkers: []
+};
+
+// ===== Initial load =====
+window.addEventListener("DOMContentLoaded", async () => {
+  showLoadingState();
+  try {
+    const res = await fetch("/api/activities/map");
+    const activities = await res.json();
+    if (!Array.isArray(activities)) {
+      throw new Error("Invalid activities response");
     }
+    appState.activities = activities;
+    initMapWithActivities();
+  } catch (err) {
+    console.error(err);
+    showMapError(err.message);
   }
-  
-  function initMapWithActivities() {
-    clearLoadingState();
-  
-    state.map = L.map("map").setView([20, 0], 2);
-  
-    L.tileLayer(
-      "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-      {
-        maxZoom: 19,
-        attribution: "© OpenStreetMap contributors © CARTO"
+});
+
+// ===== Loading UI =====
+function showLoadingState() {
+  const el = document.getElementById("map");
+  el.innerHTML = `
+    <div class="w-full h-full flex items-center justify-center">
+      <div class="text-slate-400 text-sm">Loading activities and map...</div>
+    </div>
+  `;
+}
+
+function clearLoadingState() {
+  const el = document.getElementById("map");
+  el.innerHTML = "";
+}
+
+function showMapError(message) {
+  const el = document.getElementById("map");
+  el.innerHTML = `
+    <div class="w-full h-full flex items-center justify-center">
+      <div class="text-red-400 text-sm">
+        Failed to load map: ${message}
+      </div>
+    </div>
+  `;
+}
+
+// ===== Map + markers =====
+function initMapWithActivities() {
+  const activities = appState.activities;
+  clearLoadingState();
+
+  appState.map = new mapboxgl.Map({
+    container: "map",
+    style: "mapbox://styles/mapbox/dark-v11",
+    center: [0, 20],
+    zoom: 1.5
+  });
+
+  appState.map.addControl(new mapboxgl.NavigationControl(), "top-right");
+
+  appState.map.on("load", () => {
+    // Route source
+    appState.map.addSource(appState.routeSourceId, {
+      type: "geojson",
+      data: {
+        type: "Feature",
+        geometry: { type: "LineString", coordinates: [] }
       }
-    ).addTo(state.map);
-  
-    state.markersLayer = L.layerGroup().addTo(state.map);
-  
-    state.activities.forEach(addActivityMarker);
-  
-    if (state.activities.length > 0) {
-      const bounds = L.latLngBounds(
-        state.activities.map(a => [a.latitude, a.longitude])
-      );
-      state.map.fitBounds(bounds.pad(0.2));
+    });
+
+    // Route layer
+    appState.map.addLayer({
+      id: appState.routeLayerId,
+      type: "line",
+      source: appState.routeSourceId,
+      layout: {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      paint: {
+        "line-color": "#22c55e",
+        "line-width": 4
+      }
+    });
+
+    // Activity markers
+    activities.forEach(addActivityMarker);
+
+    if (activities.length > 0) {
+      const bounds = new mapboxgl.LngLatBounds();
+      activities.forEach(a => bounds.extend([a.longitude, a.latitude]));
+      appState.map.fitBounds(bounds, { padding: 60, maxZoom: 5 });
     }
-  }
-  
-  // ====== Markers & popups ======
-  function activityPopupHtml(a) {
+  });
+}
+
+function addActivityMarker(a) {
+  const el = document.createElement("div");
+  el.className = "activity-marker";
+  el.style.width = "14px";
+  el.style.height = "14px";
+  el.style.borderRadius = "999px";
+  el.style.background = "#22c55e";
+  el.style.boxShadow = "0 0 0 2px rgba(15,23,42,0.7)";
+
+  const marker = new mapboxgl.Marker(el)
+    .setLngLat([a.longitude, a.latitude])
+    .setPopup(
+      new mapboxgl.Popup({ offset: 16 }).setHTML(activityPopupHtml(a))
+    )
+    .addTo(appState.map);
+
+  appState.activityMarkers.push(marker);
+}
+
+function activityPopupHtml(a) {
     return `
-      <div class="text-sm">
-        <div class="font-semibold">${a.name}</div>
-        <div class="text-xs text-slate-500">${a.city || ""}, ${a.country || ""}</div>
-        <div class="text-xs mt-1 text-slate-400">
-          Type: <span class="font-medium text-slate-200">${a.type || "N/A"}</span>
-          · Rating: <span class="font-medium text-amber-300">${a.rating ?? "N/A"}</span>
+      <div style="font-size:12px; line-height:1.4; color:#e5e7eb;">
+        <div style="font-size:13px; font-weight:600; color:#121112;">
+          ${a.name}
+        </div>
+        <div style="font-size:11px; color:#2373eb; margin-top:2px;">
+          ${a.city || ""}${a.city && a.country ? ", " : ""}${a.country || ""}
+        </div>
+        <div style="font-size:11px; color:#2373eb; margin-top:4px;">
+          Type: <span style="color:#121112; font-weight:500;">${a.type || "N/A"}</span>
+          · Rating: <span style="color:#fbbf24; font-weight:500;">${a.rating ?? "N/A"}</span>
         </div>
         <button
-          data-activity-id="${a.id}"
-          class="mt-2 px-3 py-1 rounded bg-emerald-500 text-slate-900 text-xs font-semibold hover:bg-emerald-400"
+          style="
+            margin-top:8px;
+            width:100%;
+            border-radius:6px;
+            background:#22c55e;
+            color:#020617;
+            font-size:11px;
+            font-weight:600;
+            padding:4px 0;
+            border:none;
+            cursor:pointer;
+          "
           onclick="onRouteFromAirportClick(${a.id})"
         >
           Route from airport
@@ -125,209 +159,151 @@ const state = {
       </div>
     `;
   }
-  
-  function addActivityMarker(a) {
-    const marker = L.marker([a.latitude, a.longitude]);
-    marker.addTo(state.markersLayer);
-    marker.bindPopup(activityPopupHtml(a));
-  }
-  
-  // Called from popup button
-  window.onRouteFromAirportClick = function (id) {
-    const activity = state.activities.find(a => a.id === id);
-    if (activity) {
-      setSelectedActivity(activity);
-    }
-    requestRouteFromAirport(id);
-  };
-  
-  // ====== Route fetching ======
-  async function requestRouteFromAirport(activityId) {
-    const info = document.getElementById("route-info");
-    info.textContent = "Loading route...";
-  
-    try {
-      const res = await fetch(`/api/routes/activity/${activityId}`);
-      const data = await res.json();
-  
-      if (!res.ok) {
-        info.textContent = "Error: " + (data.error || res.statusText);
-        return;
-      }
-  
-      setRouteInfo(data);
-      drawRouteOnMap();
-      renderRouteInfo();
-    } catch (err) {
-      console.error("Route request failed", err);
-      info.textContent = "Route request failed: " + err.message;
-    }
-  }
-  
-  // ====== Drawing the route using state ======
-  function drawRouteOnMap() {
-    const data = state.routeInfo;
-    if (!data || !data.route || !data.route.geometry) {
-      const info = document.getElementById("route-info");
-      if (info) {
-        info.textContent = "No route geometry available for this activity.";
-      }
+
+window.onRouteFromAirportClick = function (id) {
+  requestRouteFromAirport(id);
+};
+
+// ===== Routing =====
+async function requestRouteFromAirport(activityId) {
+  const info = document.getElementById("route-info");
+  info.textContent = "Loading route...";
+
+  try {
+    const res = await fetch(`/api/routes/activity/${activityId}`);
+    const data = await res.json();
+
+    if (!res.ok) {
+      info.textContent = "Error: " + (data.error || res.statusText);
       return;
     }
-  
-    if (state.routeLayer) {
-      state.map.removeLayer(state.routeLayer);
-    }
-  
-    const layers = [];
-  
-    // Route polyline
-    const coords = data.route.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
-    const line = L.polyline(coords, { color: "#22c55e", weight: 4 });
-    layers.push(line);
-  
-    // Airport marker (✈️)
-    if (data.start) {
-      const startMarker = L.marker([data.start.lat, data.start.lon], {
-        icon: airportIcon,
-        title: data.start.label
-      }).bindTooltip("Airport: " + data.start.label);
-      layers.push(startMarker);
-    }
-  
-    // Where the route actually ends (could be city centre instead of activity)
-    const end =
-      data.routeEnd && data.routeEnd.lon != null && data.routeEnd.lat != null
-        ? data.routeEnd
-        : {
-            type: "activity",
-            label: data.activity ? data.activity.name : "Destination",
-            lon: data.activity ? data.activity.lon : coords[coords.length - 1][1],
-            lat: data.activity ? data.activity.lat : coords[coords.length - 1][0]
-          };
-  
-    const endMarker = L.marker([end.lat, end.lon], {
-      icon: activityIcon,
-      title: end.label
-    }).bindTooltip(
-      data.reroutedFromNonDrivable && end.type === "city_center"
-        ? "Rerouted to nearest drivable point (city centre)"
-        : "Activity: " + end.label
+
+    drawRouteOnMap(data);
+    renderRouteInfo(data);
+  } catch (err) {
+    console.error("Route request failed", err);
+    info.textContent = "Route request failed: " + err.message;
+  }
+}
+
+function drawRouteOnMap(data) {
+  const map = appState.map;
+  if (!data.route || !data.route.geometry) return;
+
+  // Update route line
+  const geojson = {
+    type: "Feature",
+    geometry: data.route.geometry
+  };
+  map.getSource(appState.routeSourceId).setData(geojson);
+
+  // Clear old markers
+  if (appState.startMarker) appState.startMarker.remove();
+  if (appState.endMarker) appState.endMarker.remove();
+
+  // Airport marker
+  appState.startMarker = new mapboxgl.Marker({ color: "#0f0f0f" })
+  .setLngLat([data.start.lon, data.start.lat])
+  .setPopup(
+    new mapboxgl.Popup({ offset: 16 }).setHTML(
+      `<div style="font-size:12px;color:#0f0f0f;">
+         <strong>Airport:</strong> ${data.start.label}
+       </div>`
+    )
+  )
+  .addTo(map);
+
+  // End location (city centre or activity)
+  const end =
+    data.routeEnd && data.routeEnd.lon != null
+      ? data.routeEnd
+      : {
+          type: "activity",
+          label: data.activity.name,
+          lon: data.activity.lon,
+          lat: data.activity.lat
+        };
+
+        appState.endMarker = new mapboxgl.Marker({ color: "#0f0f0f" })
+        .setLngLat([end.lon, end.lat])
+        .setPopup(
+          new mapboxgl.Popup({ offset: 16 }).setHTML(
+            `<div style="font-size:12px;color:#0f0f0f;">
+               ${data.reroutedFromNonDrivable && end.type === "city_center"
+                 ? "<strong>Nearest drivable point</strong>"
+                 : "<strong>Activity:</strong> " + end.label}
+             </div>`
+          )
+        )
+        .addTo(map);
+
+  // Fit bounds around route and endpoints
+  const bounds = new mapboxgl.LngLatBounds();
+  data.route.geometry.coordinates.forEach(c => bounds.extend(c));
+  bounds.extend([data.start.lon, data.start.lat]);
+  bounds.extend([end.lon, end.lat]);
+  map.fitBounds(bounds, { padding: 60, maxZoom: 10 });
+}
+
+// ===== Route info panel =====
+function renderRouteInfo(data) {
+  const info = document.getElementById("route-info");
+  if (!info || !data.route) return;
+
+  const distance = data.route.distanceMeters || 0;
+  const duration = data.route.durationSeconds || 0;
+
+  const details = [];
+  if (data.reroutedFromNonDrivable) {
+    details.push(
+      "Activity location is not directly drivable; route ends at the nearest drivable point (city centre)."
     );
-    layers.push(endMarker);
-  
-    // Always show the true activity point as a small circle (if we know it)
-    if (data.activity) {
-      const activityMarker = L.circleMarker(
-        [data.activity.lat, data.activity.lon],
-        {
-          radius: 4,
-          color: data.reroutedFromNonDrivable ? "#f97316" : "#22c55e",
-          weight: 2
-        }
-      ).bindTooltip(
-        data.reroutedFromNonDrivable
-          ? "Actual activity location (not directly drivable)"
-          : data.activity.name
-      );
-      layers.push(activityMarker);
-    }
-  
-    state.routeLayer = L.layerGroup(layers).addTo(state.map);
-  
-    const boundsPoints = [];
-  
-    if (data.start) boundsPoints.push([data.start.lat, data.start.lon]);
-    boundsPoints.push([end.lat, end.lon]);
-    if (data.activity) boundsPoints.push([data.activity.lat, data.activity.lon]);
-    boundsPoints.push(...coords);
-  
-    const bounds = L.latLngBounds(boundsPoints);
-    state.map.fitBounds(bounds.pad(0.3));
   }
-  
-  // ====== Route info panel using state ======
-  function formatKm(meters) {
-    if (!meters && meters !== 0) return "N/A";
-    return (meters / 1000).toFixed(1) + " km";
-  }
-  
-  function formatMinutes(seconds) {
-    if (!seconds && seconds !== 0) return "N/A";
-    return Math.round(seconds / 60) + " min";
-  }
-  
-  function renderRouteInfo() {
-    const data = state.routeInfo;
-    const info = document.getElementById("route-info");
-    if (!info || !data) return;
-  
-    let totalDistance = 0;
-    let totalDuration = 0;
-    const details = [];
-  
-    if (data.route) {
-      totalDistance += data.route.distanceMeters || 0;
-      totalDuration += data.route.durationSeconds || 0;
-      details.push("Direct route from airport");
-    }
-  
-    if (data.reroutedFromNonDrivable) {
-      details.push(
-        "Activity location is not directly drivable; route ends at the nearest drivable point (city centre)."
-      );
-    }
-  
-    const distanceLabel = formatKm(totalDistance);
-    const durationLabel = formatMinutes(totalDuration);
-  
-    const fromLabel = data.start ? data.start.label : "Airport";
-    const toLabel = data.activity ? data.activity.name : "Activity";
-    const cityLabel =
-      data.activity && (data.activity.city || data.activity.country)
-        ? `${data.activity.city || ""}${
-            data.activity.city && data.activity.country ? ", " : ""
-          }${data.activity.country || ""}`
-        : "";
-  
+
+  const distanceLabel = (distance / 1000).toFixed(1) + " km";
+  const durationLabel = Math.round(duration / 60) + " min";
+
+  const fromLabel = data.start ? data.start.label : "Airport";
+  const toLabel = data.activity ? data.activity.name : "Activity";
+  const cityLabel =
+    data.activity && (data.activity.city || data.activity.country)
+      ? `${data.activity.city || ""}${
+          data.activity.city && data.activity.country ? ", " : ""
+        }${data.activity.country || ""}`
+      : "";
+
     info.innerHTML = `
-      <div class="space-y-2 text-sm">
-        <div>
-          <div class="text-xs uppercase tracking-wide text-slate-400 mb-1">
-            Destination
-          </div>
-          <div class="font-semibold text-slate-100">${toLabel}</div>
-          <div class="text-xs text-slate-400">${cityLabel}</div>
+    <div class="space-y-2 text-sm">
+    <div>
+        <div class="text-xs uppercase tracking-wide" style="color:#9ca3af;margin-bottom:0.25rem;">
+        Destination
         </div>
-  
-        <div class="mt-2 text-xs text-slate-300">
-          ${details.join(" · ")}
+        <div class="font-semibold" style="color:#f9fafb;">${toLabel}</div>
+        <div class="text-xs" style="color:#9ca3af;">${cityLabel}</div>
+    </div>
+
+    <div class="mt-2 text-xs" style="color:#d1d5db;">
+        ${details.join(" · ")}
+    </div>
+
+    <div class="grid grid-cols-2 gap-3 mt-2">
+        <div style="border-radius:0.5rem;background:#020617;border:1px solid #1f2937;padding:0.5rem 0.75rem;">
+        <div class="text-xs" style="color:#9ca3af;">Total distance</div>
+        <div class="text-sm font-semibold" style="color:#22c55e;">
+            ${distanceLabel}
         </div>
-  
-        <div class="grid grid-cols-2 gap-3 mt-2">
-          <div class="rounded-lg bg-slate-900 border border-slate-800 px-3 py-2">
-            <div class="text-xs text-slate-400">Total distance</div>
-            <div class="text-sm text-emerald-400 font-semibold">
-              ${distanceLabel}
-            </div>
-          </div>
-          <div class="rounded-lg bg-slate-900 border border-slate-800 px-3 py-2">
-            <div class="text-xs text-slate-400">Total duration</div>
-            <div class="text-sm text-emerald-400 font-semibold">
-              ${durationLabel}
-            </div>
-          </div>
         </div>
-  
-        <div class="mt-2 text-xs text-slate-400">
-          From: <span class="text-slate-200">${fromLabel}</span>
+        <div style="border-radius:0.5rem;background:#020617;border:1px solid #1f2937;padding:0.5rem 0.75rem;">
+        <div class="text-xs" style="color:#9ca3af;">Total duration</div>
+        <div class="text-sm font-semibold" style="color:#22c55e;">
+            ${durationLabel}
         </div>
-      </div>
-    `;
-  }
-  
-  // ====== Bootstrapping ======
-  window.addEventListener("DOMContentLoaded", () => {
-    loadActivitiesAndInitMap();
-  });
-  
+        </div>
+    </div>
+
+    <div class="mt-2 text-xs" style="color:#9ca3af;">
+        From: <span style="color:#e5e7eb;">${fromLabel}</span>
+    </div>
+    </div>
+`;
+}
