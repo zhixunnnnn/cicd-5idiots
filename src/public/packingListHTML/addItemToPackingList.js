@@ -1,5 +1,3 @@
-const { use } = require("react");
-
 const apiUrl = "http://localhost:3000";
 const urlParams = new URLSearchParams(window.location.search);
 const tripId = urlParams.get("tripId");
@@ -140,8 +138,8 @@ function addSuggestToTrip(templateId = null, customName = null, user_id) {
     return res.json();
   })
   .then(() => {
-    alert("Item added!");
-    window.location.href = `packingList.html?tripId=${tripId}`;
+    alert("Item Recommended!");
+    window.location.href = `addItemToPackingList.html?tripId=${tripId}&userId=${user_id}`;
   })
   .catch(err => console.error("Error adding item:", err));
 }
