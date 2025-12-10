@@ -1867,6 +1867,13 @@ function initializeAdminDashboard() {
       fetchAnalytics(dateRange);
     });
   }
+
+  // Check if analytics tab is already active on page load (e.g., after refresh)
+  const analyticsTab = document.getElementById("analyticsTab");
+  if (analyticsTab && analyticsTab.classList.contains("active")) {
+    const dateRange = document.getElementById("analyticsDateRange")?.value || "30d";
+    fetchAnalytics(dateRange);
+  }
 }
 
 // Initialize on DOM load
