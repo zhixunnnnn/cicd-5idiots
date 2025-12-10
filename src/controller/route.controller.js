@@ -4,7 +4,8 @@ const {
     findAirportForActivity,
     findAirportNearActivity,
     fetchDirections,
-    CITY_CENTERS
+    CITY_CENTERS,
+    COUNTRY_ISO2
   } = require("../models/route.model");
   
   async function getRouteToActivity(req, res, next) {

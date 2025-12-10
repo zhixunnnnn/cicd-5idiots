@@ -228,5 +228,6 @@ module.exports = {
   findAirportForActivity,
   findAirportNearActivity,
   fetchDirections,
+  COUNTRY_ISO2,
   CITY_CENTERS,
 };

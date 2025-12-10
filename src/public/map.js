@@ -242,56 +242,58 @@ function initMapWithActivities() {
     const lng = e.lngLat.lng;
     const lat = e.lngLat.lat;
   
-    // Ask user for a name
-    const name = window.prompt("Name this custom activity:", "Custom place");
-    if (!name) return;
-  
-    // Reverse-geocode city + country
+    // Reverse-geocode city + country first
     const place = await reverseGeocodeCityCountry(lng, lat);
-    const city = place?.city || "";
-    const country = place?.country || "";
+    const autoCity = place?.city || "";
+    const autoCountry = place?.country || "";
   
-    // Store in state
-    appState.customActivity = {
-      id: "custom",       
-      name,
-      city,
-      country,
-      longitude: lng,
-      latitude: lat
-    };
-    // auto-add to favourites if not already there
-    if (!appState.favourites.includes("custom")) {
-      appState.favourites.push("custom");
-    }
-
-    saveStateToStorage();
-    renderFavouritesBar();
+    const defaultName = "Custom place";
   
     // Remove old marker
     if (appState.customActivityMarker) {
       appState.customActivityMarker.remove();
     }
   
-    // Add marker + popup with route button
+    // Marker element
     const el = document.createElement("div");
     el.style.width = "14px";
     el.style.height = "14px";
     el.style.borderRadius = "999px";
-    el.style.background = "#ec4899"; // pink for custom
+    el.style.background = "#ec4899";
     el.style.boxShadow = "0 0 0 2px rgba(15,23,42,0.7)";
   
     const popupHtml = `
-      <div style="font-size:12px; line-height:1.4; color:#141414;">
-        <div style="font-size:13px; font-weight:600; color:#141414;">
-          ${name}
+      <div style="font-size:12px; line-height:1.4; color:#0f0f0f;">
+        <div style="font-size:13px; font-weight:600; color:#141414; margin-bottom:4px;">
+          Custom activity
         </div>
-        <div style="font-size:11px; color:#2373eb; margin-top:2px;">
-          ${city}${city && country ? ", " : ""}${country}
-        </div>
+  
+        <label style="display:block; font-size:11px; color:#6b7280; margin-bottom:2px;">Name</label>
+        <input
+          id="customNameInput"
+          type="text"
+          value="${defaultName}"
+          style="width:100%; font-size:11px; padding:3px 6px; border-radius:4px; border:1px solid #d1d5db; margin-bottom:4px;"
+        />
+  
+        <label style="display:block; font-size:11px; color:#6b7280; margin-bottom:2px;">City</label>
+        <input
+          id="customCityInput"
+          type="text"
+          value="${autoCity}"
+          style="width:100%; font-size:11px; padding:3px 6px; border-radius:4px; border:1px solid #d1d5db; margin-bottom:4px;"
+        />
+  
+        <label style="display:block; font-size:11px; color:#6b7280; margin-bottom:2px;">Country</label>
+        <input
+          id="customCountryInput"
+          type="text"
+          value="${autoCountry}"
+          style="width:100%; font-size:11px; padding:3px 6px; border-radius:4px; border:1px solid #d1d5db; margin-bottom:8px;"
+        />
+  
         <button
           style="
-            margin-top:8px;
             width:100%;
             border-radius:6px;
             background:#22c55e;
@@ -302,9 +304,9 @@ function initMapWithActivities() {
             border:none;
             cursor:pointer;
           "
-          onclick="routeFromCustomActivity()"
+          onclick="saveCustomActivity(${lng}, ${lat})"
         >
-          Route from airport
+          Save custom activity
         </button>
       </div>
     `;
@@ -316,9 +318,69 @@ function initMapWithActivities() {
   
     appState.customActivityMarker.togglePopup();
   
-    // Optionally center on it
     appState.map.flyTo({ center: [lng, lat], zoom: 7, essential: true });
   }
+  
+  window.saveCustomActivity = function (lng, lat) {
+    const nameInput = document.getElementById("customNameInput");
+    const cityInput = document.getElementById("customCityInput");
+    const countryInput = document.getElementById("customCountryInput");
+  
+    const name = (nameInput?.value || "Custom place").trim();
+    const city = (cityInput?.value || "").trim();
+    const country = (countryInput?.value || "").trim();
+  
+    appState.customActivity = {
+      id: "custom",
+      name,
+      city,
+      country,
+      longitude: lng,
+      latitude: lat
+    };
+  
+    if (!appState.favourites.includes("custom")) {
+      appState.favourites.push("custom");
+    }
+  
+    saveStateToStorage();
+    renderFavouritesBar();
+  
+    // Update popup to show final info with "Route from airport"
+    if (appState.customActivityMarker) {
+      const popupHtml = `
+        <div style="font-size:12px; line-height:1.4; color:#0f0f0f;">
+          <div style="font-size:13px; font-weight:600; color:#141414;">
+            ${name}
+          </div>
+          <div style="font-size:11px; color:#2373eb; margin-top:2px;">
+            ${city}${city && country ? ", " : ""}${country}
+          </div>
+          <button
+            style="
+              margin-top:8px;
+              width:100%;
+              border-radius:6px;
+              background:#22c55e;
+              color:#020617;
+              font-size:11px;
+              font-weight:600;
+              padding:4px 0;
+              border:none;
+              cursor:pointer;
+            "
+            onclick="routeFromCustomActivity()"
+          >
+            Route from airport
+          </button>
+        </div>
+      `;
+      appState.customActivityMarker.setPopup(
+        new mapboxgl.Popup({ offset: 16 }).setHTML(popupHtml)
+      );
+    }
+  };
+  
   
   window.routeFromCustomActivity = async function () {
     if (!appState.customActivity) return;
