@@ -1,11 +1,6 @@
 // ---------- DARK/LIGHT TOGGLE ----------
 const themeBtn = document.getElementById('themeToggle');
 
-// light default
-// document.body.classList.add('light-theme');
-// document.body.classList.remove('dark-theme');
-// themeBtn.textContent = 'Dark Theme';
-
 // dark default
 document.body.classList.add('dark-theme');
 document.body.classList.remove('light-theme');
@@ -191,49 +186,53 @@ function render() {
 
   const top = document.getElementById("topPicks");
   top.innerHTML = results.slice(0,6).map(p => `
-    <div class="place-card">
-      <img 
-        src="${p.img}" 
-        onerror="this.onerror=null;this.src='/images/activity-placeholder.jpg';" 
-        class="w-full h-40 object-cover" 
-      />
-      <div class="p-4 space-y-2">
-        <h3 class="place-card-title font-semibold text-slate-50 text-sm line-clamp-1">${p.name}</h3>
-        <div class="place-card-meta text-[11px] text-slate-400">${p.region} • ${p.tags.join(', ')}</div>
-        <div class="flex items-center gap-2 text-[11px] text-slate-300">
-          <span>${priceToDollar(p.price_level)}</span>
-          <span class="text-slate-400">· ~${p.price_level}</span>
+    <a href="/map?activityId=${p.id}" class="block">
+      <div class="place-card">
+        <img 
+          src="${p.img}" 
+          onerror="this.onerror=null;this.src='/images/activity-placeholder.jpg';" 
+          class="w-full h-40 object-cover" 
+        />
+        <div class="p-4 space-y-2">
+          <h3 class="place-card-title font-semibold text-slate-50 text-sm line-clamp-1">${p.name}</h3>
+          <div class="place-card-meta text-[11px] text-slate-400">${p.region} • ${p.tags.join(', ')}</div>
+          <div class="flex items-center gap-2 text-[11px] text-slate-300">
+            <span>${priceToDollar(p.price_level)}</span>
+            <span class="text-slate-400">· ~${p.price_level}</span>
+          </div>
+          <p class="place-card-rating text-xs text-slate-300">⭐ ${p.rating}</p>
+          <div class="flex flex-wrap gap-1 mt-1 text-[10px]">${friendlyPriorityBadges(p.contrib)}</div>
         </div>
-        <p class="place-card-rating text-xs text-slate-300">⭐ ${p.rating}</p>
-        <div class="flex flex-wrap gap-1 mt-1 text-[10px]">${friendlyPriorityBadges(p.contrib)}</div>
       </div>
-    </div>
+    </a>
   `).join("");
 
   const list = document.getElementById("allMatches");
   list.innerHTML = results.map(p => `
-    <div class="place-card flex items-center gap-4 p-4">
-      <img 
-        src="${p.img}" 
-        onerror="this.onerror=null;this.src='/images/activity-placeholder.jpg';" 
-        class="w-28 h-20 object-cover rounded-xl" 
-      />
-      <div class="flex-1">
-        <div class="flex justify-between gap-4">
-          <div>
-            <div class="place-card-title font-semibold text-slate-50 text-sm line-clamp-1">${p.name}</div>
-            <div class="place-card-meta text-[11px] text-slate-400">${p.type} • ${p.region}</div>
+    <a href="/map?activityId=${p.id}" class="block">
+      <div class="place-card flex items-center gap-4 p-4">
+        <img 
+          src="${p.img}" 
+          onerror="this.onerror=null;this.src='/images/activity-placeholder.jpg';" 
+          class="w-28 h-20 object-cover rounded-xl" 
+        />
+        <div class="flex-1">
+          <div class="flex justify-between gap-4">
+            <div>
+              <div class="place-card-title font-semibold text-slate-50 text-sm line-clamp-1">${p.name}</div>
+              <div class="place-card-meta text-[11px] text-slate-400">${p.type} • ${p.region}</div>
+            </div>
+            <div class="place-card-rating text-right text-xs text-slate-200">⭐ ${p.rating}</div>
           </div>
-          <div class="place-card-rating text-right text-xs text-slate-200">⭐ ${p.rating}</div>
+          <div class="place-card-meta text-[11px] text-slate-400 mt-1">${p.tags.join(' • ')}</div>
+          <div class="flex gap-2 mt-2 text-[11px] text-slate-200 items-center">
+            <span>${priceToDollar(p.price_level)}</span>
+            <span class="text-slate-400">· ~${p.price_level}</span>
+          </div>
+          <div class="flex flex-wrap gap-1 mt-1 text-[10px]">${friendlyPriorityBadges(p.contrib)}</div>
         </div>
-        <div class="place-card-meta text-[11px] text-slate-400 mt-1">${p.tags.join(' • ')}</div>
-        <div class="flex gap-2 mt-2 text-[11px] text-slate-200 items-center">
-          <span>${priceToDollar(p.price_level)}</span>
-          <span class="text-slate-400">· ~${p.price_level}</span>
-        </div>
-        <div class="flex flex-wrap gap-1 mt-1 text-[10px]">${friendlyPriorityBadges(p.contrib)}</div>
       </div>
-    </div>
+    </a>
   `).join("");
 }
 

@@ -14,6 +14,11 @@ const appState = {
   activityMarkers: []
 };
 
+function getQueryParam(name) {
+  const params = new URLSearchParams(window.location.search);
+  return params.get(name);
+}
+
 // ===== Initial load =====
 window.addEventListener("DOMContentLoaded", async () => {
   showLoadingState();
@@ -25,6 +30,25 @@ window.addEventListener("DOMContentLoaded", async () => {
     }
     appState.activities = activities;
     initMapWithActivities();
+
+    // After map + activities are ready, focus on activityId (if provided)
+    const activityIdParam = getQueryParam("activityId");
+    if (activityIdParam) {
+      const target = activities.find(a => String(a.id) === String(activityIdParam));
+      if (target) {
+        // Wait until map load handler has run
+        appState.map.once("idle", () => {
+          // Center on the activity
+          appState.map.flyTo({
+            center: [target.longitude, target.latitude],
+            zoom: 7,
+            essential: true
+          });
+          // Trigger route from airport
+          requestRouteFromAirport(target.id);
+        });
+      }
+    }
   } catch (err) {
     console.error(err);
     showMapError(err.message);

@@ -60,6 +60,11 @@ app.get("/", handleRootRedirect, (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
+// serve the map page at /map
+app.get("/map", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "map.html"));
+});
+
 // API routes
 app.use("/travel_dashboard", travelDashboardRouter);
 app.use("/travel_dashboard", stepsRouter);
