@@ -14,14 +14,15 @@ const appState = {
   activityMarkers: [],
   favourites: [],
   selectedActivityId: null,
-  customActivity: null,
-  customActivityMarker: null,
+  customActivities: [],           // array of {id, name, city, country, longitude, latitude}
+  customActivityMarkers: {},      // id -> Marker instance
   customMode: false
 };
 
 
+
 const FAV_KEY = "activity_favourites";
-const CUSTOM_KEY = "custom_activity";
+const CUSTOM_KEY = "custom_activities";
 
 function loadStateFromStorage() {
   try {
@@ -35,9 +36,9 @@ function loadStateFromStorage() {
 
     const customRaw = localStorage.getItem(CUSTOM_KEY);
     if (customRaw) {
-      const custom = JSON.parse(customRaw);
-      if (custom && custom.longitude != null && custom.latitude != null) {
-        appState.customActivity = custom;
+      const customArr = JSON.parse(customRaw);
+      if (Array.isArray(customArr)) {
+        appState.customActivities = customArr;
       }
     }
   } catch (e) {
@@ -48,11 +49,7 @@ function loadStateFromStorage() {
 function saveStateToStorage() {
   try {
     localStorage.setItem(FAV_KEY, JSON.stringify(appState.favourites));
-    if (appState.customActivity) {
-      localStorage.setItem(CUSTOM_KEY, JSON.stringify(appState.customActivity));
-    } else {
-      localStorage.removeItem(CUSTOM_KEY);
-    }
+    localStorage.setItem(CUSTOM_KEY, JSON.stringify(appState.customActivities));
   } catch (e) {
     console.warn("Failed to save favourites/custom to storage", e);
   }
@@ -191,8 +188,7 @@ function initMapWithActivities() {
       appState.map.fitBounds(bounds, { padding: 60, maxZoom: 5 });
     }
 
-    if (appState.customActivity) {
-      const a = appState.customActivity;
+    for (const a of appState.customActivities) {
       const el = document.createElement("div");
       el.style.width = "14px";
       el.style.height = "14px";
@@ -221,17 +217,19 @@ function initMapWithActivities() {
               border:none;
               cursor:pointer;
             "
-            onclick="routeFromCustomActivity()"
+            onclick="routeFromCustomActivity('${a.id}')"
           >
             Route from airport
           </button>
         </div>
       `;
     
-      appState.customActivityMarker = new mapboxgl.Marker(el)
+      const marker = new mapboxgl.Marker(el)
         .setLngLat([a.longitude, a.latitude])
         .setPopup(new mapboxgl.Popup({ offset: 16 }).setHTML(popupHtml))
         .addTo(appState.map);
+    
+      appState.customActivityMarkers[a.id] = marker;
     }
     
     renderFavouritesBar();
@@ -242,19 +240,13 @@ function initMapWithActivities() {
     const lng = e.lngLat.lng;
     const lat = e.lngLat.lat;
   
-    // Reverse-geocode city + country first
     const place = await reverseGeocodeCityCountry(lng, lat);
     const autoCity = place?.city || "";
     const autoCountry = place?.country || "";
-  
     const defaultName = "Custom place";
   
-    // Remove old marker
-    if (appState.customActivityMarker) {
-      appState.customActivityMarker.remove();
-    }
+    const id = `custom-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
   
-    // Marker element
     const el = document.createElement("div");
     el.style.width = "14px";
     el.style.height = "14px";
@@ -270,7 +262,7 @@ function initMapWithActivities() {
   
         <label style="display:block; font-size:11px; color:#6b7280; margin-bottom:2px;">Name</label>
         <input
-          id="customNameInput"
+          id="customNameInput-${id}"
           type="text"
           value="${defaultName}"
           style="width:100%; font-size:11px; padding:3px 6px; border-radius:4px; border:1px solid #d1d5db; margin-bottom:4px;"
@@ -278,7 +270,7 @@ function initMapWithActivities() {
   
         <label style="display:block; font-size:11px; color:#6b7280; margin-bottom:2px;">City</label>
         <input
-          id="customCityInput"
+          id="customCityInput-${id}"
           type="text"
           value="${autoCity}"
           style="width:100%; font-size:11px; padding:3px 6px; border-radius:4px; border:1px solid #d1d5db; margin-bottom:4px;"
@@ -286,7 +278,7 @@ function initMapWithActivities() {
   
         <label style="display:block; font-size:11px; color:#6b7280; margin-bottom:2px;">Country</label>
         <input
-          id="customCountryInput"
+          id="customCountryInput-${id}"
           type="text"
           value="${autoCountry}"
           style="width:100%; font-size:11px; padding:3px 6px; border-radius:4px; border:1px solid #d1d5db; margin-bottom:8px;"
@@ -304,50 +296,52 @@ function initMapWithActivities() {
             border:none;
             cursor:pointer;
           "
-          onclick="saveCustomActivity(${lng}, ${lat})"
+          onclick="saveCustomActivity('${id}', ${lng}, ${lat})"
         >
           Save custom activity
         </button>
       </div>
     `;
   
-    appState.customActivityMarker = new mapboxgl.Marker(el)
+    const marker = new mapboxgl.Marker(el)
       .setLngLat([lng, lat])
       .setPopup(new mapboxgl.Popup({ offset: 16 }).setHTML(popupHtml))
       .addTo(appState.map);
   
-    appState.customActivityMarker.togglePopup();
+    appState.customActivityMarkers[id] = marker;
+  
+    marker.togglePopup();
   
     appState.map.flyTo({ center: [lng, lat], zoom: 7, essential: true });
   }
   
-  window.saveCustomActivity = function (lng, lat) {
-    const nameInput = document.getElementById("customNameInput");
-    const cityInput = document.getElementById("customCityInput");
-    const countryInput = document.getElementById("customCountryInput");
+  window.saveCustomActivity = function (id, lng, lat) {
+    const nameInput = document.getElementById(`customNameInput-${id}`);
+    const cityInput = document.getElementById(`customCityInput-${id}`);
+    const countryInput = document.getElementById(`customCountryInput-${id}`);
   
     const name = (nameInput?.value || "Custom place").trim();
     const city = (cityInput?.value || "").trim();
     const country = (countryInput?.value || "").trim();
   
-    appState.customActivity = {
-      id: "custom",
-      name,
-      city,
-      country,
-      longitude: lng,
-      latitude: lat
-    };
+    const existingIndex = appState.customActivities.findIndex(c => c.id === id);
+    const entry = { id, name, city, country, longitude: lng, latitude: lat };
   
-    if (!appState.favourites.includes("custom")) {
-      appState.favourites.push("custom");
+    if (existingIndex === -1) {
+      appState.customActivities.push(entry);
+    } else {
+      appState.customActivities[existingIndex] = entry;
+    }
+  
+    if (!appState.favourites.includes(id)) {
+      appState.favourites.push(id);
     }
   
     saveStateToStorage();
     renderFavouritesBar();
   
-    // Update popup to show final info with "Route from airport"
-    if (appState.customActivityMarker) {
+    const marker = appState.customActivityMarkers[id];
+    if (marker) {
       const popupHtml = `
         <div style="font-size:12px; line-height:1.4; color:#0f0f0f;">
           <div style="font-size:13px; font-weight:600; color:#141414;">
@@ -369,26 +363,32 @@ function initMapWithActivities() {
               border:none;
               cursor:pointer;
             "
-            onclick="routeFromCustomActivity()"
+            onclick="routeFromCustomActivity('${id}')"
           >
             Route from airport
           </button>
         </div>
       `;
-      appState.customActivityMarker.setPopup(
-        new mapboxgl.Popup({ offset: 16 }).setHTML(popupHtml)
-      );
+      marker.setPopup(new mapboxgl.Popup({ offset: 16 }).setHTML(popupHtml));
     }
   };
   
   
-  window.routeFromCustomActivity = async function () {
-    if (!appState.customActivity) return;
+  window.routeFromCustomActivity = async function (id) {
+    const a = appState.customActivities.find(c => c.id === id);
+    if (!a) return;
+  
     const info = document.getElementById("route-info");
     info.textContent = "Loading route for custom activity...";
   
     try {
-      const data = await requestRouteForCustomActivity(appState.customActivity);
+      const data = await requestRouteForCustomActivity({
+        name: a.name,
+        city: a.city,
+        country: a.country,
+        latitude: a.latitude,
+        longitude: a.longitude
+      });
       drawRouteOnMap(data);
       renderRouteInfo(data);
     } catch (err) {
@@ -577,8 +577,8 @@ function renderFavouritesBar() {
   container.innerHTML = appState.favourites
     .map(id => {
       let a;
-      if (id === "custom") {
-        a = appState.customActivity;
+      if (String(id).startsWith("custom-")) {
+        a = appState.customActivities.find(c => c.id === id);
       } else {
         a = appState.activities.find(x => String(x.id) === String(id));
       }
@@ -604,27 +604,23 @@ function renderFavouritesBar() {
 
 window.onFavouriteItemClick = function (id) {
   let a;
-  if (id === "custom") {
-    a = appState.customActivity;
+  if (String(id).startsWith("custom-")) {
+    a = appState.customActivities.find(c => c.id === id);
   } else {
     a = appState.activities.find(x => String(x.id) === String(id));
   }
   if (!a || !appState.map) return;
 
-  if (id === "custom") {
-    appState.map.flyTo({
-      center: [a.longitude, a.latitude],
-      zoom: 8,
-      essential: true
-    });
-    routeFromCustomActivity();
+  appState.map.flyTo({
+    center: [a.longitude, a.latitude],
+    zoom: 8,
+    essential: true
+  });
+
+  if (String(id).startsWith("custom-")) {
+    routeFromCustomActivity(id);
   } else {
     appState.selectedActivityId = id;
-    appState.map.flyTo({
-      center: [a.longitude, a.latitude],
-      zoom: 8,
-      essential: true
-    });
     requestRouteFromAirport(id);
   }
 };
@@ -634,13 +630,14 @@ window.onRemoveFavouriteClick = function (event, id) {
   const idx = appState.favourites.indexOf(id);
   if (idx !== -1) appState.favourites.splice(idx, 1);
 
-  // If removing custom, also clear custom marker/state
-  if (id === "custom") {
-    if (appState.customActivityMarker) {
-      appState.customActivityMarker.remove();
-      appState.customActivityMarker = null;
+  if (String(id).startsWith("custom-")) {
+    const ci = appState.customActivities.findIndex(c => c.id === id);
+    if (ci !== -1) appState.customActivities.splice(ci, 1);
+    const marker = appState.customActivityMarkers[id];
+    if (marker) {
+      marker.remove();
+      delete appState.customActivityMarkers[id];
     }
-    appState.customActivity = null;
   }
 
   saveStateToStorage();
