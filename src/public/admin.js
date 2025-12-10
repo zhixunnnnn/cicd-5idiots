@@ -958,15 +958,19 @@ function setSystemStatus(dotEl, textEl, status) {
  */
 async function fetchAnalytics(dateRange = "30d") {
   try {
+    console.log("[Analytics] Fetching analytics data for date range:", dateRange);
     const data = await apiRequest(`${ANALYTICS_ENDPOINT}?dateRange=${dateRange}`);
+    console.log("[Analytics] Received data:", data);
 
     renderUserGrowthChart(data.userGrowth || []);
     renderTripCreationChart(data.tripCreation || []);
     renderActiveUsersChart(data.activeUsers || []);
     renderPersonaDistributionChart(data.personaDistribution || []);
     renderAnalyticsSummary(data.summary || {}, data.roleDistribution || []);
+
+    console.log("[Analytics] Charts rendered successfully");
   } catch (error) {
-    console.error("Error fetching analytics:", error);
+    console.error("[Analytics] Error fetching analytics:", error);
     showMessage("Failed to load analytics data", "error");
   }
 }
@@ -1861,8 +1865,10 @@ function initializeAdminDashboard() {
 
   // Load analytics when analytics tab is shown
   const analyticsTabButton = document.querySelector('[data-tab="analytics"]');
+  console.log("[Init] Analytics tab button found:", !!analyticsTabButton);
   if (analyticsTabButton) {
     analyticsTabButton.addEventListener("click", () => {
+      console.log("[Analytics] Tab button clicked!");
       const dateRange = document.getElementById("analyticsDateRange")?.value || "30d";
       fetchAnalytics(dateRange);
     });
@@ -1870,8 +1876,10 @@ function initializeAdminDashboard() {
 
   // Check if analytics tab is already active on page load (e.g., after refresh)
   const analyticsTab = document.getElementById("analyticsTab");
+  console.log("[Init] Analytics tab found:", !!analyticsTab, "Active:", analyticsTab?.classList.contains("active"));
   if (analyticsTab && analyticsTab.classList.contains("active")) {
     const dateRange = document.getElementById("analyticsDateRange")?.value || "30d";
+    console.log("[Init] Analytics tab is active, fetching data...");
     fetchAnalytics(dateRange);
   }
 }
