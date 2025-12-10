@@ -2,8 +2,10 @@
 const {
     getActivityById,
     findAirportForActivity,
+    findAirportNearActivity,
     fetchDirections,
-    CITY_CENTERS
+    CITY_CENTERS,
+    COUNTRY_ISO2
   } = require("../models/route.model");
   
   async function getRouteToActivity(req, res, next) {
@@ -59,8 +61,60 @@ const {
       next(err);
     }
   }
+
+  async function getRouteToCustom(req, res, next) {
+    try {
+      const { lat, lon, city, country, airportSize = "large" } = req.body || {};
+      const latitude = Number(lat);
+      const longitude = Number(lon);
+
+      if (!lat || !lon || Number.isNaN(latitude) || Number.isNaN(longitude)) {
+        return res.status(400).json({ error: "Missing or invalid lat/lon for custom activity" });
+      }
+
+      const countryIso2 = country ? COUNTRY_ISO2[country] || null : null; // re-use map if exported
+      const airport = await findAirportNearActivity(latitude, longitude, countryIso2, airportSize);
+      if (!airport) {
+        return res
+          .status(400)
+          .json({ error: "Could not find airport near this activity" });
+      }
+
+      const to = [longitude, latitude];
+
+      const route = await fetchDirections({
+        from: airport.coords,
+        to,
+        profile: "driving"
+      });
+
+      res.json({
+        start: {
+          label: airport.name,
+          lon: airport.coords[0],
+          lat: airport.coords[1],
+          type: airport.type
+        },
+        activity: {
+          id: null,
+          name: req.body.name || "Custom activity",
+          city: city || "",
+          country: country || "",
+          lon: to[0],
+          lat: to[1]
+        },
+        route
+      });
+    } catch (err) {
+      if (err.status) {
+        return res.status(err.status).json({ error: err.message });
+      }
+      next(err);
+    }
+  }
   
   module.exports = {
-    getRouteToActivity
+    getRouteToActivity,
+    getRouteToCustom
   };
   

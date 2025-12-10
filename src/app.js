@@ -43,7 +43,7 @@ app.use("/api/activities", activityRouter);
 app.use("/api/routes", routeRouter);
 app.use("/api/activities", activityMapRouter);
 app.use("/api/activities", activityGeocodeRouter);
-
+app.use("/api/routes", routeRouter);
 
 // Handle favicon requests gracefully (before static middleware)
 app.get("/favicon.ico", (req, res) => {
@@ -59,6 +59,11 @@ app.get("/.well-known/*", (req, res) => {
 // IMPORTANT: This must come BEFORE express.static to prevent static serving of index.html
 app.get("/", handleRootRedirect, (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
+});
+
+// serve the map page at /map
+app.get("/map", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "map.html"));
 });
 
 // API routes
