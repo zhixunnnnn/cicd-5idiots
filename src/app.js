@@ -42,7 +42,7 @@ app.use("/api/activities", activityRouter);
 app.use("/api/routes", routeRouter);
 app.use("/api/activities", activityMapRouter);
 app.use("/api/activities", activityGeocodeRouter);
-
+app.use("/api/routes", routeRouter);
 
 // Handle favicon requests gracefully (before static middleware)
 app.get("/favicon.ico", (req, res) => {

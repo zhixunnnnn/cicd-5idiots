@@ -209,7 +209,7 @@ async function fetchDirections({ from, to, profile = "driving" }) {
   });
 
   if (!res.data.routes || !res.data.routes.length) {
-    const e = new Error("No route returned by routing service.");
+    const e = new Error("No route returned by routing service. Change the airport size and try again.");
     e.status = 400;
     throw e;
   }
@@ -226,6 +226,7 @@ async function fetchDirections({ from, to, profile = "driving" }) {
 module.exports = {
   getActivityById,
   findAirportForActivity,
+  findAirportNearActivity,
   fetchDirections,
-  CITY_CENTERS
+  CITY_CENTERS,
 };

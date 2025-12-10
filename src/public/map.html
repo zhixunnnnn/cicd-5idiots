@@ -57,24 +57,56 @@
     </header>
 
     <div class="grid grid-cols-1 lg:grid-cols-[2fr,1fr] gap-4 min-h-[70vh]">
-      <!-- Map -->
-      <div class="bg-slate-900/60 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
-        <!-- Airport size filter bar -->
-        <div class="flex items-center justify-between px-4 py-2 border-b border-slate-800 bg-slate-900/70">
-          <div class="text-xs text-slate-400">Airport size</div>
-          <select id="airportSizeSelect"
-                  class="text-xs rounded-md bg-slate-800 border border-slate-700 px-2 py-1 text-slate-100">
-            <option value="all">All airports+heliports</option>
-            <option value="large">Large airports only</option>
-            <option value="medium">Medium airports only</option>
-            <option value="small">Small airports only</option>
-            <option value="heliport">Heliports only</option>
-          </select>
+      <!-- Left: map + favourites stacked -->
+      <div class="flex flex-col gap-3">
+        <!-- Map card -->
+        <div class="bg-slate-900/60 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
+            <!-- Airport size filter bar -->
+            <div class="flex items-center justify-between px-4 py-2 border-b border-slate-800 bg-slate-900/70">
+              <!-- Left: custom activity tool -->
+              <button
+                id="customActivityToggle"
+                class="text-[11px] px-2 py-1 rounded-full border border-slate-600 text-slate-200 hover:bg-slate-800"
+              >
+                Add custom activity
+              </button>
+            
+              <!-- Right: label + select close together -->
+              <div class="flex items-center gap-2 text-xs">
+                <span class="text-slate-400">Airport size:</span>
+                <select
+                  id="airportSizeSelect"
+                  class="rounded-md bg-slate-800 border border-slate-700 px-2 py-1 text-slate-100"
+                >
+                  <option value="all">All (large + medium + small)</option>
+                  <option value="large" selected>Large airports only</option>
+                  <option value="medium">Medium airports only</option>
+                  <option value="small">Small airports only</option>
+                </select>
+              </div>
+            </div>
+    
+          <div class="relative w-full h-[70vh]">
+            <div id="map" class="w-full h-full"></div>
+    
+            <!-- Zoom out to earth button -->
+            <button
+              id="zoomOutEarthBtn"
+              class="absolute bottom-8 right-4 z-10 px-3 py-1.5 rounded-full text-[11px] bg-slate-900/90 border border-slate-600 text-slate-100 shadow-lg hover:bg-slate-800">
+              Zoom out
+            </button>
+          </div>
         </div>
-        <div id="map" class="w-full h-[70vh]"></div>
+    
+        <!-- Favourites bar (KEEP this one) -->
+        <div id="favouritesBar"
+             class="bg-slate-950/90 border border-slate-800 rounded-2xl px-4 py-2 flex items-center gap-2 text-xs min-h-[40px]">
+          <span class="text-slate-400 whitespace-nowrap mr-2">Favourites:</span>
+          <div id="favouritesList" class="flex items-center gap-2 overflow-x-auto"></div>
+        </div>
       </div>
-
-      <!-- Info panel -->
+    
+      <!-- Right: route info panel (NO favourites here) -->
       <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 flex flex-col">
         <h2 class="text-lg font-semibold mb-2">Route details</h2>
         <p class="text-slate-400 text-sm mb-2">
@@ -88,7 +120,6 @@
         </div>
       </div>
     </div>
-  </div>
 
   <script>
     window.MAPBOX_TOKEN = "pk.eyJ1Ijoiemh0c3AiLCJhIjoiY21peXQ1dG01MGxyMzNlczd3d292cmd2biJ9.0vHxHCYMAezivg6nfaYU5g";

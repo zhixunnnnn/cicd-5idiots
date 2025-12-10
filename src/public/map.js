@@ -11,8 +11,53 @@ const appState = {
   routeLayerId: "route-layer",
   startMarker: null,
   endMarker: null,
-  activityMarkers: []
+  activityMarkers: [],
+  favourites: [],
+  selectedActivityId: null,
+  customActivity: null,
+  customActivityMarker: null,
+  customMode: false
 };
+
+
+const FAV_KEY = "activity_favourites";
+const CUSTOM_KEY = "custom_activity";
+
+function loadStateFromStorage() {
+  try {
+    const favRaw = localStorage.getItem(FAV_KEY);
+    if (favRaw) {
+      const favIds = JSON.parse(favRaw);
+      if (Array.isArray(favIds)) {
+        appState.favourites = favIds;
+      }
+    }
+
+    const customRaw = localStorage.getItem(CUSTOM_KEY);
+    if (customRaw) {
+      const custom = JSON.parse(customRaw);
+      if (custom && custom.longitude != null && custom.latitude != null) {
+        appState.customActivity = custom;
+      }
+    }
+  } catch (e) {
+    console.warn("Failed to load favourites/custom from storage", e);
+  }
+}
+
+function saveStateToStorage() {
+  try {
+    localStorage.setItem(FAV_KEY, JSON.stringify(appState.favourites));
+    if (appState.customActivity) {
+      localStorage.setItem(CUSTOM_KEY, JSON.stringify(appState.customActivity));
+    } else {
+      localStorage.removeItem(CUSTOM_KEY);
+    }
+  } catch (e) {
+    console.warn("Failed to save favourites/custom to storage", e);
+  }
+}
+
 
 function getQueryParam(name) {
   const params = new URLSearchParams(window.location.search);
@@ -21,6 +66,7 @@ function getQueryParam(name) {
 
 // ===== Initial load =====
 window.addEventListener("DOMContentLoaded", async () => {
+  loadStateFromStorage();
   showLoadingState();
   try {
     const res = await fetch("/api/activities/map");
@@ -96,6 +142,21 @@ function initMapWithActivities() {
   appState.map.addControl(new mapboxgl.NavigationControl(), "top-right");
 
   appState.map.on("load", () => {
+    appState.map.on("click", (e) => {
+      if (!appState.customMode) return;
+      onMapClickForCustomActivity(e);
+    });
+  
+    const toggleBtn = document.getElementById("customActivityToggle");
+    if (toggleBtn) {
+      toggleBtn.onclick = () => {
+        appState.customMode = !appState.customMode;
+        toggleBtn.textContent = appState.customMode
+          ? "Click on map to set point"
+          : "Add custom activity";
+        toggleBtn.classList.toggle("bg-slate-800", appState.customMode);
+      };
+    }
     // Route source
     appState.map.addSource(appState.routeSourceId, {
       type: "geojson",
@@ -104,6 +165,7 @@ function initMapWithActivities() {
         geometry: { type: "LineString", coordinates: [] }
       }
     });
+    
 
     // Route layer
     appState.map.addLayer({
@@ -128,8 +190,216 @@ function initMapWithActivities() {
       activities.forEach(a => bounds.extend([a.longitude, a.latitude]));
       appState.map.fitBounds(bounds, { padding: 60, maxZoom: 5 });
     }
+
+    if (appState.customActivity) {
+      const a = appState.customActivity;
+      const el = document.createElement("div");
+      el.style.width = "14px";
+      el.style.height = "14px";
+      el.style.borderRadius = "999px";
+      el.style.background = "#ec4899";
+      el.style.boxShadow = "0 0 0 2px rgba(15,23,42,0.7)";
+    
+      const popupHtml = `
+        <div style="font-size:12px; line-height:1.4; color:#0f0f0f;">
+          <div style="font-size:13px; font-weight:600; color:#141414;">
+            ${a.name}
+          </div>
+          <div style="font-size:11px; color:#2373eb; margin-top:2px;">
+            ${a.city || ""}${a.city && a.country ? ", " : ""}${a.country || ""}
+          </div>
+          <button
+            style="
+              margin-top:8px;
+              width:100%;
+              border-radius:6px;
+              background:#22c55e;
+              color:#020617;
+              font-size:11px;
+              font-weight:600;
+              padding:4px 0;
+              border:none;
+              cursor:pointer;
+            "
+            onclick="routeFromCustomActivity()"
+          >
+            Route from airport
+          </button>
+        </div>
+      `;
+    
+      appState.customActivityMarker = new mapboxgl.Marker(el)
+        .setLngLat([a.longitude, a.latitude])
+        .setPopup(new mapboxgl.Popup({ offset: 16 }).setHTML(popupHtml))
+        .addTo(appState.map);
+    }
+    
+    renderFavouritesBar();
+    
   });
+  
+  async function onMapClickForCustomActivity(e) {
+    const lng = e.lngLat.lng;
+    const lat = e.lngLat.lat;
+  
+    // Ask user for a name
+    const name = window.prompt("Name this custom activity:", "Custom place");
+    if (!name) return;
+  
+    // Reverse-geocode city + country
+    const place = await reverseGeocodeCityCountry(lng, lat);
+    const city = place?.city || "";
+    const country = place?.country || "";
+  
+    // Store in state
+    appState.customActivity = {
+      id: "custom",       
+      name,
+      city,
+      country,
+      longitude: lng,
+      latitude: lat
+    };
+    // auto-add to favourites if not already there
+    if (!appState.favourites.includes("custom")) {
+      appState.favourites.push("custom");
+    }
+
+    saveStateToStorage();
+    renderFavouritesBar();
+  
+    // Remove old marker
+    if (appState.customActivityMarker) {
+      appState.customActivityMarker.remove();
+    }
+  
+    // Add marker + popup with route button
+    const el = document.createElement("div");
+    el.style.width = "14px";
+    el.style.height = "14px";
+    el.style.borderRadius = "999px";
+    el.style.background = "#ec4899"; // pink for custom
+    el.style.boxShadow = "0 0 0 2px rgba(15,23,42,0.7)";
+  
+    const popupHtml = `
+      <div style="font-size:12px; line-height:1.4; color:#141414;">
+        <div style="font-size:13px; font-weight:600; color:#141414;">
+          ${name}
+        </div>
+        <div style="font-size:11px; color:#2373eb; margin-top:2px;">
+          ${city}${city && country ? ", " : ""}${country}
+        </div>
+        <button
+          style="
+            margin-top:8px;
+            width:100%;
+            border-radius:6px;
+            background:#22c55e;
+            color:#020617;
+            font-size:11px;
+            font-weight:600;
+            padding:4px 0;
+            border:none;
+            cursor:pointer;
+          "
+          onclick="routeFromCustomActivity()"
+        >
+          Route from airport
+        </button>
+      </div>
+    `;
+  
+    appState.customActivityMarker = new mapboxgl.Marker(el)
+      .setLngLat([lng, lat])
+      .setPopup(new mapboxgl.Popup({ offset: 16 }).setHTML(popupHtml))
+      .addTo(appState.map);
+  
+    appState.customActivityMarker.togglePopup();
+  
+    // Optionally center on it
+    appState.map.flyTo({ center: [lng, lat], zoom: 7, essential: true });
+  }
+  
+  window.routeFromCustomActivity = async function () {
+    if (!appState.customActivity) return;
+    const info = document.getElementById("route-info");
+    info.textContent = "Loading route for custom activity...";
+  
+    try {
+      const data = await requestRouteForCustomActivity(appState.customActivity);
+      drawRouteOnMap(data);
+      renderRouteInfo(data);
+    } catch (err) {
+      console.error(err);
+      info.textContent = "Error: " + err.message;
+    }
+  };
+
+  // Zoom out to earth button
+  const zoomBtn = document.getElementById("zoomOutEarthBtn");
+  if (zoomBtn) {
+    zoomBtn.onclick = () => {
+      appState.map.flyTo({
+        center: [0, 20],
+        zoom: 1.5,
+        speed: 1.0,
+        curve: 1.5,
+        essential: true
+      });
+    };
+  }
 }
+
+async function reverseGeocodeCityCountry(lng, lat) {
+  const token = window.MAPBOX_TOKEN;
+  const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json` +
+              `?types=place,locality,region,country&limit=5&access_token=${encodeURIComponent(token)}`;
+
+  const res = await fetch(url);
+  if (!res.ok) return null;
+  const json = await res.json();
+
+  let city = "";
+  let country = "";
+
+  if (Array.isArray(json.features)) {
+    for (const f of json.features) {
+      const placeType = f.place_type[0];
+      if (!city && (placeType === "place" || placeType === "locality")) {
+        city = f.text;
+      }
+      if (!country && placeType === "country") {
+        country = f.text;
+      }
+    }
+  }
+
+  return { city, country };
+}
+async function requestRouteForCustomActivity(custom) {
+  const sizeSelect = document.getElementById("airportSizeSelect");
+  const airportSize = sizeSelect ? sizeSelect.value : "large";
+
+  const res = await fetch("/api/routes/custom", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: custom.name,
+      city: custom.city,
+      country: custom.country,
+      lat: custom.latitude,
+      lon: custom.longitude,
+      airportSize
+    })
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || res.statusText);
+  }
+  return data;
+}
+
 
 function addActivityMarker(a) {
   const el = document.createElement("div");
@@ -151,6 +421,9 @@ function addActivityMarker(a) {
 }
 
 function activityPopupHtml(a) {
+  const isFav = appState.favourites.includes(a.id);
+  const favLabel = isFav ? "Remove from favourites" : "Add to favourites";
+
   return `
     <div style="font-size:12px; line-height:1.4; color:#e5e7eb;">
       <div style="font-size:13px; font-weight:600; color:#121112;">
@@ -180,9 +453,137 @@ function activityPopupHtml(a) {
       >
         Route from airport
       </button>
+      <button
+        style="
+          margin-top:6px;
+          width:100%;
+          border-radius:6px;
+          background:#020617;
+          color:#e5e7eb;
+          font-size:11px;
+          font-weight:500;
+          padding:3px 0;
+          border:1px solid #4b5563;
+          cursor:pointer;
+        "
+        onclick="onToggleFavouriteClick(${a.id})"
+      >
+        ${favLabel}
+      </button>
     </div>
   `;
 }
+
+window.onToggleFavouriteClick = function (activityId) {
+  toggleFavourite(activityId);
+};
+
+function toggleFavourite(activityId) {
+  const idx = appState.favourites.indexOf(activityId);
+  if (idx === -1) {
+    appState.favourites.push(activityId);
+  } else {
+    appState.favourites.splice(idx, 1);
+  }
+  saveStateToStorage();
+  renderFavouritesBar();
+  // Refresh any open popup so the button label updates
+  const activity = appState.activities.find(a => a.id === activityId);
+  if (activity) {
+    // Find its marker and reset popup HTML
+    const marker = appState.activityMarkers.find(m => {
+      const lngLat = m.getLngLat();
+      return lngLat.lng === activity.longitude && lngLat.lat === activity.latitude;
+    });
+    if (marker) {
+      marker.setPopup(
+        new mapboxgl.Popup({ offset: 16 }).setHTML(activityPopupHtml(activity))
+      );
+    }
+  }
+}
+
+function renderFavouritesBar() {
+  const container = document.getElementById("favouritesList");
+  if (!container) return;
+
+  if (appState.favourites.length === 0) {
+    container.innerHTML = `<span class="text-slate-500 text-xs">No favourites yet</span>`;
+    return;
+  }
+
+  container.innerHTML = appState.favourites
+    .map(id => {
+      let a;
+      if (id === "custom") {
+        a = appState.customActivity;
+      } else {
+        a = appState.activities.find(x => String(x.id) === String(id));
+      }
+      if (!a) return "";
+      return `
+        <button
+          class="flex items-center gap-1 px-2 py-1 rounded-full bg-slate-900 border border-slate-700 text-slate-100 hover:bg-slate-800 whitespace-nowrap"
+          onclick="onFavouriteItemClick('${id}')"
+        >
+          <span class="text-[11px]">★</span>
+          <span class="text-[11px]">${a.name}</span>
+          <span
+            class="ml-1 text-[10px] text-slate-400 hover:text-red-400"
+            onclick="onRemoveFavouriteClick(event, '${id}')"
+          >
+            ×
+          </span>
+        </button>
+      `;
+    })
+    .join("");
+}
+
+window.onFavouriteItemClick = function (id) {
+  let a;
+  if (id === "custom") {
+    a = appState.customActivity;
+  } else {
+    a = appState.activities.find(x => String(x.id) === String(id));
+  }
+  if (!a || !appState.map) return;
+
+  if (id === "custom") {
+    appState.map.flyTo({
+      center: [a.longitude, a.latitude],
+      zoom: 8,
+      essential: true
+    });
+    routeFromCustomActivity();
+  } else {
+    appState.selectedActivityId = id;
+    appState.map.flyTo({
+      center: [a.longitude, a.latitude],
+      zoom: 8,
+      essential: true
+    });
+    requestRouteFromAirport(id);
+  }
+};
+
+window.onRemoveFavouriteClick = function (event, id) {
+  event.stopPropagation();
+  const idx = appState.favourites.indexOf(id);
+  if (idx !== -1) appState.favourites.splice(idx, 1);
+
+  // If removing custom, also clear custom marker/state
+  if (id === "custom") {
+    if (appState.customActivityMarker) {
+      appState.customActivityMarker.remove();
+      appState.customActivityMarker = null;
+    }
+    appState.customActivity = null;
+  }
+
+  saveStateToStorage();
+  renderFavouritesBar();
+};
 
 window.onRouteFromAirportClick = function (id) {
   requestRouteFromAirport(id);
@@ -285,72 +686,74 @@ function drawRouteOnMap(data) {
 
 // ===== Route info panel =====
 function renderRouteInfo(data) {
-    const info = document.getElementById("route-info");
-    if (!info || !data.route) return;
-  
-    const distance = data.route.distanceMeters || 0;
-    const duration = data.route.durationSeconds || 0;
-  
-    const details = [];
-    if (data.reroutedFromNonDrivable) {
-      details.push(
-        "Activity location is not directly drivable; route ends at the nearest drivable point (city centre)."
-      );
-    }
-  
-    const distanceLabel = (distance / 1000).toFixed(1) + " km";
-    const durationLabel = Math.round(duration / 60) + " min";
-  
-    const fromLabel = data.start ? data.start.label : "Airport";
-    const toLabel = data.activity ? data.activity.name : "Activity";
-    const cityLabel =
-      data.activity && (data.activity.city || data.activity.country)
-        ? `${data.activity.city || ""}${
-            data.activity.city && data.activity.country ? ", " : ""
-          }${data.activity.country || ""}`
-        : "";
-  
-    const rawType = data.start?.type || "";
-    const sizeLabel =
-      rawType === "large_airport" ? "Large airport" :
-      rawType === "medium_airport" ? "Medium airport" :
-      rawType === "small_airport" ? "Small airport" :
-      rawType === "heliport" ? "Heliport" :
-      rawType || "Unknown";
-  
-    info.innerHTML = `
-      <div class="space-y-2 text-sm">
-        <div>
-          <div class="text-xs uppercase tracking-wide" style="color:#9ca3af;margin-bottom:0.25rem;">
-            Destination
-          </div>
-          <div class="font-semibold" style="color:#f9fafb;">${toLabel}</div>
-          <div class="text-xs" style="color:#9ca3af;">${cityLabel}</div>
+  const info = document.getElementById("route-info");
+  if (!info || !data.route) return;
+
+  const distance = data.route.distanceMeters || 0;
+  const duration = data.route.durationSeconds || 0;
+
+  const details = [];
+  if (data.reroutedFromNonDrivable) {
+    details.push(
+      "Activity location is not directly drivable; route ends at the nearest drivable point (city centre)."
+    );
+  }
+
+  const distanceLabel = (distance / 1000).toFixed(1) + " km";
+  const durationLabel = Math.round(duration / 60) + " min";
+
+  const fromLabel = data.start ? data.start.label : "Airport";
+  const toLabel = data.activity ? data.activity.name : "Activity";
+  const cityLabel =
+    data.activity && (data.activity.city || data.activity.country)
+      ? `${data.activity.city || ""}${
+          data.activity.city && data.activity.country ? ", " : ""
+        }${data.activity.country || ""}`
+      : "";
+
+  const rawType = data.start?.type || "";
+  const sizeLabel =
+    rawType === "large_airport" ? "Large airport" :
+    rawType === "medium_airport" ? "Medium airport" :
+    rawType === "small_airport" ? "Small airport" :
+    rawType === "heliport" ? "Heliport" :
+    rawType || "Unknown";
+
+  info.innerHTML = `
+    <div class="space-y-3 text-sm">
+      <div>
+        <div class="text-xs uppercase tracking-wide" style="color:#9ca3af;margin-bottom:0.25rem;">
+          Destination
         </div>
-  
-        <div class="mt-2 text-xs" style="color:#d1d5db;">
-          ${details.join(" · ")}
-        </div>
-  
-        <div class="grid grid-cols-2 gap-3 mt-2">
-          <div style="border-radius:0.5rem;background:#020617;border:1px solid #1f2937;padding:0.5rem 0.75rem;">
-            <div class="text-xs" style="color:#9ca3af;">Total distance</div>
-            <div class="text-sm font-semibold" style="color:#22c55e;">
-              ${distanceLabel}
-            </div>
-          </div>
-          <div style="border-radius:0.5rem;background:#020617;border:1px solid #1f2937;padding:0.5rem 0.75rem;">
-            <div class="text-xs" style="color:#9ca3af;">Total duration</div>
-            <div class="text-sm font-semibold" style="color:#22c55e;">
-              ${durationLabel}
-            </div>
+        <div class="font-semibold" style="color:#f9fafb;">${toLabel}</div>
+        <div class="text-xs" style="color:#9ca3af;">${cityLabel}</div>
+      </div>
+
+      <div class="rounded-lg bg-slate-900/80 border border-slate-800 px-3 py-2 text-xs" style="color:#d1d5db;">
+        <div><span class="font-semibold">Journey type:</span> Airport → Activity</div>
+        <div><span class="font-semibold">From:</span> ${fromLabel} <span style="color:#9ca3af;">· ${sizeLabel}</span></div>
+        <div><span class="font-semibold">To:</span> ${toLabel}</div>
+        ${details.length ? `<div class="mt-1" style="color:#9ca3af;">${details.join(" ")}</div>` : ""}
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div style="border-radius:0.5rem;background:#020617;border:1px solid #1f2937;padding:0.5rem 0.75rem;">
+          <div class="text-xs" style="color:#9ca3af;">Total distance</div>
+          <div class="text-sm font-semibold" style="color:#22c55e;">
+            ${distanceLabel}
           </div>
         </div>
-  
-        <div class="mt-2 text-xs" style="color:#9ca3af;">
-          From: <span style="color:#e5e7eb;">${fromLabel}</span>
-          <span style="color:#6b7280;"> · ${sizeLabel}</span>
+        <div style="border-radius:0.5rem;background:#020617;border:1px solid #1f2937;padding:0.5rem 0.75rem;">
+          <div class="text-xs" style="color:#9ca3af;">Total duration</div>
+          <div class="text-sm font-semibold" style="color:#22c55e;">
+            ${durationLabel}
+          </div>
         </div>
       </div>
-    `;
-  }
+
+      <div class="mt-1 text-xs" style="color:#9ca3af;">
+        Approximate travel time and distance are based on current routing data and may vary with traffic and local conditions.
+      </div>
+    </div>
+  `;
+}
