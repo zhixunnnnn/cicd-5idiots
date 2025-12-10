@@ -984,7 +984,7 @@ function renderUserGrowthChart(data) {
   }
 
   // Show empty state if no data
-  if (!data || data.length === 0) {
+  if (!data || !data.labels || data.labels.length === 0) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.font = "14px Inter";
     ctx.fillStyle = "var(--muted)";
@@ -996,11 +996,11 @@ function renderUserGrowthChart(data) {
   AdminState.charts.userGrowth = new Chart(ctx, {
     type: "line",
     data: {
-      labels: data.map((d) => d.date),
+      labels: data.labels || [],
       datasets: [
         {
           label: "New Users",
-          data: data.map((d) => d.count),
+          data: data.data || [],
           borderColor: "rgb(30, 58, 95)",
           backgroundColor: "rgba(30, 58, 95, 0.1)",
           tension: 0.4,
@@ -1038,7 +1038,7 @@ function renderTripCreationChart(data) {
   }
 
   // Show empty state if no data
-  if (!data || data.length === 0) {
+  if (!data || !data.labels || data.labels.length === 0) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.font = "14px Inter";
     ctx.fillStyle = "var(--muted)";
@@ -1050,11 +1050,11 @@ function renderTripCreationChart(data) {
   AdminState.charts.tripCreation = new Chart(ctx, {
     type: "bar",
     data: {
-      labels: data.map((d) => d.date) || [],
+      labels: data.labels || [],
       datasets: [
         {
           label: "Trips Created",
-          data: data.map((d) => d.count) || [],
+          data: data.data || [],
           backgroundColor: "rgba(30, 58, 95, 0.8)",
         },
       ],
@@ -1089,7 +1089,7 @@ function renderActiveUsersChart(data) {
   }
 
   // Show empty state if no data
-  if (!data || data.length === 0) {
+  if (!data || !data.labels || data.labels.length === 0) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.font = "14px Inter";
     ctx.fillStyle = "var(--muted)";
@@ -1101,11 +1101,11 @@ function renderActiveUsersChart(data) {
   AdminState.charts.activeUsers = new Chart(ctx, {
     type: "line",
     data: {
-      labels: data.map((d) => d.date) || [],
+      labels: data.labels || [],
       datasets: [
         {
           label: "Active Users",
-          data: data.map((d) => d.count) || [],
+          data: data.data || [],
           borderColor: "rgb(16, 185, 129)",
           backgroundColor: "rgba(16, 185, 129, 0.1)",
           tension: 0.4,
@@ -1155,7 +1155,7 @@ function renderPersonaDistributionChart(data) {
   AdminState.charts.personaDistribution = new Chart(ctx, {
     type: "doughnut",
     data: {
-      labels: data.map((d) => d.persona) || [],
+      labels: data.map((d) => d.name || d.archetype) || [],
       datasets: [
         {
           data: data.map((d) => d.count) || [],
@@ -1199,10 +1199,14 @@ function renderAnalyticsSummary(summary, roleDistribution) {
   } = summary;
 
   // Calculate role breakdown
-  const roleBreakdown = roleDistribution.map((role) => {
-    const percentage = totalUsers > 0 ? ((role.count / totalUsers) * 100).toFixed(1) : 0;
-    return `${role.role}: ${role.count} (${percentage}%)`;
-  }).join(" • ");
+  // roleDistribution is an object like { user: 10, admin: 2, premium: 5 }
+  let roleBreakdown = "";
+  if (roleDistribution && typeof roleDistribution === "object") {
+    roleBreakdown = Object.entries(roleDistribution).map(([role, count]) => {
+      const percentage = totalUsers > 0 ? ((count / totalUsers) * 100).toFixed(1) : 0;
+      return `${role}: ${count} (${percentage}%)`;
+    }).join(" • ");
+  }
 
   summaryContainer.innerHTML = `
     <div class="border border-[var(--border)] rounded-lg p-5 bg-[var(--canvas)] hover:border-[var(--navy)] transition-colors duration-300">
