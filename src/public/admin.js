@@ -979,8 +979,19 @@ async function fetchAnalytics(dateRange = "30d") {
  * Renders user growth chart
  */
 function renderUserGrowthChart(data) {
+  console.log("[Chart] renderUserGrowthChart called with data:", data);
   const canvas = document.getElementById("userGrowthChart");
-  if (!canvas || !window.Chart) return;
+  console.log("[Chart] Canvas found:", !!canvas, "Chart.js available:", !!window.Chart);
+
+  if (!canvas) {
+    console.error("[Chart] Canvas element 'userGrowthChart' not found!");
+    return;
+  }
+
+  if (!window.Chart) {
+    console.error("[Chart] Chart.js not loaded!");
+    return;
+  }
 
   const ctx = canvas.getContext("2d");
   if (AdminState.charts.userGrowth) {
@@ -989,6 +1000,7 @@ function renderUserGrowthChart(data) {
 
   // Show empty state if no data
   if (!data || !data.labels || data.labels.length === 0) {
+    console.log("[Chart] No data to display, showing empty state");
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.font = "14px Inter";
     ctx.fillStyle = "var(--muted)";
@@ -996,6 +1008,8 @@ function renderUserGrowthChart(data) {
     ctx.fillText("No user growth data available", canvas.width / 2, canvas.height / 2);
     return;
   }
+
+  console.log("[Chart] Creating chart with labels:", data.labels, "data:", data.data);
 
   AdminState.charts.userGrowth = new Chart(ctx, {
     type: "line",
