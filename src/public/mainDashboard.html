@@ -67,8 +67,28 @@
     </div>
 
     <!-- Trips Grid -->
-    <div id="tripsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      <!-- Trip cards will be inserted here -->
+    <div class="space-y-12">
+      <!-- My Trips Section -->
+      <div id="myTripsSection">
+        <div class="mb-6">
+          <h2 class="text-2xl font-bold text-ink">My Trips</h2>
+          <p class="text-sm text-muted">Trips you created</p>
+        </div>
+        <div id="myTripsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <!-- My trip cards will be inserted here -->
+        </div>
+      </div>
+
+      <!-- Invited Trips Section -->
+      <div id="invitedTripsSection">
+        <div class="mb-6">
+          <h2 class="text-2xl font-bold text-ink">Trips Invited By Friends</h2>
+          <p class="text-sm text-muted">Trips you've been invited to join</p>
+        </div>
+        <div id="invitedTripsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <!-- Invited trip cards will be inserted here -->
+        </div>
+      </div>
     </div>
 
     <!-- Empty State -->
