@@ -1,13 +1,13 @@
 const express = require('express');
-const { getAllPackingList, addPackingItem, deletePackingItem, updatePackingItem  } = require('../models/packingList.model'); // <-- import both
+const { getAllPackingList, addPackingItem, deletePackingItem, updatePackingItem, getSpecificUser  } = require('../models/packingList.model'); // <-- import both
 const { verifyToken } = require('../middleware/auth.middleware');
 const router = express.Router();
 
 // GET packing list for a trip
-router.get('/:id', (req, res, next) => {
+router.get('/:id', verifyToken, (req, res, next) => {
   const tripId = req.params.id || null;
-  console.log("Fetching packing list for tripId:", tripId);
-  getAllPackingList(tripId)
+  const userId = req.query.userId|| req.user.userId;
+  getAllPackingList(tripId, userId)
     .then((items) => res.status(200).json(items))
     .catch(next);
 });
@@ -46,6 +46,16 @@ router.delete('/:id', verifyToken, (req, res, next) => {
       next(err);
     });
 });
+router.get('/user/me',verifyToken, (req, res, next) => {
+  res.status(200).json(req.user);
+});
+
+router.get('/user/:id',verifyToken, (req, res, next) => {
+  const userId = req.params.id;
+  getSpecificUser(userId)
+    .then((user) => res.status(200).json(user[0]))
+    .catch(next);
+  });
 module.exports = router;
 
 

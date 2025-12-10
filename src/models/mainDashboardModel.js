@@ -74,6 +74,7 @@ module.exports.getUserTripsAndSettings = async function getUserTripsAndSettings(
   };
 };
 
+
 module.exports.createTrip = async function createTrip(tripData) {
   const { tripName, startDate, endDate, budgetTotal, currency, destinations } = tripData;
   
