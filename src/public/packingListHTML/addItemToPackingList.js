@@ -1,6 +1,9 @@
+const { use } = require("react");
+
 const apiUrl = "http://localhost:3000";
 const urlParams = new URLSearchParams(window.location.search);
 const tripId = urlParams.get("tripId");
+const userId = urlParams.get("userId");
 
 // ❌ REMOVE TOKEN — HTTP-only cookie cannot be read anyway
 // const token = localStorage.getItem("token")  || cookieStore.get("token")?.value;
@@ -54,10 +57,15 @@ function renderCatalog(items) {
   items.forEach(item => {
     const li = document.createElement("li");
     li.textContent = item.name;
-
     const addBtn = document.createElement("button");
+if(userId != null) {
+    addBtn.textContent = "Suggest to User";
+    addBtn.onclick = () => addSuggestToTrip(item.id, null, userId);
+}else{
     addBtn.textContent = "Add to Trip";
     addBtn.onclick = () => addItemToTrip(item.id, null);
+}
+
 
     li.appendChild(addBtn);
     catalogList.appendChild(li);
@@ -108,3 +116,32 @@ document.getElementById("addItemForm").addEventListener("submit", (e) => {
   if (!name) return alert("Enter item name");
   addItemToTrip(null, name);
 });
+
+
+
+// Add item to trip
+function addSuggestToTrip(templateId = null, customName = null, user_id) {
+  fetch(`${apiUrl}/packingList/recommend`, {
+    method: "POST",
+    credentials: "include", // ✅ COOKIE AUTH
+    headers: { 
+      "Content-Type": "application/json"
+      // ❌ Remove Authorization — cookies handle token
+    },
+    body: JSON.stringify({
+      tripId,
+      templateId,
+      customName,
+      user_id
+    })
+  })
+  .then(res => {
+    if (!res.ok) throw new Error("Failed to add item");
+    return res.json();
+  })
+  .then(() => {
+    alert("Item added!");
+    window.location.href = `packingList.html?tripId=${tripId}`;
+  })
+  .catch(err => console.error("Error adding item:", err));
+}

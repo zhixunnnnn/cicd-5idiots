@@ -12,6 +12,15 @@ module.exports.getAllPackingList = async function getAllPackingList(tripId, user
   });
 };
 
+module.exports.getSpecificUser = async function getSpecificUser(userId) {
+    if (!userId) return null; // 👈 ADD THIS SAFEGUARD
+  return prisma.user.findMany({
+    where: {
+      id: userId
+    }
+  });
+};
+
 module.exports.addPackingItem = async function addPackingItem(
   tripId,
   userId,
