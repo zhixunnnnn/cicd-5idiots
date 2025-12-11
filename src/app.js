@@ -27,6 +27,7 @@ const activityRouter = require("./routers/activity.router");
 const routeRouter = require("./routers/route.router");
 const activityMapRouter = require("./routers/activityMap.router");
 const activityGeocodeRouter = require("./routers/activityGeocode.router");
+const budgetPlannerRouter = require("./routers/budgetPlanner.router");
 
 
 const app = express();
@@ -73,6 +74,8 @@ app.use("/api/main_dashboard", mainDashboardRouter);
 app.use("/api/flights", flightRouter);
 app.use("/api/quiz", quizRouter);
 app.use("/api/admin", adminRouter);
+app.use("/api", budgetPlannerRouter);
+
 
 // Route for /auth to serve auth.html
 // Uses redirectIfAuth middleware to redirect already-authenticated users to /home
