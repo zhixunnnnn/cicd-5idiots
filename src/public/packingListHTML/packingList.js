@@ -39,7 +39,7 @@ function fetchTripInformation(id) {
 }
 
 function fetchPackingList(id) {
-  fetch(`${apiUrl}/packingList/${id}`)
+  fetch(`${apiUrl}/api/packingList/${id}`)
     .then((res) => {
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
       return res.json();
@@ -111,7 +111,7 @@ function filterPackingList() {
 function deleteItem(itemId) {
   if (!confirm("Are you sure you want to delete this item?")) return;
 
-  fetch(`${apiUrl}/packingList/${itemId}`, {
+  fetch(`${apiUrl}/api/packingList/${itemId}`, {
     method: "DELETE",
     headers: { "Authorization": `Bearer ${token}` }
   })
@@ -126,7 +126,7 @@ function saveItem(itemId) {
   const newName = document.getElementById(`edit-${itemId}`).value.trim();
   if (!newName) return alert("Name cannot be empty");
 
-  fetch(`${apiUrl}/packingList/${itemId}`, {
+  fetch(`${apiUrl}/api/packingList/${itemId}`, {
     method: "PUT",
     headers: {
       "Authorization": `Bearer ${token}`,
@@ -175,7 +175,7 @@ function cancelEdit(itemId, originalName) {
 }
 
 function toggleCheck(itemId, isChecked) {
-  fetch(`${apiUrl}/packingList/${itemId}`, {
+  fetch(`${apiUrl}/api/packingList/${itemId}`, {
     method: "PUT",
     headers: {
       "Authorization": `Bearer ${token}`,

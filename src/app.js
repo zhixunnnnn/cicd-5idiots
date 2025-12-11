@@ -15,6 +15,7 @@ const flightRouter = require("./routers/Flight.router");
 const packingItemTemplateRouter = require("./routers/packingItemTemplate.router");
 const quizRouter = require("./routers/Quiz.router");
 const adminRouter = require("./routers/Admin.router");
+const invitationRouter = require("./routers/invitation.router");
 const {
   requireAuth,
   redirectIfAuth,
@@ -29,7 +30,7 @@ app.use(cookieParser(process.env.COOKIE_SECRET));
 
 app.use(express.static(path.join(__dirname, "public")));
 app.use("/travel_dashboard", travelDashboardRouter);
-app.use("/packingList", packingListRouter);
+app.use("/api/packingList", packingListRouter);
 app.use("/packingItemTemplate", packingItemTemplateRouter);
 app.use("/trip", tripRouter);
 app.use("/weather", weatherRouter);
@@ -54,7 +55,7 @@ app.get("/", handleRootRedirect, (req, res) => {
 // API routes
 app.use("/travel_dashboard", travelDashboardRouter);
 app.use("/travel_dashboard", stepsRouter);
-app.use("/packingList", packingListRouter);
+app.use("/api/packingList", packingListRouter);
 app.use("/trip", tripRouter);
 //app.use("/packingItemTemplate", packingItemTemplateRouter);
 app.use("/api/user", userSettingsRouter);
@@ -63,6 +64,7 @@ app.use("/api/main_dashboard", mainDashboardRouter);
 app.use("/api/flights", flightRouter);
 app.use("/api/quiz", quizRouter);
 app.use("/api/admin", adminRouter);
+app.use("/api/invite", invitationRouter);
 
 // Route for /auth to serve auth.html
 // Uses redirectIfAuth middleware to redirect already-authenticated users to /home
