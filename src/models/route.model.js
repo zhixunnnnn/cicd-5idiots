@@ -7,7 +7,7 @@ const { prisma } = require("../prismaClient");
 const MAPBOX_TOKEN = process.env.MAPBOX_TOKEN;
 const MAPBOX_DIRECTIONS_BASE = "https://api.mapbox.com/directions/v5/mapbox";
 
-// City centres (optional, used only for UI if you want)
+// City centres 
 const CITY_CENTERS = {
   Tokyo: [139.6917, 35.6895],
   Helsinki: [24.9384, 60.1699],
@@ -84,7 +84,7 @@ function loadAirports() {
         return null;
       }
 
-      // keep type so we can filter later
+      // keep to filter
       return { type, name, country, lat, lon };
     })
     .filter(a => a);
@@ -142,7 +142,7 @@ async function findAirportNearActivity(lat, lon, countryIso2, airportSize) {
   };
 }
 
-// Map your country names to ISO2 codes (extend as needed)
+// Map country names to ISO2 codes 
 const COUNTRY_ISO2 = {
   Canada: "CA",
   "United States": "US",
@@ -170,12 +170,7 @@ async function getActivityById(activityId) {
   });
 }
 
-// Old function no longer used by controller
-async function findAirportNearCity(city, country) {
-  throw new Error("Use findAirportForActivity instead of findAirportNearCity.");
-}
 
-// New: controller calls this
 async function findAirportForActivity(activity, airportSize) {
   const countryIso2 = COUNTRY_ISO2[activity.country] || null;
   return findAirportNearActivity(

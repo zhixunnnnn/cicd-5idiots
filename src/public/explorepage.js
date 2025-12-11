@@ -130,7 +130,7 @@ function scorePlace(p, filters) {
   if (filters.region !== "All" && p.region === filters.region) { s += 15; contrib["Region"]=true; }
   if (filters.type !== "any" && p.type === filters.type) { s += 15; contrib["Type"]=true; }
 
-  // indoor “preference” nudge
+  // indoor preference
   if (filters.indoor === "indoor" && p.indoor) { s += 5; contrib["Indoor"]=true; }
   if (filters.indoor === "outdoor" && !p.indoor) { s += 5; contrib["Outdoor"]=true; }
 
