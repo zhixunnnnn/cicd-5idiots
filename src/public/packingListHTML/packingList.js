@@ -37,8 +37,10 @@ window.onload = () => {
 
       // Add item button only visible for own list
       if (!targetUserId) {
+        document.getElementById("viewSuggestedItemButton").style.display = "inline-block";
         document.getElementById("addItemButton").style.display = "inline-block";
       } else {
+        document.getElementById("viewSuggestedItemButton").style.display = "none";
         document.getElementById("addItemButton").style.display = "none";
       }
 
@@ -154,6 +156,9 @@ function filterPackingList() {
 }
 
 // Add item
+document.getElementById("viewSuggestedItemButton").onclick = () => {
+  window.location.href = `viewSuggestedItem.html?tripId=${tripId}`;
+};
 document.getElementById("addItemButton").onclick = () => {
   window.location.href = `addItemToPackingList.html?tripId=${tripId}`;
 };

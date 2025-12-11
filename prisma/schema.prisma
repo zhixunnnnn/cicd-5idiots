@@ -8,24 +8,24 @@ datasource db {
 }
 
 model User {
-  id                     String                   @id @default(uuid()) @db.Uuid
+  id                     String                      @id @default(uuid()) @db.Uuid
   name                   String
-  email                  String                   @unique
+  email                  String                      @unique
   passwordHash           String? // Changed: now nullable for OAuth users
-  authProvider           AuthProvider             @default(email) // New: tracks authentication method
-  providerId             String?                  @db.VarChar(255) // New: OAuth provider's user ID (nullable)
-  providerEmail          String?                  @db.VarChar(255) // New: email from OAuth provider (nullable)
-  userRole               UserRole                 @default(user)
+  authProvider           AuthProvider                @default(email) // New: tracks authentication method
+  providerId             String?                     @db.VarChar(255) // New: OAuth provider's user ID (nullable)
+  providerEmail          String?                     @db.VarChar(255) // New: email from OAuth provider (nullable)
+  userRole               UserRole                    @default(user)
   profilePictureUrl      String?
-  createdAt              DateTime                 @default(now())
-  updatedAt              DateTime                 @updatedAt
+  createdAt              DateTime                    @default(now())
+  updatedAt              DateTime                    @updatedAt
   personalityProfile     PersonalityProfile?
-  timezone               String                   @default("Asia/Singapore") @db.VarChar(50)
-  currency               String                   @default("USD") @db.VarChar(10)
-  measurementSystem      String                   @default("metric") @db.VarChar(10)
-  tripsCreated           Trip[]                   @relation("CreatedTrips")
+  timezone               String                      @default("Asia/Singapore") @db.VarChar(50)
+  currency               String                      @default("USD") @db.VarChar(10)
+  measurementSystem      String                      @default("metric") @db.VarChar(10)
+  tripsCreated           Trip[]                      @relation("CreatedTrips")
   lastActiveAt           DateTime?
-  isOnline               Boolean                  @default(false)
+  isOnline               Boolean                     @default(false)
   tripMemberships        TripMember[]
   packingSelections      PackingSelection[]
   reminders              Reminder[]
@@ -42,8 +42,8 @@ model User {
   flights                Flight[]
   quizResponses          QuizResponse[]
   passwordResetTokens    PasswordResetToken[] // Password reset tokens
-  packingListSuggestedBy    PackingListRecommendation[] @relation("SuggestedBy")
-  packingListSuggestedTo    PackingListRecommendation[] @relation("SuggestedTo")
+  packingListSuggestedBy PackingListRecommendation[] @relation("SuggestedBy")
+  packingListSuggestedTo PackingListRecommendation[] @relation("SuggestedTo")
 
   // New: Composite index for efficient OAuth lookups
   @@index([authProvider, providerId], name: "idx_auth_provider")
@@ -141,31 +141,31 @@ model PersonalityProfile {
 }
 
 model Trip {
-  id                    String                  @id @default(uuid()) @db.Uuid
-  tripName              String
-  startDate             DateTime
-  endDate               DateTime
-  budgetTotal           Float                   @default(0)
-  currency              String                  @default("SGD")
-  createdAt             DateTime                @default(now())
-  createdBy             String                  @db.Uuid
-  creator               User                    @relation("CreatedTrips", fields: [createdBy], references: [id])
-  packingSelections     PackingSelection[]
-  availabilitySlots     AvailabilitySlot[]
-  budgetCategories      BudgetCategory[]
-  expenses              Expense[]
-  flights               Flight[]
-  hotelBookings         HotelBooking[]
-  days                  ItineraryDay[]
-  reminders             Reminder[]
-  transports            TransportMethod[]
-  destinations          TripDestination[]
-  diaryEntries          TripDiary[]
-  members               TripMember[]
-  votes                 Vote[]
-  aiLogs                AIRecommendationLog[]
-  analyticsEvents       AnalyticsEvent[]
-  profileTripVisibility ProfileTripVisibility[]
+  id                         String                      @id @default(uuid()) @db.Uuid
+  tripName                   String
+  startDate                  DateTime
+  endDate                    DateTime
+  budgetTotal                Float                       @default(0)
+  currency                   String                      @default("SGD")
+  createdAt                  DateTime                    @default(now())
+  createdBy                  String                      @db.Uuid
+  creator                    User                        @relation("CreatedTrips", fields: [createdBy], references: [id])
+  packingSelections          PackingSelection[]
+  availabilitySlots          AvailabilitySlot[]
+  budgetCategories           BudgetCategory[]
+  expenses                   Expense[]
+  flights                    Flight[]
+  hotelBookings              HotelBooking[]
+  days                       ItineraryDay[]
+  reminders                  Reminder[]
+  transports                 TransportMethod[]
+  destinations               TripDestination[]
+  diaryEntries               TripDiary[]
+  members                    TripMember[]
+  votes                      Vote[]
+  aiLogs                     AIRecommendationLog[]
+  analyticsEvents            AnalyticsEvent[]
+  profileTripVisibility      ProfileTripVisibility[]
   packingListRecommendations PackingListRecommendation[]
 }
 
@@ -268,7 +268,7 @@ model PackingItemTemplate {
   isDefault Boolean @default(true) // items seeded by you; false = user-created templates
 
   // Relations
-  selections PackingSelection[]
+  selections      PackingSelection[]
   recommendations PackingListRecommendation[]
 }
 
@@ -286,39 +286,39 @@ model PackingSelection {
 }
 
 model PackingListRecommendation {
-  id          String   @id @default(uuid()) @db.Uuid
+  id String @id @default(uuid()) @db.Uuid
 
   // Who suggested the item
-  suggestBy   String   @db.Uuid
-  suggestedBy User     @relation("SuggestedBy", fields: [suggestBy], references: [id], onDelete: Cascade)
+  suggestBy String @db.Uuid
 
   // Who the suggestion is intended for
-  suggestTo   String   @db.Uuid
-  suggestedTo User     @relation("SuggestedTo", fields: [suggestTo], references: [id], onDelete: Cascade)
+  suggestTo String @db.Uuid
 
   // Connected to a trip
-  tripId      String   @db.Uuid
-  trip        Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  tripId String @db.Uuid
 
   // Link to template item (optional)
-  templateId  String?  @db.Uuid
-  template    PackingItemTemplate? @relation(fields: [templateId], references: [id])
+  templateId String? @db.Uuid
 
   // Custom user-created item name
-  customName  String?
+  customName String?
 
   // Suggestion status
-  status      RecommendationStatus @default(PENDING)
+  status RecommendationStatus @default(PENDING)
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  suggestedBy User                 @relation("SuggestedBy", fields: [suggestBy], references: [id], onDelete: Cascade)
+  suggestedTo User                 @relation("SuggestedTo", fields: [suggestTo], references: [id], onDelete: Cascade)
+  trip        Trip                 @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  template    PackingItemTemplate? @relation(fields: [templateId], references: [id])
 
   // Helpful indexes
   @@index([suggestBy])
   @@index([suggestTo])
   @@index([tripId])
 }
-
 
 model Flight {
   id     String  @id @default(uuid()) @db.Uuid
