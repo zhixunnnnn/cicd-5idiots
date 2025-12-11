@@ -83,7 +83,7 @@ function filterCatalog() {
 
 // Add item to trip
 function addItemToTrip(templateId = null, customName = null) {
-  fetch(`${apiUrl}/api/packingList`, {
+  fetch(`${apiUrl}/packingList`, {
     method: "POST",
     credentials: "include", // ✅ COOKIE AUTH
     headers: { 
@@ -108,12 +108,25 @@ function addItemToTrip(templateId = null, customName = null) {
 }
 
 // Handle custom item submission
-document.getElementById("addItemForm").addEventListener("submit", (e) => {
+if(userId == null){
+  document.getElementById("addItemForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const name = document.getElementById("customName").value.trim();
   if (!name) return alert("Enter item name");
   addItemToTrip(null, name);
 });
+}
+else{
+document.getElementById("addItemForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = document.getElementById("customName").value.trim();
+  if (!name) return alert("Enter item name");
+  addSuggestToTrip(null, name, userId);
+});
+}
+
+
+
 
 
 
