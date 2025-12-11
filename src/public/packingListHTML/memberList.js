@@ -66,6 +66,12 @@ function renderMembers(members) {
   const tableBody = document.getElementById("membersTableBody");
   tableBody.innerHTML = "";
 
+  // Ensure members is an array
+  if (!members || !Array.isArray(members)) {
+    tableBody.innerHTML = `<tr><td colspan="4" class="empty-state">Failed to load members</td></tr>`;
+    return;
+  }
+
   if (members.length === 0) {
     tableBody.innerHTML = `<tr><td colspan="4" class="empty-state">No members yet</td></tr>`;
     return;
