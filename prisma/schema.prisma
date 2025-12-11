@@ -50,6 +50,22 @@ model User {
   @@index([providerEmail], map: "idx_provider_email")
 }
 
+model PasswordResetToken {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  used      Boolean  @default(false)
+  ipAddress String?  @db.VarChar(45) // For rate limiting
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+  @@index([createdAt])
+}
+
 model UserPreferences {
   userId                     String   @id @db.Uuid
   emailNotifications         Boolean  @default(true)
@@ -274,6 +290,41 @@ model PackingSelection {
   template   PackingItemTemplate? @relation(fields: [templateId], references: [id])
   trip       Trip                 @relation(fields: [tripId], references: [id], onDelete: Cascade)
   user       User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PackingListRecommendation {
+  id String @id @default(uuid()) @db.Uuid
+
+  // Who suggested the item
+  suggestBy String @db.Uuid
+
+  // Who the suggestion is intended for
+  suggestTo String @db.Uuid
+
+  // Connected to a trip
+  tripId String @db.Uuid
+
+  // Link to template item (optional)
+  templateId String? @db.Uuid
+
+  // Custom user-created item name
+  customName String?
+
+  // Suggestion status
+  status RecommendationStatus @default(PENDING)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  suggestedBy User                 @relation("SuggestedBy", fields: [suggestBy], references: [id], onDelete: Cascade)
+  suggestedTo User                 @relation("SuggestedTo", fields: [suggestTo], references: [id], onDelete: Cascade)
+  trip        Trip                 @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  template    PackingItemTemplate? @relation(fields: [templateId], references: [id])
+
+  // Helpful indexes
+  @@index([suggestBy])
+  @@index([suggestTo])
+  @@index([tripId])
 }
 
 model Flight {

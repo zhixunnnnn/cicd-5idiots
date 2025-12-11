@@ -90,6 +90,9 @@ function renderMembers(members) {
             : `<button class="btn btn-danger" onclick="removeMember('${member.id}')">Remove</button>`
         }
       </td>
+      <td>
+        <button onclick="viewPackingList('${tripId}', '${userId}')">View Packing List</button>
+      </td>
     `;
     tableBody.appendChild(row);
   });

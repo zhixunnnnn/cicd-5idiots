@@ -6,7 +6,7 @@ async function listActivities(req, res, next) {
     res.json(activities);
   } catch (err) {
     console.error('Error fetching activities:', err);
-    next(err); // let your global error handler respond
+    next(err); 
   }
 }
 
