@@ -96,7 +96,7 @@ module.exports.getTravelDashboard = async function getTravelDashboard(tripName, 
       },
       transports: true,
       aiLogs: true,
-      analyticsEvents: { where: { userId: requestingUserId } },
+      analyticsEvents: true,
       members: true,
     },
   });
