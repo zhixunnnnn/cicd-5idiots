@@ -1,53 +1,93 @@
 const apiUrl = "http://localhost:3000";
 const urlParams = new URLSearchParams(window.location.search);
 const tripId = urlParams.get("tripId");
-const token = localStorage.getItem("token")  || cookieStore.get("token")?.value;
+const token = localStorage.getItem("token");
+const user = JSON.parse(localStorage.getItem("user"));
 
 let allMembers = [];
+let allInvitations = [];
 
 window.onload = () => {
-  if (!tripId) return alert("No tripId found");
+  if (!tripId) {
+    showAlert("No tripId found", "error");
+    return;
+  }
+
   fetchMembers();
-  document.getElementById("searchInput").addEventListener("input", filterMembers);
+  fetchInvitations();
 };
 
+// Fetch current members
 function fetchMembers() {
-fetch(`${apiUrl}/trip/${tripId}/members`, {
-  method: "GET",
-  credentials: "include" // <-- send cookies automatically
-})
+  fetch(`${apiUrl}/trip/${tripId}/members`, {
+    headers: { 
+      "Authorization": `Bearer ${token}`,
+      "Content-Type": "application/json"
+    },
+    credentials: 'include'
+  })
     .then(res => res.json())
     .then(data => {
       allMembers = data;
       renderMembers(data);
     })
-    .catch(err => console.error("Error fetching members:", err));
+    .catch(err => {
+      console.error("Error fetching members:", err);
+      showAlert("Failed to load members", "error");
+    });
 }
 
-function renderMembers(data) {
+// Fetch pending invitations
+function fetchInvitations() {
+  fetch(`${apiUrl}/api/invite/trip/${tripId}/invitations`, {
+    headers: { 
+      "Authorization": `Bearer ${token}`,
+      "Content-Type": "application/json"
+    },
+    credentials: 'include'
+  })
+    .then(res => {
+      if (!res.ok) throw new Error('Failed to fetch invitations');
+      return res.json();
+    })
+    .then(data => {
+      allInvitations = data.invitations || [];
+      renderInvitations(allInvitations);
+    })
+    .catch(err => {
+      console.error("Error fetching invitations:", err);
+      document.getElementById("invitationsTableBody").innerHTML = 
+        `<tr><td colspan="6" class="empty-state">Failed to load invitations</td></tr>`;
+    });
+}
+
+// Render members table
+function renderMembers(members) {
   const tableBody = document.getElementById("membersTableBody");
   tableBody.innerHTML = "";
 
-  if (data.members.length === 0) {
-    tableBody.innerHTML = `<tr><td colspan="3">No members found</td></tr>`;
+  if (members.length === 0) {
+    tableBody.innerHTML = `<tr><td colspan="4" class="empty-state">No members yet</td></tr>`;
     return;
   }
 
-  data.members.forEach(member => {
+  members.forEach(member => {
     const userId = member.user.id;
+    const name = member.user.name || "Unknown";
     const email = member.user.email;
-
-    // Check if this is the current logged-in user
-    const isSelf = (userId === data.user.userId);
+    const role = member.role;
+    const isSelf = (userId === user.id);
 
     const row = document.createElement("tr");
     row.innerHTML = `
+      <td><strong>${name}</strong></td>
       <td>${email}</td>
+      <td><span class="badge badge-${role}">${role}</span></td>
       <td>
         ${
           isSelf
-            ? `<button disabled>You</button>`
-            : `<button onclick="removeMember('${userId}')">Remove</button>`
+            ? `<span class="badge" style="background: #e0e7ff; color: #4338ca;">You</span>`
+            : `<button class="btn btn-danger" onclick="removeMember('${member.id}')">Remove</button>`
         }
       </td>
       <td>
@@ -58,53 +98,198 @@ function renderMembers(data) {
   });
 }
 
-// Navigate to packing list for specific user
-function viewPackingList(tripId, userId) {
-  window.location.href = `packingList.html?tripId=${tripId}&userId=${userId}`;
+// Render invitations table
+function renderInvitations(invitations) {
+  const tableBody = document.getElementById("invitationsTableBody");
+  tableBody.innerHTML = "";
+
+  if (invitations.length === 0) {
+    tableBody.innerHTML = `<tr><td colspan="6" class="empty-state">No pending invitations</td></tr>`;
+    return;
+  }
+
+  invitations.forEach(invitation => {
+    const expiresAt = new Date(invitation.expiresAt);
+    const now = new Date();
+    const isExpired = expiresAt < now;
+    
+    const timeLeft = getTimeRemaining(expiresAt);
+
+    const row = document.createElement("tr");
+    row.innerHTML = `
+      <td>${invitation.email}</td>
+      <td><span class="badge badge-${invitation.role}">${invitation.role}</span></td>
+      <td><span class="badge badge-${invitation.status}">${invitation.status}</span></td>
+      <td>
+        <div>${expiresAt.toLocaleDateString()}</div>
+        <div class="expires-text">${timeLeft}</div>
+      </td>
+      <td>${invitation.inviter?.name || 'Unknown'}</td>
+      <td>
+        <div class="action-buttons">
+          <button class="btn btn-secondary" onclick="cancelInvitation('${invitation.id}')">Cancel</button>
+        </div>
+      </td>
+    `;
+    tableBody.appendChild(row);
+  });
 }
 
+// Send invitation via email
+async function sendInvitation() {
+  const email = document.getElementById("inviteEmail").value.trim();
+  const role = document.getElementById("inviteRole").value;
 
+  if (!email) {
+    showAlert("Please enter an email address", "error");
+    return;
+  }
 
-function filterMembers() {
-  const query = document.getElementById("searchInput").value.toLowerCase();
-  const filtered = allMembers.filter(m => m.email.toLowerCase().includes(query));
-  renderMembers(filtered);
+  // Validate email format
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email)) {
+    showAlert("Please enter a valid email address", "error");
+    return;
+  }
+
+  // Default to editor if not specified
+  const inviteRole = role || 'editor';
+
+  const sendBtn = document.getElementById("sendInviteBtn");
+  sendBtn.disabled = true;
+  sendBtn.textContent = "Sending...";
+
+  try {
+    const response = await fetch(`${apiUrl}/api/invite/trip/${tripId}`, {
+      method: "POST",
+      headers: { 
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      credentials: 'include',
+      body: JSON.stringify({ email, role: inviteRole })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Failed to send invitation");
+    }
+
+    // Handle partial success (invitation created but email failed)
+    if (data.emailSent === false) {
+      showAlert(
+        `Invitation created but email could not be sent to ${email}. ${data.emailError || 'Please configure email settings.'}`,
+        "warning"
+      );
+    } else {
+      showAlert(`Invitation sent to ${email} successfully!`, "success");
+    }
+    
+    // Clear form
+    document.getElementById("inviteEmail").value = "";
+    document.getElementById("inviteRole").value = "editor";
+    
+    // Refresh invitations list
+    fetchInvitations();
+
+  } catch (error) {
+    console.error("Error sending invitation:", error);
+    showAlert(error.message || "Failed to send invitation", "error");
+  } finally {
+    sendBtn.disabled = false;
+    sendBtn.textContent = "Send Invitation";
+  }
 }
 
-function addMember() {
-  const email = document.getElementById("addMemberEmail").value.trim();
+// Cancel invitation
+async function cancelInvitation(invitationId) {
+  if (!confirm("Are you sure you want to cancel this invitation?")) {
+    return;
+  }
 
-  if (!email) return alert("Enter an email");
+  try {
+    const response = await fetch(`${apiUrl}/api/invite/${invitationId}`, {
+      method: "DELETE",
+      headers: { 
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      credentials: 'include'
+    });
 
-  fetch(`${apiUrl}/trip/${tripId}/members`, {
-    method: "POST",
-    headers: { 
-      "Authorization": `Bearer ${token}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({ email })
-  })
-    .then(res => {
-      if (!res.ok) throw new Error("Failed to add member");
-      return res.json();
-    })
-    .then(() => {
-      fetchMembers();
-      document.getElementById("addMemberEmail").value = "";
-    })
-    .catch(err => console.error("Error adding member:", err));
+    if (!response.ok) {
+      const data = await response.json();
+      throw new Error(data.error || "Failed to cancel invitation");
+    }
+
+    showAlert("Invitation cancelled successfully", "success");
+    fetchInvitations();
+
+  } catch (error) {
+    console.error("Error cancelling invitation:", error);
+    showAlert(error.message || "Failed to cancel invitation", "error");
+  }
 }
 
-function removeMember(userId) {
-  if (!confirm("Remove this member?")) return;
+// Remove member from trip
+async function removeMember(memberId) {
+  if (!confirm("Remove this member from the trip?")) return;
 
-  fetch(`${apiUrl}/trip/${tripId}/members/${userId}`, {
-    method: "DELETE",
-    headers: { "Authorization": `Bearer ${token}` }
-  })
-    .then(res => {
-      if (!res.ok) throw new Error("Failed to remove member");
-      fetchMembers();
-    })
-    .catch(err => console.error("Error removing member:", err));
+  try {
+    const response = await fetch(`${apiUrl}/trip/${tripId}/members/${memberId}`, {
+      method: "DELETE",
+      headers: { 
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      throw new Error("Failed to remove member");
+    }
+
+    showAlert("Member removed successfully", "success");
+    fetchMembers();
+
+  } catch (error) {
+    console.error("Error removing member:", error);
+    showAlert("Failed to remove member", "error");
+  }
+}
+
+// Show alert message
+function showAlert(message, type) {
+  const alertContainer = document.getElementById("alertContainer");
+  
+  const alert = document.createElement("div");
+  alert.className = `alert alert-${type}`;
+  alert.textContent = message;
+  
+  alertContainer.appendChild(alert);
+  
+  // Auto-remove after 5 seconds
+  setTimeout(() => {
+    alert.remove();
+  }, 5000);
+}
+
+// Get time remaining until expiry
+function getTimeRemaining(expiresAt) {
+  const now = new Date();
+  const diff = expiresAt - now;
+  
+  if (diff <= 0) return "Expired";
+  
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  
+  if (days > 0) {
+    return `${days} day${days > 1 ? 's' : ''} left`;
+  } else if (hours > 0) {
+    return `${hours} hour${hours > 1 ? 's' : ''} left`;
+  } else {
+    return "Expiring soon";
+  }
 }

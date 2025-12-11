@@ -83,7 +83,7 @@ function filterCatalog() {
 
 // Add item to trip
 function addItemToTrip(templateId = null, customName = null) {
-  fetch(`${apiUrl}/packingList`, {
+  fetch(`${apiUrl}/api/packingList`, {
     method: "POST",
     credentials: "include", // ✅ COOKIE AUTH
     headers: { 

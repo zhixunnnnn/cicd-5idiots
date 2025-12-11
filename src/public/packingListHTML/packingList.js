@@ -210,7 +210,7 @@ function deleteItem(itemId) {
 }
 
 function toggleCheck(itemId, isChecked) {
-  fetch(`${apiUrl}/packingList/${itemId}`, {
+  fetch(`${apiUrl}/api/packingList/${itemId}`, {
     method: "PUT",
     credentials: "include",
     headers: { "Content-Type": "application/json" },

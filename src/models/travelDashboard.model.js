@@ -91,10 +91,12 @@ module.exports.getTravelDashboard = async function getTravelDashboard(tripName, 
       creator: { include: { personalityProfile: true } },
       destinations: true,
       expenses: true,
-      budgetCategories: { include: { expenses: true } },
+      budgetCategories: { 
+        include: { expenses: true } 
+      },
       transports: true,
       aiLogs: true,
-      analyticsEvents: true,
+      analyticsEvents: { where: { userId: requestingUserId } },
       members: true,
     },
   });
