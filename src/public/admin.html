@@ -2167,13 +2167,20 @@
     <script>
       // Enhanced tab switching with smooth animations
       function switchTab(tabName) {
+        console.log('[switchTab] Switching to tab:', tabName);
+
         // Get all tabs and buttons
         const allTabs = document.querySelectorAll('.tab-content');
         const allButtons = document.querySelectorAll('.tab-button');
         const targetTab = document.getElementById(tabName + 'Tab');
         const targetButton = document.querySelector(`[data-tab="${tabName}"]`);
-        
-        if (!targetTab || !targetButton) return;
+
+        console.log('[switchTab] Target tab found:', !!targetTab, 'Target button found:', !!targetButton);
+
+        if (!targetTab || !targetButton) {
+          console.error('[switchTab] Tab or button not found!');
+          return;
+        }
 
         // Remove active state from all tabs with fade out
         allTabs.forEach(tab => {
@@ -2184,21 +2191,22 @@
             tab.classList.remove('active');
           }
         });
-        
+
         // Remove active state from all buttons
         allButtons.forEach(btn => {
           btn.classList.remove('active');
           btn.setAttribute('aria-selected', 'false');
         });
-        
+
         // Add active state to selected button
         targetButton.classList.add('active');
         targetButton.setAttribute('aria-selected', 'true');
-        
+
         // Show selected tab with fade in animation
         requestAnimationFrame(() => {
           targetTab.style.animation = 'tabContentFadeIn 0.4s var(--easing-premium) forwards';
           targetTab.classList.add('active');
+          console.log('[switchTab] Added active class to tab:', tabName, 'Has active class:', targetTab.classList.contains('active'));
         });
       }
 
