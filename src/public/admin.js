@@ -130,7 +130,9 @@ function escapeHtml(text) {
  * Makes authenticated API request
  */
 async function apiRequest(url, options = {}) {
+  console.log("[apiRequest] Making request to:", url, "with options:", options);
   const token = getAuthToken();
+  console.log("[apiRequest] Auth token:", token ? "Present" : "Missing");
   const headers = {
     "Content-Type": "application/json",
     ...options.headers,
@@ -140,18 +142,28 @@ async function apiRequest(url, options = {}) {
     headers["Authorization"] = `Bearer ${token}`;
   }
 
+  console.log("[apiRequest] Request headers:", headers);
   const response = await fetch(url, {
     ...options,
     headers,
     credentials: "include",
   });
 
+  console.log(
+    "[apiRequest] Response status:",
+    response.status,
+    response.statusText
+  );
+
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
+    console.error("[apiRequest] Error response:", errorData);
     throw new Error(errorData.error || `HTTP ${response.status}`);
   }
 
-  return response.json();
+  const data = await response.json();
+  console.log("[apiRequest] Success response:", data);
+  return data;
 }
 
 // ============================================================================
@@ -163,6 +175,7 @@ async function apiRequest(url, options = {}) {
  */
 async function fetchUsers() {
   try {
+    console.log("[fetchUsers] Starting to fetch users...");
     const params = new URLSearchParams({
       page: AdminState.currentPage.toString(),
       limit: AdminState.pageLimit.toString(),
@@ -196,14 +209,32 @@ async function fetchUsers() {
       params.append("sortOrder", AdminState.sort.direction);
     }
 
+    console.log("[fetchUsers] Requesting:", `${USERS_ENDPOINT}?${params}`);
     const data = await apiRequest(`${USERS_ENDPOINT}?${params}`);
+    console.log("[fetchUsers] Received data:", data);
 
     AdminState.users = data.users || [];
-    AdminState.totalPages = data.totalPages || 1;
-    AdminState.totalUsers = data.total || 0;
+
+    // Fix: pagination data is nested under 'pagination' object
+    if (data.pagination) {
+      AdminState.totalPages = data.pagination.totalPages || 1;
+      AdminState.totalUsers = data.pagination.total || 0;
+    } else {
+      // Fallback for flat structure
+      AdminState.totalPages = data.totalPages || 1;
+      AdminState.totalUsers = data.total || 0;
+    }
+
+    console.log(
+      "[fetchUsers] Updated AdminState - users:",
+      AdminState.users.length,
+      "totalUsers:",
+      AdminState.totalUsers
+    );
 
     renderUsersTable();
     updatePagination();
+    console.log("[fetchUsers] Completed rendering and pagination update");
   } catch (error) {
     console.error("Error fetching users:", error);
     renderUsersTableError();
@@ -432,6 +463,26 @@ function updatePagination() {
 
   if (nextBtn) {
     nextBtn.disabled = AdminState.currentPage >= AdminState.totalPages;
+  }
+
+  // Update pagination count display (Showing X to Y of Z users)
+  const paginationStart = document.getElementById("paginationStart");
+  const paginationEnd = document.getElementById("paginationEnd");
+  const paginationTotal = document.getElementById("paginationTotal");
+
+  if (paginationStart && paginationEnd && paginationTotal) {
+    const start =
+      AdminState.totalUsers === 0
+        ? 0
+        : (AdminState.currentPage - 1) * AdminState.pageLimit + 1;
+    const end = Math.min(
+      AdminState.currentPage * AdminState.pageLimit,
+      AdminState.totalUsers
+    );
+
+    paginationStart.textContent = start;
+    paginationEnd.textContent = end;
+    paginationTotal.textContent = AdminState.totalUsers;
   }
 }
 
@@ -980,42 +1031,53 @@ function updatePlatformStats(stats) {
  * Checks system health and updates status indicators
  */
 async function checkSystemHealth() {
+  console.log('[checkSystemHealth] Starting system health check...');
   const statusItems = [
-    { id: "Database", endpoint: STATS_ENDPOINT },
-    { id: "API", endpoint: STATS_ENDPOINT },
-    { id: "Auth", endpoint: "/api/auth/check" },
+    { id: "Database", endpoint: STATS_ENDPOINT, requiresAuth: true },
+    { id: "API", endpoint: STATS_ENDPOINT, requiresAuth: true },
+    { id: "Auth", endpoint: "/auth/check", requiresAuth: false },
   ];
 
   for (const item of statusItems) {
     const dotEl = document.getElementById(`status${item.id}`);
     const textEl = document.getElementById(`status${item.id}Text`);
 
-    if (!dotEl || !textEl) continue;
+    if (!dotEl || !textEl) {
+      console.warn(`[checkSystemHealth] Elements not found for ${item.id}`);
+      continue;
+    }
 
     try {
-      if (item.id === "Database" || item.id === "API") {
-        const response = await fetch(item.endpoint, {
-          headers: { Authorization: `Bearer ${getAuthToken()}` },
-          credentials: "include",
-        });
-
-        if (response.ok) {
-          setSystemStatus(dotEl, textEl, "operational");
-        } else {
-          setSystemStatus(dotEl, textEl, "degraded");
-        }
-      } else {
-        const response = await fetch(item.endpoint, { credentials: "include" });
-        if (response.ok || response.status === 401) {
-          setSystemStatus(dotEl, textEl, "operational");
-        } else {
-          setSystemStatus(dotEl, textEl, "degraded");
+      const headers = {};
+      if (item.requiresAuth) {
+        const token = getAuthToken();
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
         }
       }
+
+      console.log(`[checkSystemHealth] Checking ${item.id} at ${item.endpoint}...`);
+      const response = await fetch(item.endpoint, {
+        headers,
+        credentials: "include",
+      });
+
+      console.log(`[checkSystemHealth] ${item.id} response:`, response.status, response.statusText);
+
+      if (response.ok) {
+        setSystemStatus(dotEl, textEl, "operational");
+      } else if (response.status === 401 || response.status === 403) {
+        // Auth issues don't mean the service is down
+        setSystemStatus(dotEl, textEl, "operational");
+      } else {
+        setSystemStatus(dotEl, textEl, "degraded");
+      }
     } catch (error) {
+      console.error(`[checkSystemHealth] ${item.id} check failed:`, error);
       setSystemStatus(dotEl, textEl, "down");
     }
   }
+  console.log('[checkSystemHealth] System health check completed');
 }
 
 /**
