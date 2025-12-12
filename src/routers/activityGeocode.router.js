@@ -5,62 +5,37 @@ const axios = require("axios");
 
 const router = express.Router();
 
-const ORS_API_KEY = process.env.ORS_API_KEY;
-const ORS_GEOCODE_URL = "https://api.openrouteservice.org/geocode/search";
+const MAPBOX_TOKEN = process.env.MAPBOX_TOKEN;
+const MAPBOX_GEOCODE_URL = "https://api.mapbox.com/geocoding/v5/mapbox.places";
 
-const CITY_CENTERS = {
-  Tokyo: [139.6917, 35.6895],
-  Helsinki: [24.9384, 60.1699],
-  Rovaniemi: [25.7240, 66.5030],
-  Beijing: [116.4074, 39.9042] // add Beijing
-};
+// Forward geocode one activity using Mapbox
+async function geocodeActivityWithMapbox(activity) {
+  if (!MAPBOX_TOKEN) {
+    throw new Error("MAPBOX_TOKEN is not set in environment.");
+  }
 
-
-// Country name → ISO3 code
-const COUNTRY_ISO = {
-  Japan: "JPN",
-  Finland: "FIN"
-};
-
-// Geocode a single activity using ORS
-async function geocodeActivity(activity) {
   const name = activity.name || "";
   const city = activity.city || "";
   const country = activity.country || "";
 
-  const textParts = [name, city, country].filter(Boolean);
-  const text = textParts.join(", ");
+  // Build search text: "name, city, country"
+  const searchText = [name, city, country].filter(Boolean).join(", ");
+
+  const url = `${MAPBOX_GEOCODE_URL}/${encodeURIComponent(searchText)}.json`;
 
   const params = {
-    api_key: ORS_API_KEY,
-    text,
-    size: 1
+    access_token: MAPBOX_TOKEN,
+    limit: 1,
+    language: "en"
   };
 
-  // Country restriction
-  const COUNTRY_ISO = {
-    Japan: "JPN",
-    Finland: "FIN",
-    China: "CHN"
-  };
-  const iso = COUNTRY_ISO[country];
-  if (iso) {
-    params["boundary.country"] = iso;
-  }
-
-  // Bias results near the given city centre
-  const center = CITY_CENTERS[city];
-  if (center) {
-    params.focus_point_lon = center[0];
-    params.focus_point_lat = center[1];
-  }
-
-  const res = await axios.get(ORS_GEOCODE_URL, { params });
-  const features = res.data.features || [];
+  const res = await axios.get(url, { params });
+  const features = (res.data && res.data.features) || [];
   if (!features.length) return null;
 
   const feat = features[0];
-  const [lon, lat] = feat.geometry.coordinates;
+  const [lon, lat] = feat.center; // Mapbox center is [lon, lat]
+
   return { lat, lon };
 }
 
@@ -74,7 +49,7 @@ router.post("/geocode-missing", requireAuth, async (req, res, next) => {
     });
 
     console.log("Geocode-missing found", activities.length, "activities");
-    const seenKey = new Set();
+
     const updates = [];
 
     for (const a of activities) {
@@ -88,13 +63,11 @@ router.post("/geocode-missing", requireAuth, async (req, res, next) => {
         a.longitude
       );
 
-      const key = `${a.name}|${a.city || ""}|${a.country || ""}`;
-      if (seenKey.has(key)) continue;
-      seenKey.add(key);
+      // Skip if no city/country context at all
       if (!a.city && !a.country) continue;
 
       try {
-        const coords = await geocodeActivity(a);
+        const coords = await geocodeActivityWithMapbox(a);
         console.log("Geocode result for", a.id, a.name, "=>", coords);
         if (!coords) continue;
 
@@ -113,7 +86,12 @@ router.post("/geocode-missing", requireAuth, async (req, res, next) => {
           lon: updated.longitude
         });
       } catch (err) {
-        console.error("Failed to geocode activity", a.id, a.name, err.message);
+        console.error(
+          "Failed to geocode activity",
+          a.id,
+          a.name,
+          err.message
+        );
       }
     }
 

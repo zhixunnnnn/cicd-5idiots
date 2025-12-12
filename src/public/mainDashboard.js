@@ -27,26 +27,58 @@ async function loadTrips() {
     
     const data = await response.json();
     userCurrency = data.userCurrency || 'USD';
-    renderTrips(data.trips);
+    renderTrips(data.myTrips, data.invitedTrips);
   } catch (error) {
     console.error('Error loading trips:', error);
   }
 }
 
-function renderTrips(trips) {
-  const grid = document.getElementById('tripsGrid');
+function renderTrips(myTrips, invitedTrips) {
+  const myTripsSection = document.getElementById('myTripsSection');
+  const myTripsGrid = document.getElementById('myTripsGrid');
+  const invitedTripsSection = document.getElementById('invitedTripsSection');
+  const invitedTripsGrid = document.getElementById('invitedTripsGrid');
   const emptyState = document.getElementById('emptyState');
   
-  if (trips.length === 0) {
-    grid.classList.add('hidden');
+  const hasTrips = myTrips.length > 0 || invitedTrips.length > 0;
+  
+  if (!hasTrips) {
+    myTripsSection.classList.add('hidden');
+    invitedTripsSection.classList.add('hidden');
     emptyState.classList.remove('hidden');
     return;
   }
   
-  grid.classList.remove('hidden');
   emptyState.classList.add('hidden');
   
-  grid.innerHTML = trips.map(trip => {
+  // Render My Trips
+  if (myTrips.length > 0) {
+    myTripsSection.classList.remove('hidden');
+    myTripsGrid.innerHTML = renderTripCards(myTrips);
+  } else {
+    myTripsSection.classList.add('hidden');
+  }
+  
+  // Render Invited Trips
+  if (invitedTrips.length > 0) {
+    invitedTripsSection.classList.remove('hidden');
+    invitedTripsGrid.innerHTML = renderTripCards(invitedTrips);
+  } else {
+    invitedTripsSection.classList.add('hidden');
+  }
+  
+  lucide.createIcons();
+  
+  document.querySelectorAll('.trip-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const tripName = card.dataset.tripName;
+      window.location.href = `/travelDashboard.html?tripName=${encodeURIComponent(tripName)}`;
+    });
+  });
+}
+
+function renderTripCards(trips) {
+  return trips.map(trip => {
     const startDate = new Date(trip.startDate);
     const endDate = new Date(trip.endDate);
     const days = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
@@ -90,15 +122,6 @@ function renderTrips(trips) {
       </div>
     `;
   }).join('');
-  
-  lucide.createIcons();
-  
-  document.querySelectorAll('.trip-card').forEach(card => {
-    card.addEventListener('click', () => {
-      const tripName = card.dataset.tripName;
-      window.location.href = `/travelDashboard.html?tripName=${encodeURIComponent(tripName)}`;
-    });
-  });
 }
 
 function formatDateRange(start, end) {

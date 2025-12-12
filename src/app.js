@@ -16,6 +16,7 @@ const flightRouter = require("./routers/Flight.router");
 const packingItemTemplateRouter = require("./routers/packingItemTemplate.router");
 const quizRouter = require("./routers/Quiz.router");
 const adminRouter = require("./routers/Admin.router");
+const invitationRouter = require("./routers/invitation.router");
 const passwordResetRouter = require("./routers/PasswordReset.router");
 const {
   requireAuth,
@@ -36,7 +37,7 @@ app.use(cookieParser(process.env.COOKIE_SECRET));
 
 app.use(express.static(path.join(__dirname, "public")));
 app.use("/travel_dashboard", travelDashboardRouter);
-app.use("/packingList", packingListRouter);
+app.use("/api/packingList", packingListRouter);
 app.use("/packingItemTemplate", packingItemTemplateRouter);
 app.use("/trip", tripRouter);
 app.use("/weather", weatherRouter);
@@ -44,7 +45,7 @@ app.use("/api/activities", activityRouter);
 app.use("/api/routes", routeRouter);
 app.use("/api/activities", activityMapRouter);
 app.use("/api/activities", activityGeocodeRouter);
-
+app.use("/api/routes", routeRouter);
 
 // Handle favicon requests gracefully (before static middleware)
 app.get("/favicon.ico", (req, res) => {
@@ -62,10 +63,15 @@ app.get("/", handleRootRedirect, (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
+// serve the map page at /map
+app.get("/map", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "map.html"));
+});
+
 // API routes
 app.use("/travel_dashboard", travelDashboardRouter);
 app.use("/travel_dashboard", stepsRouter);
-app.use("/packingList", packingListRouter);
+app.use("/api/packingList", packingListRouter);
 app.use("/trip", tripRouter);
 //app.use("/packingItemTemplate", packingItemTemplateRouter);
 app.use("/api/user", userSettingsRouter);
@@ -76,6 +82,7 @@ app.use("/api/quiz", quizRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api", budgetPlannerRouter);
 
+app.use("/api/invite", invitationRouter);
 
 // Route for /auth to serve auth.html
 // Uses redirectIfAuth middleware to redirect already-authenticated users to /home
