@@ -816,25 +816,24 @@ async function refreshFlightStatuses() {
   }
 
   console.log(
-    `[Flight Refresh] Refreshing status for ${flights.length} flights...`
+    `[Flight Refresh] Checking ${flights.length} flights for updates...`
   );
 
   // Refresh each flight that needs updating
   const refreshPromises = flights.map(async (flight) => {
-    // Only refresh flights that have an API flight ID and need updates
-    if (!flight.apiFlightId) {
+    // Only refresh flights that have an API flight ID or can be searched
+    if (!flight.apiFlightId && !(flight.airlineCode && flight.flightNumber)) {
       console.log(
-        `[Flight Refresh] Skipping ${flight.airlineCode}${flight.flightNumber} - no API ID`
+        `[Flight Refresh] Skipping ${flight.airlineCode || "Unknown"}${
+          flight.flightNumber || ""
+        } - no API ID and no flight number`
       );
       return flight;
     }
 
-    // Check if flight needs update (similar logic to FlightStatusService)
+    // Check if flight needs update
     const shouldUpdate = shouldFlightBeUpdated(flight);
     if (!shouldUpdate) {
-      console.log(
-        `[Flight Refresh] Skipping ${flight.airlineCode}${flight.flightNumber} - no update needed (status: ${flight.status})`
-      );
       return flight;
     }
 
@@ -854,19 +853,22 @@ async function refreshFlightStatuses() {
       if (response.ok) {
         const data = await response.json();
         console.log(
-          `[Flight Refresh] Updated ${flight.airlineCode}${flight.flightNumber} - new status: ${data.flight.status}`
+          `[Flight Refresh] ✓ Updated ${flight.airlineCode}${flight.flightNumber}: ${flight.status} → ${data.flight.status}`
         );
         return data.flight;
       } else {
+        const errorData = await response.json().catch(() => ({}));
         console.warn(
-          `[Flight Refresh] Failed to update ${flight.airlineCode}${flight.flightNumber}`
+          `[Flight Refresh] ✗ Failed to update ${flight.airlineCode}${
+            flight.flightNumber
+          }: ${errorData.error || response.status}`
         );
         return flight;
       }
     } catch (error) {
       console.error(
-        `[Flight Refresh] Error updating ${flight.airlineCode}${flight.flightNumber}:`,
-        error
+        `[Flight Refresh] ✗ Error updating ${flight.airlineCode}${flight.flightNumber}:`,
+        error.message
       );
       return flight;
     }
@@ -889,22 +891,45 @@ async function refreshFlightStatuses() {
 function shouldFlightBeUpdated(flight) {
   // Don't update if flight has already landed and we have actual arrival time
   if (flight.status === "landed" && flight.actualArrival) {
+    console.log(
+      `[shouldFlightBeUpdated] ${flight.airlineCode}${flight.flightNumber}: Skipping - already landed with actual arrival`
+    );
     return false;
   }
 
   // Don't update if flight was cancelled
   if (flight.status === "cancelled") {
+    console.log(
+      `[shouldFlightBeUpdated] ${flight.airlineCode}${flight.flightNumber}: Skipping - cancelled`
+    );
     return false;
   }
 
-  // Don't update if flight is too old (more than 24 hours past scheduled arrival)
+  // Check if flight is stale (more than 48 hours past scheduled arrival)
+  // But if status is still "scheduled", try one more update to get the real status
   if (flight.scheduledArrival) {
     const scheduledArrival = new Date(flight.scheduledArrival);
     const now = new Date();
     const hoursSinceScheduledArrival =
       (now - scheduledArrival) / (1000 * 60 * 60);
 
-    if (hoursSinceScheduledArrival > 24) {
+    // If flight is very old (more than 48 hours) AND not in an incomplete state, skip
+    if (hoursSinceScheduledArrival > 48) {
+      // Exception: if status is still "scheduled", the flight may not have been updated properly
+      // Try one last update to get the real status (landed/cancelled)
+      if (flight.status === "scheduled") {
+        console.log(
+          `[shouldFlightBeUpdated] ${flight.airlineCode}${flight.flightNumber}: Stale but still "scheduled" - attempting final update`
+        );
+        return true;
+      }
+      console.log(
+        `[shouldFlightBeUpdated] ${flight.airlineCode}${
+          flight.flightNumber
+        }: Skipping - ${hoursSinceScheduledArrival.toFixed(
+          1
+        )} hours past arrival`
+      );
       return false;
     }
   }
@@ -912,19 +937,28 @@ function shouldFlightBeUpdated(flight) {
   // Update if flight is in active states
   const activeStatuses = ["scheduled", "boarding", "in_flight", "delayed"];
   if (activeStatuses.includes(flight.status)) {
+    console.log(
+      `[shouldFlightBeUpdated] ${flight.airlineCode}${flight.flightNumber}: Updating - status is "${flight.status}"`
+    );
     return true;
   }
 
-  // Update if flight is within 2 hours of scheduled departure or arrival
+  // Update if flight is within 4 hours of scheduled departure or arrival
   const now = new Date();
   if (flight.scheduledDeparture) {
     const scheduledDeparture = new Date(flight.scheduledDeparture);
     const hoursUntilDeparture = (scheduledDeparture - now) / (1000 * 60 * 60);
-    if (hoursUntilDeparture >= -2 && hoursUntilDeparture <= 2) {
+    if (hoursUntilDeparture >= -4 && hoursUntilDeparture <= 4) {
+      console.log(
+        `[shouldFlightBeUpdated] ${flight.airlineCode}${flight.flightNumber}: Updating - within 4 hours of departure`
+      );
       return true;
     }
   }
 
+  console.log(
+    `[shouldFlightBeUpdated] ${flight.airlineCode}${flight.flightNumber}: Skipping - no update criteria met`
+  );
   return false;
 }
 
@@ -1031,7 +1065,9 @@ function renderTrips(tripsData) {
         <!-- Header -->
         <div class="flex items-start justify-between gap-4 mb-5">
           <div class="flex-1 min-w-0">
-            <h3 class="text-sm font-semibold tracking-tight text-ink mb-1.5 truncate">${escapeHtml(trip.tripName)}</h3>
+            <h3 class="text-sm font-semibold tracking-tight text-ink mb-1.5 truncate">${escapeHtml(
+              trip.tripName
+            )}</h3>
             <div class="flex items-center gap-2 text-xs text-muted">
               <i data-lucide="calendar" class="h-3 w-3 flex-shrink-0"></i>
               <p class="truncate">
@@ -1051,14 +1087,18 @@ function renderTrips(tripsData) {
               <i data-lucide="clock" class="h-3.5 w-3.5 text-muted flex-shrink-0"></i>
               <p class="text-xs uppercase tracking-wide text-muted font-semibold">Duration</p>
             </div>
-            <p class="text-sm font-semibold text-ink">${days} day${days > 1 ? 's' : ''}</p>
+            <p class="text-sm font-semibold text-ink">${days} day${
+      days > 1 ? "s" : ""
+    }</p>
           </div>
           <div>
             <div class="flex items-center gap-2 mb-2">
               <i data-lucide="banknote" class="h-3.5 w-3.5 text-muted flex-shrink-0"></i>
               <p class="text-xs uppercase tracking-wide text-muted font-semibold">Budget</p>
             </div>
-            <p class="text-sm font-semibold text-ink">${trip.currency || "SGD"} ${(trip.budgetTotal || 0).toLocaleString()}</p>
+            <p class="text-sm font-semibold text-ink">${
+              trip.currency || "SGD"
+            } ${(trip.budgetTotal || 0).toLocaleString()}</p>
           </div>
         </div>
 
