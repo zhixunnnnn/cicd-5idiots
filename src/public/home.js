@@ -1454,7 +1454,7 @@ function renderFlightCards() {
               flight.gate
                 ? `
             <div>
-              <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-1.5" style="color: #6d7177; margin-bottom: 0.375rem;">Dep. Gate</p>
+              <p class="text-[0.65rem] uppercase tracking-[0.3em] text-muted mb-2" style="color: #6d7177; margin-bottom: 0.5rem;">Dep. Gate</p>
               <p class="text-base font-semibold tracking-tight mb-0.5" style="font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 0.125rem;">${escapeHtml(
                 flight.gate
               )}</p>
@@ -1473,7 +1473,7 @@ function renderFlightCards() {
               flight.gateArrival
                 ? `
             <div>
-              <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-1.5" style="color: #6d7177; margin-bottom: 0.375rem;">Arr. Gate</p>
+              <p class="text-[0.65rem] uppercase tracking-[0.3em] text-muted mb-2" style="color: #6d7177; margin-bottom: 0.5rem;">Arr. Gate</p>
               <p class="text-base font-semibold tracking-tight mb-0.5" style="font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 0.125rem;">${escapeHtml(
                 flight.gateArrival
               )}</p>
@@ -1492,7 +1492,7 @@ function renderFlightCards() {
               flight.baggageClaim
                 ? `
             <div>
-              <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-1.5" style="color: #6d7177; margin-bottom: 0.375rem;">Baggage</p>
+              <p class="text-[0.65rem] uppercase tracking-[0.3em] text-muted mb-2" style="color: #6d7177; margin-bottom: 0.5rem;">Baggage</p>
               <p class="text-base font-semibold tracking-tight" style="font-size: 1rem; font-weight: 600; letter-spacing: -0.01em;">${escapeHtml(
                 flight.baggageClaim
               )}</p>
@@ -1504,7 +1504,7 @@ function renderFlightCards() {
               flight.statusDetail
                 ? `
             <div>
-              <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-1.5" style="color: #6d7177; margin-bottom: 0.375rem;">Status</p>
+              <p class="text-[0.65rem] uppercase tracking-[0.3em] text-muted mb-2" style="color: #6d7177; margin-bottom: 0.5rem;">Status</p>
               <p class="text-base font-semibold" style="font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; color: ${departureDelayColor};">${escapeHtml(
                     flight.statusDetail
                   )}</p>
@@ -2072,7 +2072,7 @@ function openFlightDetailsModal(flightId) {
           flight.baggageClaim
             ? `
         <div>
-            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Baggage Claim</p>
+            <p class="text-[0.65rem] uppercase tracking-[0.3em] text-muted mb-2" style="color: #6d7177; margin-bottom: 0.5rem;">Baggage Claim</p>
             <p class="text-xl font-semibold tracking-tight">${escapeHtml(
               flight.baggageClaim
             )}</p>
@@ -2084,7 +2084,7 @@ function openFlightDetailsModal(flightId) {
             flight.statusDetail
               ? `
           <div>
-            <p class="text-[0.625rem] uppercase tracking-[0.15em] text-muted mb-2">Status</p>
+            <p class="text-[0.65rem] uppercase tracking-[0.3em] text-muted mb-2" style="color: #6d7177; margin-bottom: 0.5rem;">Status</p>
             <p class="text-xl font-semibold" style="color: ${departureDelayColor};">${escapeHtml(
                   flight.statusDetail
                 )}</p>
