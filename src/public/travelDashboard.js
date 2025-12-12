@@ -577,7 +577,7 @@ function initializeNavigationButtons() {
   if (packingListBtn) {
     packingListBtn.addEventListener('click', () => {
       if (window.tripId) {
-        window.location.href = `/packingList/packingList.html?tripId=${encodeURIComponent(window.tripId)}`;
+        window.location.href = `/packingListHTML/packingList.html?tripId=${encodeURIComponent(window.tripId)}`;
       } else {
         alert('Trip ID not found');
       }
@@ -587,7 +587,7 @@ function initializeNavigationButtons() {
   if (tripMembersBtn) {
     tripMembersBtn.addEventListener('click', () => {
       if (window.tripId) {
-        window.location.href = `/packingList/memberList.html?tripId=${encodeURIComponent(window.tripId)}`;
+        window.location.href = `/packingListHTML/memberList.html?tripId=${encodeURIComponent(window.tripId)}`;
       } else {
         alert('Trip ID not found');
       }

@@ -5,1279 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Admin Dashboard — Kōsui</title>
     <link rel="stylesheet" href="./output.css" />
-    <style>
-      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
-
-      :root {
-        --ink: #060606;
-        --canvas: #f3f1eb;
-        --sheet: #fefdf9;
-        --border: #dcd6c8;
-        --muted: #6d7177;
-        --navy: #1e3a5f;
-        --navy-light: #2d4f7c;
-        --easing-premium: cubic-bezier(0.16, 1, 0.3, 1);
-        --easing-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-        --easing-swiss: cubic-bezier(0.25, 0.1, 0.25, 1);
-        --transition-fast: 0.2s var(--easing-swiss);
-        --transition-base: 0.35s var(--easing-premium);
-        --transition-slow: 0.6s var(--easing-premium);
-      }
-
-      body {
-        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif;
-        -webkit-font-smoothing: antialiased;
-        -moz-osx-font-smoothing: grayscale;
-        background: var(--canvas);
-        color: var(--ink);
-        font-feature-settings: "liga", "kern";
-        text-rendering: optimizeLegibility;
-      }
-
-      * {
-        font-family: inherit;
-      }
-
-      /* Header - Same as home.html */
-      header {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        width: 100%;
-        z-index: 100;
-        background: var(--canvas);
-        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-        padding-top: 1.5rem;
-        padding-bottom: 1.25rem;
-        display: grid;
-        grid-template-columns: auto 1fr auto;
-        align-items: center;
-        gap: 2rem;
-        max-width: 80rem;
-        margin-left: auto;
-        margin-right: auto;
-        padding-left: 1.25rem;
-        padding-right: 1.25rem;
-        border-bottom: none;
-      }
-
-      header::before {
-        content: "";
-        position: absolute;
-        bottom: 0;
-        left: 50%;
-        transform: translateX(-50%);
-        width: calc(100% - 2.5rem);
-        height: 2px;
-        background: rgba(0, 0, 0, 0.1);
-        transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1),
-          left 0.6s cubic-bezier(0.4, 0, 0.2, 1),
-          transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-        transform-origin: center;
-      }
-
-      header.scrolled {
-        background: rgba(243, 241, 235, 0.85) !important;
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        padding-top: 1rem;
-        padding-bottom: 1rem;
-      }
-
-      header.scrolled::before {
-        left: 50%;
-        transform: translateX(-50%);
-        width: 100vw;
-      }
-
-      header nav a {
-        position: relative;
-        display: inline-block;
-        padding: 0.625rem 1.25rem !important;
-      }
-
-      header nav a::before {
-        content: "";
-        position: absolute;
-        left: 0;
-        bottom: 4px;
-        width: 100%;
-        height: 1px;
-        background: linear-gradient(
-          90deg,
-          #060606 0%,
-          #060606 50%,
-          transparent 50%,
-          transparent 100%
-        );
-        background-size: 200% 100%;
-        background-position: 100% 0;
-        opacity: 0;
-        transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-      }
-
-      header nav a:hover::before {
-        opacity: 1;
-        background-position: 0 0;
-      }
-
-      header nav a::after {
-        content: "";
-        position: absolute;
-        left: 0;
-        bottom: 3px;
-        width: 3px;
-        height: 3px;
-        background: #060606;
-        border-radius: 50%;
-        opacity: 0;
-        box-shadow: calc(100% - 3px) 0 0 0 #060606;
-        transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-        transition-delay: 0.2s;
-      }
-
-      header nav a:hover::after {
-        opacity: 1;
-        transform: scale(1.3);
-      }
-
-      header nav a:hover {
-        background: linear-gradient(
-          180deg,
-          transparent 0%,
-          rgba(6, 6, 6, 0.03) 100%
-        );
-      }
-
-      /* User dropdown - Same as home.html */
-      #userChip {
-        position: relative;
-        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-      }
-
-      #userChip::before {
-        content: "";
-        position: absolute;
-        left: 0;
-        top: 50%;
-        width: 2px;
-        height: 0;
-        background: #060606;
-        transform: translateY(-50%);
-        transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-      }
-
-      #userChip:hover::before {
-        height: 100%;
-      }
-
-      #userChip:hover {
-        padding-left: 1.75rem;
-      }
-
-      #userChip:hover #userAvatar {
-        transform: rotate(3deg) scale(1.05);
-        box-shadow: 0 0 0 1px rgba(6, 6, 6, 0.1), 0 2px 8px rgba(6, 6, 6, 0.12);
-      }
-
-      #userChip:hover #userName {
-        letter-spacing: 0.02em;
-      }
-
-      #userAvatar {
-        transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-      }
-
-      #userName {
-        transition: letter-spacing 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      }
-
-      #userDropdown {
-        min-width: 180px;
-        background: var(--sheet);
-        border: 1px solid var(--border);
-        border-radius: 2px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08),
-          0 1px 4px rgba(0, 0, 0, 0.04);
-        transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-                    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-                    visibility 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-        transform-origin: top right;
-        padding: 0.25rem 0;
-        transform: translateY(-8px) scale(0.96);
-        overflow: hidden;
-        position: absolute;
-        opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
-        top: 100%;
-        right: 0;
-        margin-top: 0.5rem;
-      }
-
-      #userDropdown.active {
-        opacity: 1;
-        visibility: visible;
-        pointer-events: auto;
-        transform: translateY(0) scale(1);
-      }
-
-      #userDropdown::before {
-        content: "";
-        position: absolute;
-        top: -5px;
-        right: 20px;
-        width: 10px;
-        height: 10px;
-        background: var(--sheet);
-        border-left: 1px solid var(--border);
-        border-top: 1px solid var(--border);
-        transform: rotate(45deg);
-        box-shadow: -1px -1px 2px rgba(0, 0, 0, 0.03);
-        z-index: 1;
-      }
-
-      .dropdown-item {
-        position: relative;
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        padding: 0.625rem 1rem;
-        font-size: 0.875rem;
-        line-height: 1.5;
-        color: var(--ink);
-        transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-                    padding-left 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-                    color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-        cursor: pointer;
-        font-weight: 500;
-        letter-spacing: -0.005em;
-      }
-
-      .dropdown-item::before {
-        content: "";
-        position: absolute;
-        left: 0;
-        top: 0;
-        bottom: 0;
-        width: 0;
-        background: rgba(30, 58, 95, 0.06);
-        transition: width 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-        z-index: 0;
-        border-radius: 0 1px 1px 0;
-      }
-
-      .dropdown-item:hover::before {
-        width: 2px;
-      }
-
-      .dropdown-item:hover {
-        background: rgba(30, 58, 95, 0.04);
-        padding-left: 1.125rem;
-        color: var(--navy);
-      }
-
-      .dropdown-item:active {
-        background: rgba(30, 58, 95, 0.06);
-      }
-
-      .dropdown-item i {
-        width: 16px;
-        height: 16px;
-        stroke-width: 2;
-        color: var(--muted);
-        transition: color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-        flex-shrink: 0;
-        position: relative;
-        z-index: 1;
-      }
-
-      .dropdown-item:hover i {
-        color: var(--navy);
-      }
-
-      .dropdown-item span {
-        position: relative;
-        z-index: 1;
-        transition: color var(--transition-base);
-      }
-
-      .dropdown-divider {
-        height: 1px;
-        background: var(--border);
-        margin: 0.25rem 0;
-        opacity: 0.5;
-      }
-
-      #userDropdownBackdrop {
-        display: none !important;
-      }
-
-      /* ==========================================================================
-         Tab Navigation - Notion Style
-         ========================================================================== */
-      
-      .tab-navigation {
-        position: relative;
-        margin-bottom: 2.5rem;
-      }
-
-      .tab-list {
-        display: flex;
-        gap: 0;
-        position: relative;
-        border-bottom: 1px solid var(--border);
-      }
-
-      .tab-button {
-        position: relative;
-        padding: 0.75rem 1.5rem;
-        font-size: 0.875rem;
-        font-weight: 500;
-        letter-spacing: -0.01em;
-        color: var(--muted);
-        background: transparent;
-        border: none;
-        cursor: pointer;
-        transition: all 200ms ease;
-        text-transform: none;
-        margin-bottom: -1px;
-        overflow: visible;
-        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      }
-
-      .tab-button::before {
-        content: "";
-        position: absolute;
-        bottom: -1px;
-        left: 0;
-        right: 0;
-        height: 2px;
-        background: var(--ink);
-        transform: scaleX(0);
-        transform-origin: left;
-        transition: transform 250ms cubic-bezier(0.16, 1, 0.3, 1);
-        z-index: 2;
-      }
-
-      .tab-button:hover {
-        color: var(--ink);
-        background: rgba(0, 0, 0, 0.02);
-      }
-
-      .tab-button.active {
-        color: var(--ink);
-        font-weight: 600;
-      }
-
-      .tab-button.active::before {
-        transform: scaleX(1);
-      }
-
-      .tab-button.active::before {
-        transform: scaleX(1);
-      }
-
-      .tab-button.active::after {
-        opacity: 1;
-        background: linear-gradient(
-          180deg,
-          rgba(30, 58, 95, 0.04) 0%,
-          transparent 100%
-        );
-      }
-
-      /* Subtle active indicator glow */
-      .tab-button.active {
-        box-shadow: 0 -2px 8px rgba(30, 58, 95, 0.08);
-      }
-
-      .tab-button:focus-visible {
-        outline: 2px solid var(--navy);
-        outline-offset: -2px;
-        border-radius: 4px 4px 0 0;
-      }
-
-      /* Tab content transitions */
-      .tab-content {
-        display: none;
-        opacity: 0;
-        transform: translateY(4px);
-        animation: tabContentFadeIn 0.3s var(--easing-premium) forwards;
-        min-height: 200px; /* Prevent layout shift */
-        position: relative;
-        overflow: visible;
-      }
-
-      .tab-content.active {
-        display: block;
-        opacity: 1;
-        transform: translateY(0);
-      }
-
-      @keyframes tabContentFadeIn {
-        from {
-          opacity: 0;
-          transform: translateY(8px);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      }
-
-      /* Responsive tab navigation */
-      @media (max-width: 640px) {
-        .tab-list {
-          gap: 0.25rem;
-        }
-
-        .tab-button {
-          padding: 0.875rem 1rem;
-          font-size: 0.8125rem;
-        }
-      }
-
-      /* Chart container */
-      .chart-container {
-        position: relative;
-        height: 300px;
-        width: 100%;
-      }
-
-      /* Loading spinner */
-      .spinner {
-        border: 3px solid var(--border);
-        border-top: 3px solid var(--navy);
-        border-radius: 50%;
-        width: 40px;
-        height: 40px;
-        animation: spin 1s linear infinite;
-      }
-
-      @keyframes spin {
-        0% { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
-      }
-
-      /* ==========================================================================
-         Notion-Style Table
-         ========================================================================== */
-      
-      .notion-table-view {
-        position: relative;
-        width: 100%;
-        user-select: none;
-        font-variant-numeric: lining-nums tabular-nums;
-        background: var(--sheet);
-        border: 1px solid var(--border);
-        border-radius: 0;
-        overflow: visible;
-      }
-
-      .notion-table-view-header-row {
-        display: flex;
-        background: var(--canvas);
-        z-index: 87;
-        height: 36px;
-        color: var(--muted);
-        box-shadow: inset 0 -1px 0 var(--border);
-        position: relative;
-        box-sizing: border-box;
-      }
-
-      .notion-table-view-header-cell {
-        display: flex;
-        flex-shrink: 0;
-        overflow: hidden;
-        font-size: 14px;
-        padding: 0;
-        position: relative;
-      }
-
-      .notion-table-view-header-cell > div {
-        user-select: none;
-        transition: background 20ms ease-in;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        width: 100%;
-        height: 100%;
-        padding-inline: 8px;
-      }
-
-      .notion-table-view-header-cell > div:hover {
-        background: rgba(0, 0, 0, 0.03);
-      }
-
-      .notion-table-view-header-cell-content {
-        display: flex;
-        align-items: center;
-        line-height: 120%;
-        min-width: 0px;
-        font-size: 14px;
-        flex: 1 1 auto;
-      }
-
-      .notion-table-view-header-cell-icon {
-        display: grid;
-        justify-content: center;
-        align-items: center;
-        margin-inline-end: 6px;
-        flex-shrink: 0;
-        width: 16px;
-        height: 16px;
-      }
-
-      .notion-table-view-header-cell-text {
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        font-weight: 500;
-      }
-
-      .notion-table-view-row {
-        display: flex;
-        width: 100%;
-        border-bottom: 1px solid var(--border);
-        height: 36px;
-        position: relative;
-        transition: background-color 120ms ease-out;
-      }
-
-      .notion-table-view-row:hover {
-        background-color: rgba(30, 58, 95, 0.03);
-      }
-
-      .notion-table-view-cell {
-        display: flex;
-        height: 100%;
-        position: relative;
-        border-right: 1px solid var(--border);
-        opacity: 1;
-        flex-shrink: 0;
-      }
-
-      .notion-table-view-cell-content {
-        display: flex;
-        overflow-x: clip;
-        height: 100%;
-        width: 100%;
-        opacity: 1;
-      }
-
-      .notion-table-view-cell-inner {
-        user-select: none;
-        transition: background 20ms ease-in;
-        cursor: pointer;
-        position: relative;
-        display: block;
-        font-size: 14px;
-        line-height: 1.5;
-        overflow: clip;
-        width: 100%;
-        white-space: normal;
-        min-height: 36px;
-        padding-top: 7.5px;
-        padding-bottom: 7.5px;
-        padding-inline: 8px;
-      }
-
-      .notion-table-view-cell-inner:hover {
-        background: rgba(0, 0, 0, 0.02);
-      }
-
-      .notion-table-view-cell-inner.readonly {
-        cursor: default;
-      }
-
-      /* Sticky checkbox column */
-      .notion-table-view-checkbox-column {
-        position: sticky;
-        left: 0px;
-        z-index: 85;
-        display: flex;
-        width: 40px;
-        min-width: 40px;
-        flex-shrink: 0;
-        background: var(--sheet);
-        align-items: stretch;
-      }
-
-      .notion-table-view-header-row .notion-table-view-checkbox-column {
-        background: var(--canvas);
-      }
-
-      .notion-table-view-row:hover .notion-table-view-checkbox-column {
-        background: rgba(30, 58, 95, 0.03);
-      }
-
-      .notion-table-view-checkbox-wrapper {
-        opacity: 1;
-        transition: opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-        height: 100%;
-      }
-
-      .notion-table-view-checkbox-input {
-        position: relative;
-        flex-shrink: 0;
-        flex-grow: 0;
-        width: 16px;
-        height: 16px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transition: all 200ms cubic-bezier(0.16, 1, 0.3, 1);
-        border-radius: 3px;
-        border: 1px solid var(--border);
-        background: var(--sheet);
-        cursor: pointer;
-      }
-
-      .notion-table-view-checkbox-input:hover {
-        background: rgba(30, 58, 95, 0.04);
-        border-color: var(--navy);
-        transform: scale(1.05);
-      }
-
-      .notion-table-view-checkbox-input.checked {
-        background-color: var(--navy);
-        border-color: var(--navy);
-        transform: scale(1);
-      }
-
-      .notion-table-view-checkbox-input input[type="checkbox"] {
-        position: absolute;
-        opacity: 0;
-        width: 16px;
-        height: 16px;
-        top: 0px;
-        inset-inline-start: 0px;
-        cursor: pointer;
-      }
-
-      .notion-table-view-checkbox-checkmark {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%) scale(0.8);
-        width: 10px;
-        height: 10px;
-        opacity: 0;
-        transition: all 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
-      }
-
-      .notion-table-view-checkbox-input.checked .notion-table-view-checkbox-checkmark {
-        opacity: 1;
-        transform: translate(-50%, -50%) scale(1);
-      }
-
-      .notion-table-view-checkbox-checkmark svg {
-        width: 100%;
-        height: 100%;
-        stroke: white;
-        stroke-width: 2.5;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-      }
-
-      /* Role badge */
-      .role-badge {
-        display: inline-block;
-        height: 24px;
-        line-height: 24px;
-        border-radius: 4px;
-        font-size: 12px;
-        padding: 0px 6px;
-        max-width: 120px;
-        min-width: 40px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        text-transform: capitalize;
-        font-weight: 500;
-      }
-
-      .role-badge.user {
-        background: rgba(59, 130, 246, 0.1);
-        color: rgb(37, 99, 235);
-      }
-
-      .role-badge.admin {
-        background: rgba(139, 92, 246, 0.1);
-        color: rgb(124, 58, 237);
-      }
-
-      .role-badge.premium {
-        background: rgba(251, 191, 36, 0.1);
-        color: rgb(217, 119, 6);
-      }
-
-      /* Status badge */
-      .status-badge {
-        display: inline-block;
-        height: 24px;
-        line-height: 24px;
-        border-radius: 4px;
-        font-size: 12px;
-        padding: 0px 6px;
-        max-width: 120px;
-        min-width: 40px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        font-weight: 500;
-      }
-
-      .status-badge.active {
-        background: rgba(16, 185, 129, 0.1);
-        color: rgb(5, 150, 105);
-      }
-
-      .status-badge.inactive {
-        background: rgba(156, 163, 175, 0.1);
-        color: rgb(107, 114, 128);
-      }
-
-      /* Action buttons - Notion style */
-      .action-button {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 22px;
-        height: 22px;
-        border-radius: 3px;
-        border: none;
-        transition: all 150ms ease;
-        cursor: pointer;
-        background: transparent;
-        color: var(--muted);
-        padding: 0;
-        margin: 0;
-        opacity: 0.5;
-        position: relative;
-      }
-
-      .notion-table-view-row:hover .action-button {
-        opacity: 0.7;
-      }
-
-      .action-button:hover {
-        opacity: 1 !important;
-        background: rgba(0, 0, 0, 0.06);
-        transform: scale(1.05);
-      }
-
-      .action-button.edit:hover {
-        color: var(--navy);
-        background: rgba(30, 58, 95, 0.1);
-      }
-
-      .action-button.delete:hover {
-        color: #dc2626;
-        background: rgba(220, 38, 38, 0.1);
-      }
-
-      .action-button.reset:hover {
-        color: #f59e0b;
-        background: rgba(245, 158, 11, 0.1);
-      }
-
-      .action-button:active {
-        transform: scale(0.95);
-      }
-
-      .action-button i,
-      .action-button svg {
-        width: 14px;
-        height: 14px;
-        stroke-width: 2;
-        display: block;
-      }
-
-      /* User avatar */
-      .user-avatar {
-        flex-shrink: 0;
-        width: 22px;
-        height: 22px;
-        border-radius: 0.25em;
-        background: var(--navy);
-        color: white;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 10px;
-        font-weight: 600;
-        margin-inline-end: 3px;
-      }
-
-      /* ==========================================================================
-         Modal Styles - Notion Style
-         ========================================================================== */
-      
-      .modal-overlay {
-        position: fixed;
-        inset: 0;
-        z-index: 9999;
-        display: none;
-        align-items: center;
-        justify-content: center;
-        background: rgba(6, 6, 6, 0);
-        opacity: 0;
-        transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-                    background 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-        pointer-events: none;
-      }
-
-      .modal-overlay.flex {
-        display: flex;
-      }
-
-      .modal-overlay.show {
-        opacity: 1;
-        background: rgba(6, 6, 6, 0.95);
-        pointer-events: auto;
-      }
-
-      .modal-container {
-        position: relative;
-        margin: 1rem;
-        width: 100%;
-        max-width: 520px;
-        max-height: 90vh;
-        overflow: visible;
-        border: 2px solid var(--border);
-        background: var(--sheet);
-        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.1);
-        display: flex;
-        flex-direction: column;
-        transform: scale(0.9) translateY(30px);
-        opacity: 0;
-        transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-                    opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-
-      .modal-overlay.show .modal-container {
-        transform: scale(1) translateY(0);
-        opacity: 1;
-      }
-
-      .modal-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 1.5rem 2rem;
-        border-bottom: 1px solid var(--border);
-        background: var(--sheet);
-      }
-
-      .modal-title {
-        font-size: 1.25rem;
-        font-weight: 600;
-        color: var(--ink);
-        letter-spacing: -0.01em;
-        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      }
-
-      .modal-close-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 32px;
-        height: 32px;
-        border: 1px solid var(--border);
-        background: transparent;
-        color: var(--ink);
-        cursor: pointer;
-        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-
-      .modal-close-btn:hover {
-        border-color: var(--navy);
-        background: var(--navy);
-        color: var(--sheet);
-      }
-
-      .modal-close-btn i {
-        width: 16px;
-        height: 16px;
-      }
-
-      .modal-body {
-        padding: 2rem;
-        overflow-y: auto;
-        flex: 1;
-      }
-
-      .modal-field {
-        margin-bottom: 1.5rem;
-      }
-
-      .modal-label {
-        display: block;
-        font-size: 0.875rem;
-        font-weight: 600;
-        color: var(--ink);
-        margin-bottom: 0.5rem;
-        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      }
-
-      .modal-input {
-        width: 100%;
-        padding: 0.75rem 1rem;
-        font-size: 0.875rem;
-        border: 1px solid var(--border);
-        background: var(--sheet);
-        color: var(--ink);
-        transition: border-color 0.2s ease;
-        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      }
-
-      .modal-input:focus {
-        outline: none;
-        border-color: var(--navy);
-      }
-
-      /* Custom Role Selector */
-      .custom-role-selector {
-        position: relative;
-        width: 100%;
-      }
-
-      .custom-role-selector-button {
-        width: 100%;
-        padding: 0.75rem 1rem;
-        font-size: 0.875rem;
-        border: 1px solid var(--border);
-        background: var(--sheet);
-        color: var(--ink);
-        transition: border-color 0.2s ease;
-        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        text-align: left;
-      }
-
-      .custom-role-selector-button:hover {
-        border-color: var(--navy);
-      }
-
-      .custom-role-selector-button:focus {
-        outline: none;
-        border-color: var(--navy);
-      }
-
-      .custom-role-selector-dropdown {
-        position: absolute;
-        top: 100%;
-        left: 0;
-        right: 0;
-        margin-top: 4px;
-        background: var(--sheet);
-        border: 1px solid var(--border);
-        border-radius: 4px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-        z-index: 10000;
-        opacity: 0;
-        transform: translateY(-8px);
-        pointer-events: none;
-        transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-                    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-
-      .custom-role-selector-dropdown.show {
-        opacity: 1;
-        transform: translateY(0);
-        pointer-events: auto;
-      }
-
-      .custom-role-selector-option {
-        padding: 0.625rem 1rem;
-        cursor: pointer;
-        transition: background-color 0.15s ease;
-        font-size: 0.875rem;
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-      }
-
-      .custom-role-selector-option:hover {
-        background: rgba(30, 58, 95, 0.04);
-      }
-
-      .custom-role-selector-option.selected {
-        background: rgba(30, 58, 95, 0.08);
-        font-weight: 600;
-      }
-
-      .role-selector-badge {
-        display: inline-block;
-        height: 20px;
-        line-height: 20px;
-        border-radius: 3px;
-        font-size: 11px;
-        padding: 0px 6px;
-        white-space: nowrap;
-        text-transform: capitalize;
-        font-weight: 500;
-      }
-
-      .role-selector-badge.user {
-        background: rgba(59, 130, 246, 0.1);
-        color: rgb(37, 99, 235);
-      }
-
-      .role-selector-badge.admin {
-        background: rgba(139, 92, 246, 0.1);
-        color: rgb(124, 58, 237);
-      }
-
-      .role-selector-badge.premium {
-        background: rgba(251, 191, 36, 0.1);
-        color: rgb(217, 119, 6);
-      }
-
-      .modal-footer {
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 0.75rem;
-        padding: 1.5rem 2rem;
-        border-top: 1px solid var(--border);
-        background: var(--sheet);
-      }
-
-      .modal-btn-primary,
-      .modal-btn-secondary,
-      .modal-btn-danger {
-        padding: 0.75rem 1.5rem;
-        font-size: 0.75rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.15em;
-        border: 1px solid;
-        cursor: pointer;
-        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.5rem;
-        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      }
-
-      .modal-btn-primary {
-        background: var(--navy);
-        color: var(--sheet);
-        border-color: var(--navy);
-      }
-
-      .modal-btn-primary:hover {
-        background: transparent;
-        color: var(--navy);
-      }
-
-      .modal-btn-secondary {
-        background: transparent;
-        color: var(--ink);
-        border-color: var(--border);
-      }
-
-      .modal-btn-secondary:hover {
-        border-color: var(--navy);
-        background: var(--canvas);
-      }
-
-      .modal-btn-danger {
-        background: #dc2626;
-        color: white;
-        border-color: #dc2626;
-      }
-
-      .modal-btn-danger:hover {
-        background: transparent;
-        color: #dc2626;
-      }
-
-      /* ==========================================================================
-         Notion Filter Bar Styles
-         ========================================================================== */
-      
-      .notion-filter-scroller {
-        scrollbar-width: none;
-        -ms-overflow-style: none;
-      }
-
-      .notion-filter-scroller::-webkit-scrollbar {
-        display: none;
-      }
-
-      .notion-filter-pill {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        white-space: nowrap;
-        border-radius: 14px;
-        height: 24px;
-        line-height: 24px;
-        padding: 0 8px;
-        font-size: 14px;
-        font-weight: 400;
-        transition: background 20ms ease-in, opacity 20ms ease-in;
-        cursor: pointer;
-        user-select: none;
-        border: none;
-        background: var(--navy);
-        color: white;
-        margin-right: 6px;
-      }
-
-      .notion-filter-pill:hover {
-        background: var(--navy-light);
-      }
-
-      .notion-filter-pill .filter-remove {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 14px;
-        height: 14px;
-        border-radius: 3px;
-        opacity: 0.7;
-        transition: opacity 20ms ease-in, background 20ms ease-in;
-        cursor: pointer;
-        margin-left: 2px;
-      }
-
-      .notion-filter-pill .filter-remove:hover {
-        opacity: 1;
-        background: rgba(255, 255, 255, 0.2);
-      }
-
-      .notion-filter-add-btn {
-        background: transparent !important;
-      }
-
-      .notion-filter-add-btn:hover {
-        background: rgba(0, 0, 0, 0.04) !important;
-      }
-
-      /* Filter Dropdown - Notion Style */
-      .filter-dropdown-item:hover {
-        background: rgba(0, 0, 0, 0.04) !important;
-      }
-
-      .filter-dropdown-item:active {
-        background: rgba(0, 0, 0, 0.08) !important;
-      }
-
-      /* Smooth animations for filter pills */
-      .notion-filter-pill {
-        animation: filterPillFadeIn 200ms cubic-bezier(0.16, 1, 0.3, 1);
-      }
-
-      @keyframes filterPillFadeIn {
-        from {
-          opacity: 0;
-          transform: scale(0.9);
-        }
-        to {
-          opacity: 1;
-          transform: scale(1);
-        }
-      }
-
-      /* Bulk actions bar animation - Notion style */
-      #bulkActionsBar {
-        transition: opacity 150ms cubic-bezier(0.16, 1, 0.3, 1),
-                    max-height 150ms cubic-bezier(0.16, 1, 0.3, 1),
-                    transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
-                    margin-top 150ms cubic-bezier(0.16, 1, 0.3, 1),
-                    padding-top 150ms cubic-bezier(0.16, 1, 0.3, 1);
-      }
-
-      #bulkActionsBar:not(.hidden) {
-        opacity: 1 !important;
-        transform: translateY(0) !important;
-        max-height: 100px !important;
-      }
-
-      /* Notion-style smooth animations */
-      @keyframes notionFadeIn {
-        from {
-          opacity: 0;
-          transform: translateY(-4px);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      }
-
-      @keyframes notionSlideDown {
-        from {
-          opacity: 0;
-          max-height: 0;
-          transform: translateY(-12px);
-        }
-        to {
-          opacity: 1;
-          max-height: 100px;
-          transform: translateY(0);
-        }
-      }
-
-      /* Smooth button hover animations */
-      .notion-filter-add-btn:hover {
-        background: rgba(0, 0, 0, 0.04) !important;
-        transform: translateY(-0.5px);
-      }
-
-      .notion-filter-add-btn:active {
-        transform: translateY(0);
-      }
-
-      /* Ensure search container doesn't clip */
-      #usersTab {
-        position: relative;
-        overflow: visible;
-      }
-
-      #usersTab > div:first-child {
-        position: relative;
-        z-index: 1;
-        margin-bottom: 1.5rem;
-        overflow: visible;
-        padding-bottom: 0;
-      }
-
-      /* Table container spacing - ensure no overlap */
-      #usersTab > div:last-child {
-        position: relative;
-        z-index: 0;
-        margin-top: 0;
-        clear: both;
-      }
-
-      /* Search input refinements - Compact underline style */
-      #userSearch {
-        border-bottom: 1px solid var(--border) !important;
-        border-radius: 0 !important;
-        background: transparent !important;
-      }
-
-      #userSearch:focus {
-        border-bottom-color: var(--navy) !important;
-        box-shadow: none !important;
-      }
-    </style>
+    <link rel="stylesheet" href="./css/admin.css" />
   </head>
   <body class="min-h-screen bg-canvas font-sans text-ink antialiased">
     <!-- Header - Same structure as home.html -->
@@ -1384,14 +112,7 @@
           >
             Users
           </button>
-          <button
-            class="tab-button"
-            data-tab="analytics"
-            aria-selected="false"
-            role="tab"
-          >
-            Analytics
-          </button>
+
         </nav>
       </div>
 
@@ -1495,15 +216,6 @@
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                   Manage Users
-                </button>
-                <button
-                  onclick="switchTab('analytics')"
-                  style="width: 100%; padding: 10px 16px; background: white; color: #374151; border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 150ms; display: flex; align-items: center; justify-content: center; gap: 8px;"
-                  onmouseenter="this.style.background='rgba(0, 0, 0, 0.02)'; this.style.borderColor='rgba(0, 0, 0, 0.18)';"
-                  onmouseleave="this.style.background='white'; this.style.borderColor='rgba(0, 0, 0, 0.12)';"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg>
-                  View Analytics
                 </button>
               </div>
             </div>
@@ -1711,7 +423,7 @@
           </select>
 
           <!-- Bulk Actions Bar (shown when users are selected) -->
-          <div id="bulkActionsBar" class="hidden mt-4 pt-3 border-t border-[var(--border)] flex items-center justify-between" style="padding-top: 12px; margin-top: 1.5rem; opacity: 0; max-height: 0; overflow: hidden; transform: translateY(-12px);">
+          <div id="bulkActionsBar" class="hidden mt-4 pt-3 border-t border-[var(--border)] items-center justify-between" style="padding-top: 12px; margin-top: 1.5rem; opacity: 0; max-height: 0; overflow: hidden; transform: translateY(-12px);">
             <div class="flex items-center gap-3">
               <span id="selectedCount" class="text-sm font-medium text-[var(--navy)]">0 selected</span>
             </div>
@@ -1900,81 +612,6 @@
           </div>
         </div>
       </div>
-
-      <!-- Analytics Tab -->
-      <div id="analyticsTab" class="tab-content">
-        <!-- Date Range Selector -->
-        <div class="bg-[var(--sheet)] border border-[var(--border)] rounded-lg p-6 mb-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <h2 class="text-lg font-semibold mb-2">Analytics</h2>
-              <p class="text-sm text-[var(--muted)]">View system-wide statistics and trends</p>
-            </div>
-            <div>
-              <label for="analyticsDateRange" class="block text-sm font-medium mb-2">Date Range</label>
-              <select
-                id="analyticsDateRange"
-                class="px-4 py-2 border border-[var(--border)] rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[var(--navy)] focus:border-transparent"
-              >
-                <option value="7d">Last 7 days</option>
-                <option value="30d" selected>Last 30 days</option>
-                <option value="90d">Last 90 days</option>
-                <option value="365d">Last year</option>
-                <option value="all">All time</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <!-- Charts Grid -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-          <!-- User Growth Chart -->
-          <div class="bg-[var(--sheet)] border border-[var(--border)] rounded-lg p-6">
-            <h3 class="text-lg font-semibold mb-4">User Growth</h3>
-            <div class="chart-container">
-              <canvas id="userGrowthChart"></canvas>
-            </div>
-          </div>
-
-          <!-- Trip Creation Chart -->
-          <div class="bg-[var(--sheet)] border border-[var(--border)] rounded-lg p-6">
-            <h3 class="text-lg font-semibold mb-4">Trip Creation</h3>
-            <div class="chart-container">
-              <canvas id="tripCreationChart"></canvas>
-            </div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-          <!-- Active Users Chart -->
-          <div class="bg-[var(--sheet)] border border-[var(--border)] rounded-lg p-6">
-            <h3 class="text-lg font-semibold mb-4">Active Users</h3>
-            <div class="chart-container">
-              <canvas id="activeUsersChart"></canvas>
-            </div>
-          </div>
-
-          <!-- Persona Distribution Chart -->
-          <div class="bg-[var(--sheet)] border border-[var(--border)] rounded-lg p-6">
-            <h3 class="text-lg font-semibold mb-4">Persona Distribution</h3>
-            <div class="chart-container">
-              <canvas id="personaDistributionChart"></canvas>
-            </div>
-          </div>
-        </div>
-
-        <!-- Summary Statistics -->
-        <div class="bg-[var(--sheet)] border border-[var(--border)] rounded-lg p-6">
-          <h3 class="text-lg font-semibold mb-4">Summary</h3>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="analyticsSummary">
-            <!-- Summary stats will be loaded here -->
-            <div class="text-center">
-              <div class="spinner mx-auto mb-2"></div>
-              <p class="text-sm text-[var(--muted)]">Loading...</p>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
 
     <!-- Message Container -->
@@ -1987,18 +624,20 @@
     <div id="editUserModal" class="modal-overlay hidden">
       <div class="modal-container">
         <div class="modal-header">
-          <h3 class="modal-title">Edit User</h3>
+          <h3 class="modal-title">Edit user</h3>
           <button type="button" id="closeEditUserModal" class="modal-close-btn">
             <i data-lucide="x" class="h-4 w-4"></i>
           </button>
         </div>
-        <form id="editUserForm" class="modal-body">
+        <form id="editUserForm" class="modal-body" style="padding: 16px;">
+          <input type="hidden" id="editUserId" value="">
           <div class="modal-field">
             <label for="editUserName" class="modal-label">Name</label>
             <input
               type="text"
               id="editUserName"
               class="modal-input"
+              placeholder="Enter name"
               required
             />
           </div>
@@ -2008,158 +647,139 @@
               type="email"
               id="editUserEmail"
               class="modal-input"
+              placeholder="Enter email"
               required
             />
           </div>
-          <div class="modal-field">
+          <div class="modal-field" style="margin-bottom: 0;">
             <label class="modal-label">Role</label>
             <div class="custom-role-selector">
               <button type="button" class="custom-role-selector-button" id="roleDropdownButton">
                 <span id="roleDropdownSelected">
                   <span class="role-selector-badge user">User</span>
                 </span>
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="2 4 6 8 10 4"></polyline>
                 </svg>
               </button>
               <div class="custom-role-selector-dropdown" id="roleDropdown">
                 <div class="custom-role-selector-option selected" data-role="user">
                   <span class="role-selector-badge user">User</span>
-                  <span style="flex: 1;">Standard user account</span>
                 </div>
                 <div class="custom-role-selector-option" data-role="admin">
                   <span class="role-selector-badge admin">Admin</span>
-                  <span style="flex: 1;">Administrator privileges</span>
                 </div>
                 <div class="custom-role-selector-option" data-role="premium">
                   <span class="role-selector-badge premium">Premium</span>
-                  <span style="flex: 1;">Premium features</span>
                 </div>
               </div>
             </div>
             <input type="hidden" id="editUserRole" value="user">
           </div>
-          <div class="modal-footer">
-            <button
-              type="button"
-              id="cancelEditUser"
-              class="modal-btn-secondary"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              class="modal-btn-primary"
-            >
-              Save Changes
-            </button>
-          </div>
         </form>
+        <div class="modal-footer">
+          <button
+            type="button"
+            id="cancelEditUser"
+            class="modal-btn-secondary"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            form="editUserForm"
+            class="modal-btn-primary"
+          >
+            Save
+          </button>
+        </div>
       </div>
     </div>
 
     <!-- Delete Confirmation Modal - Notion Style -->
     <div id="deleteUserModal" class="modal-overlay hidden">
-      <div class="modal-container" style="max-width: 420px;">
+      <input type="hidden" id="deleteUserId" value="">
+      <div class="modal-container" style="max-width: 400px;">
         <div class="modal-header">
-          <div class="flex items-center gap-3">
-            <div class="flex items-center justify-center w-10 h-10 rounded-full bg-red-50">
-              <i data-lucide="alert-triangle" class="h-5 w-5 text-red-600"></i>
-            </div>
-            <h3 class="modal-title">Delete User</h3>
-          </div>
+          <h3 class="modal-title">Delete user</h3>
           <button type="button" id="closeDeleteUserModal" class="modal-close-btn">
             <i data-lucide="x" class="h-4 w-4"></i>
           </button>
         </div>
-        <div class="modal-body">
-          <p class="text-sm text-[var(--muted)] mb-4">
-            Are you sure you want to delete <strong id="deleteUserName"></strong>? This action cannot be undone.
+        <div class="modal-body" style="padding: 16px;">
+          <p style="font-size: 14px; color: rgb(55, 53, 47); line-height: 1.5; margin: 0;">
+            Are you sure you want to delete <strong id="deleteUserName"></strong>? This action cannot be undone and will permanently remove all associated data.
           </p>
-          <p class="text-xs text-red-600 mb-6">
-            This will permanently delete the user account and all associated data.
-          </p>
-          <div class="modal-footer">
-            <button
-              type="button"
-              id="cancelDeleteUser"
-              class="modal-btn-secondary"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              id="confirmDeleteUser"
-              class="modal-btn-danger"
-              style="white-space: nowrap;"
-            >
-              <i data-lucide="trash-2" class="h-4 w-4"></i>
-              <span>Delete User</span>
-            </button>
-          </div>
+        </div>
+        <div class="modal-footer">
+          <button
+            type="button"
+            id="cancelDeleteUser"
+            class="modal-btn-secondary"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            id="confirmDeleteUser"
+            class="modal-btn-danger"
+          >
+            Delete
+          </button>
         </div>
       </div>
     </div>
 
     <!-- Reset Password Modal - Notion Style -->
     <div id="resetPasswordModal" class="modal-overlay hidden">
-      <div class="modal-container" style="max-width: 480px;">
+      <div class="modal-container" style="max-width: 420px;">
         <div class="modal-header">
-          <div class="flex items-center gap-3">
-            <div class="flex items-center justify-center w-10 h-10 rounded-full bg-amber-50">
-              <i data-lucide="key" class="h-5 w-5 text-amber-600"></i>
-            </div>
-            <h3 class="modal-title">Password Reset</h3>
-          </div>
+          <h3 class="modal-title">Password reset</h3>
           <button type="button" id="closeResetPasswordModal" class="modal-close-btn">
             <i data-lucide="x" class="h-4 w-4"></i>
           </button>
         </div>
-        <div class="modal-body">
-          <p class="text-sm text-[var(--muted)] mb-4">
-            A temporary password has been generated for <strong id="resetPasswordUserEmail"></strong>. Share this password securely with the user.
+        <div class="modal-body" style="padding: 16px;">
+          <p style="font-size: 14px; color: rgba(55, 53, 47, 0.65); line-height: 1.5; margin: 0 0 12px 0;">
+            A temporary password has been generated. Share it securely with the user.
           </p>
-          <div class="modal-field">
+          <div class="modal-field" style="margin-bottom: 12px;">
             <label class="modal-label">Temporary Password</label>
-            <div class="flex items-center gap-2">
+            <div style="display: flex; gap: 8px;">
               <input
                 type="text"
                 id="temporaryPasswordDisplay"
                 readonly
-                class="modal-input font-mono text-sm flex-1"
+                class="modal-input"
+                style="flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13px;"
                 value="********"
               />
               <button
                 type="button"
                 id="copyPassword"
-                class="modal-btn-secondary flex items-center gap-2"
+                class="modal-btn-secondary"
               >
-                <i data-lucide="copy" class="h-4 w-4"></i>
                 Copy
               </button>
             </div>
           </div>
-          <div class="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-md">
-            <p class="text-xs text-amber-800">
-              <i data-lucide="info" class="h-3.5 w-3.5 inline mr-1.5"></i>
-              The user will need to change this password on their next login.
-            </p>
-          </div>
-          <div class="modal-footer mt-6">
-            <button
-              type="button"
-              id="closeResetPasswordModalBtn"
-              class="modal-btn-primary"
-            >
-              Done
-            </button>
-          </div>
+          <p style="font-size: 12px; color: rgba(55, 53, 47, 0.5); margin: 0; padding: 8px 0;">
+            The user will need to change this password on their next login.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button
+            type="button"
+            id="closeResetPasswordModalBtn"
+            class="modal-btn-primary"
+          >
+            Done
+          </button>
         </div>
       </div>
     </div>
 
     <!-- Scripts -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="./lucide.min.js"></script>
     <script src="./js/utils.js"></script>
     <script src="./js/constants.js"></script>
@@ -2167,13 +787,20 @@
     <script>
       // Enhanced tab switching with smooth animations
       function switchTab(tabName) {
+        console.log('[switchTab] Switching to tab:', tabName);
+
         // Get all tabs and buttons
         const allTabs = document.querySelectorAll('.tab-content');
         const allButtons = document.querySelectorAll('.tab-button');
         const targetTab = document.getElementById(tabName + 'Tab');
         const targetButton = document.querySelector(`[data-tab="${tabName}"]`);
-        
-        if (!targetTab || !targetButton) return;
+
+        console.log('[switchTab] Target tab found:', !!targetTab, 'Target button found:', !!targetButton);
+
+        if (!targetTab || !targetButton) {
+          console.error('[switchTab] Tab or button not found!');
+          return;
+        }
 
         // Remove active state from all tabs with fade out
         allTabs.forEach(tab => {
@@ -2183,22 +810,35 @@
             void tab.offsetHeight;
             tab.classList.remove('active');
           }
+          // Force hide all tabs with inline style
+          tab.style.display = 'none';
+          tab.style.opacity = '0';
         });
-        
+
         // Remove active state from all buttons
         allButtons.forEach(btn => {
           btn.classList.remove('active');
           btn.setAttribute('aria-selected', 'false');
         });
-        
+
         // Add active state to selected button
         targetButton.classList.add('active');
         targetButton.setAttribute('aria-selected', 'true');
-        
+
         // Show selected tab with fade in animation
         requestAnimationFrame(() => {
+          // Force display with inline styles to override any CSS
+          targetTab.style.display = 'block';
+          targetTab.style.opacity = '1';
           targetTab.style.animation = 'tabContentFadeIn 0.4s var(--easing-premium) forwards';
           targetTab.classList.add('active');
+          console.log('[switchTab] Activated tab:', tabName, 'Display:', targetTab.style.display, 'Opacity:', targetTab.style.opacity);
+
+          // Load data when switching to users tab
+          if (tabName === 'users' && typeof window.fetchUsers === 'function') {
+            console.log('[switchTab] Loading users data...');
+            window.fetchUsers();
+          }
         });
       }
 

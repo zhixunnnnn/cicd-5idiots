@@ -161,26 +161,41 @@ function autoCategorizeExpense(description) {
 
 function checkThresholds(budget, expenses) {
     const alerts = [];
+    if (!budget || !budget.categories || !budget.total) {
+        return alerts; // Return empty alerts if budget data is incomplete
+    }
+
     const { categories, total } = budget;
-    const totalSpent = expenses.reduce((sum, exp) => sum + exp.amount, 0);
+    const totalSpent = expenses ? expenses.reduce((sum, exp) => sum + (exp.amount || 0), 0) : 0;
+
+    if (!categories || typeof categories !== 'object') {
+        return alerts; // Return empty alerts if categories is not a valid object
+    }
 
     Object.keys(categories).forEach(key => {
         const category = categories[key];
-        const spentInCategory = expenses
-            .filter(exp => exp.category === key)
-            .reduce((sum, exp) => sum + exp.amount, 0);
+        if (!category || typeof category.percentage !== 'number') return;
 
-        const utilization = (spentInCategory / category.amount) * 100;
-        if (utilization > 90) {
-            alerts.push({
-                type: 'error',
-                message: `${category.label} budget is ${utilization.toFixed(1)}% used. Consider reducing spending.`
-            });
-        } else if (utilization > 75) {
-            alerts.push({
-                type: 'warning',
-                message: `${category.label} budget is ${utilization.toFixed(1)}% used.`
-            });
+        const categoryBudget = total * (category.percentage / 100);
+        const spentInCategory = expenses
+            ? expenses
+                .filter(exp => exp && exp.category === key)
+                .reduce((sum, exp) => sum + (exp.amount || 0), 0)
+            : 0;
+
+        if (categoryBudget > 0) {
+            const utilization = (spentInCategory / categoryBudget) * 100;
+            if (utilization > 90) {
+                alerts.push({
+                    type: 'error',
+                    message: `${category.label || key} budget is ${utilization.toFixed(1)}% used. Consider reducing spending.`
+                });
+            } else if (utilization > 75) {
+                alerts.push({
+                    type: 'warning',
+                    message: `${category.label || key} budget is ${utilization.toFixed(1)}% used.`
+                });
+            }
         }
     });
 
@@ -287,6 +302,12 @@ function convertCurrency(amount, fromCurrency, toCurrency) {
     return amountInSGD * exchangeRates[toCurrency];
 }
 
+function optimizeActivities(activities, budget, tripDetails) {
+    // Use knapsack algorithm to select optimal activities within budget
+    const selectedIds = knapsackActivitySelection(activities, budget);
+    return selectedIds;
+}
+
 function normalizePercentages(budget, changedKey) {
     const keys = Object.keys(budget.categories);
     let total = keys.reduce((s, k) => s + budget.categories[k].percentage, 0);
@@ -356,5 +377,6 @@ module.exports = {
     loadActivities,
     formatCurrency,
     convertCurrency,
-    normalizePercentages
+    normalizePercentages,
+    optimizeActivities
 };

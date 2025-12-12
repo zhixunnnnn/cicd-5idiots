@@ -3,23 +3,20 @@ const apiUrl = "http://localhost:3000";
 window.onload = populateTripList;
 
 function populateTripList() {
-
-  const token = localStorage.getItem("token");
-
-  if (!token) {
-    console.error("No auth token found");
-    alert("You are not logged in");
-    window.location.href = "/auth";
-    return;
-  }
-
   fetch(`${apiUrl}/trip`, {
     method: "GET",
-    headers: {
-      "Authorization": `Bearer ${token}` // 👈 attach token here
-    }
+    credentials: "include", // ✅ include cookies automatically
   })
-    .then((response) => response.json())
+    .then(async (response) => {
+      if (!response.ok) {
+        if (response.status === 401) {
+          alert("You are not logged in");
+          window.location.href = "/auth";
+        }
+        throw new Error(`HTTP error! Status: ${response.status}`);
+      }
+      return response.json();
+    })
     .then((trips) => {
       const tableBody = document.getElementById("itemsTableBody");
       tableBody.innerHTML = "";
@@ -27,16 +24,15 @@ function populateTripList() {
       trips.forEach((trip) => {
         const row = document.createElement("tr");
 
-       row.innerHTML = `
-  <td>${trip.tripName}</td>
-  <td>
-      <button onclick="goToPackingList('${trip.id}')">View</button>
-  </td>
-  <td>
-      <button onclick="manageMembers('${trip.id}')">Members</button>
-  </td>
-`;
-
+        row.innerHTML = `
+          <td>${trip.tripName}</td>
+          <td>
+              <button onclick="goToPackingList('${trip.id}')">View</button>
+          </td>
+          <td>
+              <button onclick="manageMembers('${trip.id}')">Members</button>
+          </td>
+        `;
 
         tableBody.appendChild(row);
       });
