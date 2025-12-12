@@ -77,6 +77,18 @@ function renderTrips(myTrips, invitedTrips) {
   });
 }
 
+function getStatusBadge(status, progress) {
+  const statusConfig = {
+    PLANNING: { color: 'bg-blue-100 text-blue-800', label: 'Planning' },
+    PLANNING_COMPLETE: { color: 'bg-green-100 text-green-800', label: 'Ready' },
+    IN_PROGRESS: { color: 'bg-purple-100 text-purple-800', label: 'In Progress' },
+    COMPLETED: { color: 'bg-gray-100 text-gray-800', label: 'Completed' },
+  };
+  
+  const config = statusConfig[status] || statusConfig.PLANNING;
+  return `<span class="px-2 py-1 text-xs rounded-md ${config.color}">${config.label}</span>`;
+}
+
 function renderTripCards(trips) {
   return trips.map(trip => {
     const startDate = new Date(trip.startDate);
@@ -85,12 +97,40 @@ function renderTripCards(trips) {
     const dateStr = formatDateRange(startDate, endDate);
     const cities = trip.destinations.map(d => d.city).join(', ');
     
+    // Get status badge
+    const statusBadge = getStatusBadge(trip.status, trip.planningProgress);
+    
+    // Calculate trip progress for IN_PROGRESS trips
+    let tripProgress = 0;
+    if (trip.status === 'IN_PROGRESS') {
+      const now = new Date();
+      const totalDuration = endDate.getTime() - startDate.getTime();
+      const elapsed = now.getTime() - startDate.getTime();
+      tripProgress = Math.round((elapsed / totalDuration) * 100);
+      tripProgress = Math.max(0, Math.min(100, tripProgress));
+    }
+    
     return `
       <div class="trip-card border border-border bg-sheet rounded-lg p-6 cursor-pointer" data-trip-name="${trip.tripName}">
         <div class="flex justify-between items-start mb-4">
           <h3 class="text-xl font-semibold">${trip.tripName}</h3>
-          <span class="text-sm text-muted">${days} days</span>
+          <div class="flex items-center gap-2">
+            ${statusBadge}
+            <span class="text-sm text-muted">${days} days</span>
+          </div>
         </div>
+        
+        ${trip.status === 'IN_PROGRESS' ? `
+          <div class="mb-4">
+            <div class="flex justify-between text-xs text-muted mb-1">
+              <span>Trip Progress</span>
+              <span>${tripProgress}%</span>
+            </div>
+            <div class="w-full bg-canvas rounded-full h-2">
+              <div class="bg-navy h-2 rounded-full" style="width: ${tripProgress}%"></div>
+            </div>
+          </div>
+        ` : ''}
         
         <div class="space-y-2 mb-4">
           <div class="flex items-center gap-2 text-sm text-muted">

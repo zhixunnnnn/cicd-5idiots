@@ -85,6 +85,141 @@ function formatCurrency(amount) {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
 }
 
+function getStatusBadge(status) {
+  const statusConfig = {
+    PLANNING: { color: 'bg-blue-100 text-blue-800', label: 'Planning' },
+    PLANNING_COMPLETE: { color: 'bg-green-100 text-green-800', label: 'Ready' },
+    IN_PROGRESS: { color: 'bg-purple-100 text-purple-800', label: 'In Progress' },
+    COMPLETED: { color: 'bg-gray-100 text-gray-800', label: 'Completed' },
+  };
+  
+  const config = statusConfig[status] || statusConfig.PLANNING;
+  return `<span class="px-2 py-1 text-xs rounded-md ${config.color}">${config.label}</span>`;
+}
+
+function updateTripStatus(tripMeta) {
+  const status = tripMeta?.status || 'PLANNING';
+  const progress = tripMeta?.planningProgress || 0;
+  const planningDetails = tripMeta?.planningDetails || {};
+  
+  // Update status badge
+  const badgeEl = document.getElementById('tripStatusBadge');
+  if (badgeEl) {
+    badgeEl.innerHTML = getStatusBadge(status);
+  }
+  
+  // Update status dropdown and enable only valid transitions
+  const dropdown = document.getElementById('statusDropdown');
+  if (dropdown) {
+    dropdown.value = status;
+    dropdown.setAttribute('data-current-status', status);
+    
+    // Define valid transitions
+    const validTransitions = {
+      PLANNING: ['PLANNING_COMPLETE', 'IN_PROGRESS'],
+      PLANNING_COMPLETE: ['PLANNING', 'IN_PROGRESS'],
+      IN_PROGRESS: ['COMPLETED'],
+      COMPLETED: []
+    };
+    
+    // Enable/disable options based on valid transitions
+    const options = dropdown.querySelectorAll('option');
+    options.forEach(option => {
+      const optionValue = option.value;
+      if (optionValue === status) {
+        option.disabled = false; // Current status always enabled
+      } else if (validTransitions[status]?.includes(optionValue)) {
+        option.disabled = false; // Valid transition
+      } else {
+        option.disabled = true; // Invalid transition
+      }
+    });
+  }
+  
+  // Show/hide planning section
+  const planningSection = document.getElementById('planningSection');
+  if (planningSection) {
+    if (status === 'IN_PROGRESS') {
+      planningSection.classList.remove('hidden');
+      
+      // Calculate trip progress based on dates
+      const tripProgress = calculateTripProgress(tripMeta);
+      
+      // Update progress bar with safety checks
+      const progressPercent = document.getElementById('planningProgressPercent');
+      const progressBar = document.getElementById('planningProgressBar');
+      if (progressPercent) progressPercent.textContent = `${tripProgress}%`;
+      if (progressBar) progressBar.style.width = `${tripProgress}%`;
+    } else {
+      planningSection.classList.add('hidden');
+    }
+  }
+}
+
+function calculateTripProgress(tripMeta) {
+  if (!tripMeta?.startDate || !tripMeta?.endDate) return 0;
+  
+  const now = new Date();
+  const start = new Date(tripMeta.startDate);
+  const end = new Date(tripMeta.endDate);
+  
+  // If trip hasn't started yet
+  if (now < start) return 0;
+  
+  // If trip has ended
+  if (now > end) return 100;
+  
+  // Calculate progress based on current date
+  const totalDuration = end.getTime() - start.getTime();
+  const elapsed = now.getTime() - start.getTime();
+  const progress = Math.round((elapsed / totalDuration) * 100);
+  
+  return Math.max(0, Math.min(100, progress));
+}
+
+function updateChecklistItem(id, completed) {
+  const item = document.getElementById(id);
+  if (!item) return;
+  
+  const icon = item.querySelector('i');
+  if (!icon) return;
+  
+  if (completed) {
+    icon.setAttribute('data-lucide', 'check-circle');
+    item.classList.remove('text-muted');
+    item.classList.add('text-green-600');
+  } else {
+    icon.setAttribute('data-lucide', 'circle');
+    item.classList.remove('text-green-600');
+    item.classList.add('text-muted');
+  }
+  lucide.createIcons();
+}
+
+async function updateTripStatusAPI(newStatus) {
+  try {
+    const response = await fetch(`${apiUrl}/trip/${window.tripId}/status`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${localStorage.getItem('token')}`
+      },
+      body: JSON.stringify({ status: newStatus })
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || 'Failed to update status');
+    }
+    
+    const result = await response.json();
+    return result;
+  } catch (error) {
+    console.error('Error updating trip status:', error);
+    throw error;
+  }
+}
+
 function setText(id, text) {
   const el = document.getElementById(id);
   if (el) {
@@ -240,6 +375,9 @@ function handleDashboardResponse(data) {
     window.tripId = data.tripMeta.tripId;
   }
   
+  // Update trip status and planning progress
+  updateTripStatus(data.tripMeta);
+  
   // Store trip dates for date validation in modal
   if (data.tripMeta?.startDate && data.tripMeta?.endDate) {
     window.tripDateRange = {
@@ -379,6 +517,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initCharts();
   initializeStepsModal();
   initializeNavigationButtons();
+  initializeStatusControls();
   
   const initialTripName = getTripNameFromQuery();
   console.log('Trip name from URL:', initialTripName);
@@ -390,6 +529,44 @@ document.addEventListener('DOMContentLoaded', () => {
     console.warn('No trip name provided in URL');
   }
 });
+
+// Initialize status update controls
+function initializeStatusControls() {
+  const updateStatusBtn = document.getElementById('updateStatusBtn');
+  const statusDropdown = document.getElementById('statusDropdown');
+  
+  if (updateStatusBtn && statusDropdown) {
+    updateStatusBtn.addEventListener('click', async () => {
+      const newStatus = statusDropdown.value;
+      const currentStatus = statusDropdown.getAttribute('data-current-status');
+      
+      if (newStatus === currentStatus) {
+        alert('Status is already set to this value');
+        return;
+      }
+      
+      updateStatusBtn.disabled = true;
+      updateStatusBtn.textContent = 'Updating...';
+      
+      try {
+        await updateTripStatusAPI(newStatus);
+        alert('Trip status updated successfully!');
+        
+        // Reload dashboard to show updated state
+        const tripName = getTripNameFromQuery();
+        if (tripName) {
+          loadDashboard(tripName);
+        }
+      } catch (error) {
+        alert(`Failed to update status: ${error.message}`);
+        statusDropdown.value = currentStatus;
+      } finally {
+        updateStatusBtn.disabled = false;
+        updateStatusBtn.textContent = 'Update Status';
+      }
+    });
+  }
+}
 
 // Navigation Buttons for Packing List and Trip Members
 function initializeNavigationButtons() {

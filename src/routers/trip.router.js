@@ -93,6 +93,29 @@ router.post("/:tripId/members", verifyToken, (req, res, next) => {
   }
 });
 
+// PATCH trip status - manually change trip status
+router.patch("/:tripId/status", verifyToken, async (req, res, next) => {
+  try {
+    const { tripId } = req.params;
+    const { status } = req.body;
+    const userId = req.user.userId;
+
+    if (!status) {
+      return res.status(400).json({ error: 'Status is required' });
+    }
+
+    const { changeStatus } = require('../services/tripStateManager');
+    const updatedTrip = await changeStatus(tripId, status, userId);
+
+    res.json({ 
+      message: 'Trip status updated successfully',
+      trip: updatedTrip 
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // DELETE trip member
 router.delete("/:id", verifyToken, (req, res, next) => {
   deleteTripMember(req.params.id)

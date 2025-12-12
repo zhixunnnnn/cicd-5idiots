@@ -77,7 +77,7 @@ module.exports.getUserTripsAndSettings = async function getUserTripsAndSettings(
 module.exports.createTrip = async function createTrip(tripData) {
   const { tripName, startDate, endDate, budgetTotal, currency, destinations } = tripData;
   
-  return prisma.trip.create({
+  const trip = await prisma.trip.create({
     data: {
       tripName,
       startDate: new Date(startDate),
@@ -97,4 +97,6 @@ module.exports.createTrip = async function createTrip(tripData) {
       destinations: true
     }
   });
+
+  return trip;
 };
