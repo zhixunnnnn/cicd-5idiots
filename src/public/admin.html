@@ -112,6 +112,13 @@
           >
             Users
           </button>
+          <a 
+            href="/analytics" 
+            class="tab-button" 
+            style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center;"
+          >
+            Analytics
+          </a>
 
         </nav>
       </div>
@@ -612,6 +619,52 @@
           </div>
         </div>
       </div>
+
+      <!-- Analytics Tab -->
+      <div id="analyticsTab" class="tab-content">
+        <div style="display: flex; flex-direction: column; gap: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2 style="font-size: 20px; font-weight: 600; color: var(--ink);">Analytics Dashboard</h2>
+            <select id="analyticsDateRange" style="padding: 6px 32px 6px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; color: var(--ink); background: var(--sheet); cursor: pointer; appearance: none; background-image: url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%278%27 viewBox=%270 0 12 8%27%3e%3cpath fill=%27%23374151%27 d=%27M1.41 0L6 4.59 10.59 0 12 1.42l-6 6-6-6z%27/%3e%3c/svg%3e'); background-repeat: no-repeat; background-position: right 10px center;">
+              <option value="7d">Last 7 days</option>
+              <option value="30d" selected>Last 30 days</option>
+              <option value="90d">Last 90 days</option>
+              <option value="365d">Last year</option>
+              <option value="all">All time</option>
+            </select>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 24px;">
+            <div style="background: var(--sheet); border: 1px solid var(--border); border-radius: 8px; padding: 20px;">
+              <h3 style="font-size: 16px; font-weight: 600; color: var(--ink); margin-bottom: 16px;">User Growth Over Time</h3>
+              <div style="position: relative; height: 300px;">
+                <canvas id="userGrowthChart"></canvas>
+              </div>
+            </div>
+
+            <div style="background: var(--sheet); border: 1px solid var(--border); border-radius: 8px; padding: 20px;">
+              <h3 style="font-size: 16px; font-weight: 600; color: var(--ink); margin-bottom: 16px;">User Role Distribution</h3>
+              <div style="position: relative; height: 300px;">
+                <canvas id="roleDistributionChart"></canvas>
+              </div>
+            </div>
+
+            <div style="background: var(--sheet); border: 1px solid var(--border); border-radius: 8px; padding: 20px;">
+              <h3 style="font-size: 16px; font-weight: 600; color: var(--ink); margin-bottom: 16px;">Personality Distribution</h3>
+              <div style="position: relative; height: 300px;">
+                <canvas id="personaDistributionChart"></canvas>
+              </div>
+            </div>
+
+            <div style="background: var(--sheet); border: 1px solid var(--border); border-radius: 8px; padding: 20px;">
+              <h3 style="font-size: 16px; font-weight: 600; color: var(--ink); margin-bottom: 16px;">Trip Creation Over Time</h3>
+              <div style="position: relative; height: 300px;">
+                <canvas id="dailySignupsChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Message Container -->
@@ -834,10 +887,15 @@
           targetTab.classList.add('active');
           console.log('[switchTab] Activated tab:', tabName, 'Display:', targetTab.style.display, 'Opacity:', targetTab.style.opacity);
 
-          // Load data when switching to users tab
           if (tabName === 'users' && typeof window.fetchUsers === 'function') {
             console.log('[switchTab] Loading users data...');
             window.fetchUsers();
+          }
+          
+          if (tabName === 'analytics' && typeof window.fetchAnalytics === 'function') {
+            console.log('[switchTab] Loading analytics data...');
+            const dateRange = document.getElementById('analyticsDateRange')?.value || '30d';
+            window.fetchAnalytics(dateRange);
           }
         });
       }
@@ -1032,6 +1090,7 @@
         handleNavbarScroll();
       });
     </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script src="./admin.js"></script>
   </body>
 </html>

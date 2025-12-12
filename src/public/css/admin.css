@@ -97,6 +97,39 @@ header.scrolled::before {
   width: 100vw;
 }
 
+.sort-indicator {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 4px;
+  color: rgba(55, 53, 47, 0.45);
+  flex-shrink: 0;
+}
+
+.sort-indicator svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.notion-table-view-header-cell:hover .sort-indicator {
+  color: rgba(55, 53, 47, 0.65);
+}
+
+.user-row {
+  animation: fadeInRow 0.3s var(--easing-premium) backwards;
+}
+
+@keyframes fadeInRow {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 header nav a {
   position: relative;
   display: inline-block;
@@ -121,20 +154,83 @@ header nav a:hover::before {
   transform-origin: left;
 }
 
+#userSearch {
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 6px 12px 6px 32px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--sheet);
+  color: var(--ink);
+  transition: all 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  outline: none;
+  width: 260px;
+}
+
+#userSearch:focus {
+  border-color: var(--navy);
+  box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.08);
+}
+
+#userSearch::placeholder {
+  color: var(--muted);
+  opacity: 0.6;
+}
+
+.filter-dropdown-item {
+  border-radius: 6px;
+  transition: background-color 100ms ease;
+}
+
+.filter-dropdown-item:hover {
+  background-color: rgba(0, 0, 0, 0.04);
+}
+
+.filter-dropdown-item:active {
+  background-color: rgba(0, 0, 0, 0.06);
+}
+
 /* ============================================================================
    CHART CONTAINERS
    ============================================================================ */
 .chart-container {
   position: relative;
-  height: 300px !important;
-  width: 100% !important;
-  min-height: 300px !important;
+  width: 100%;
+  transition: all var(--transition-base);
+  overflow: hidden;
+}
+
+.chart-container:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08), 0 2px 4px rgba(0, 0, 0, 0.04);
 }
 
 .chart-container canvas {
-  height: 300px !important;
+  display: block;
   width: 100% !important;
-  max-height: 300px !important;
+  height: auto !important;
+  max-width: 100%;
+}
+
+.chart-container::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    rgba(99, 102, 241, 0.6),
+    rgba(168, 85, 247, 0.6),
+    rgba(236, 72, 153, 0.6)
+  );
+  opacity: 0;
+  transition: opacity var(--transition-base);
+}
+
+.chart-container:hover::before {
+  opacity: 1;
 }
 
 /* ============================================================================
@@ -973,6 +1069,27 @@ header nav a:hover::before {
   border-right: 1px solid transparent;
 }
 
+.notion-table-view-header-row {
+  display: flex;
+  background: var(--canvas);
+  z-index: 87;
+  height: 36px;
+  color: var(--muted);
+  box-shadow: inset 0 -1px 0 var(--border);
+  position: sticky;
+  top: 0;
+}
+
+.notion-table-view-header-cell {
+  display: flex;
+  flex-shrink: 0;
+  overflow: hidden;
+  font-size: 14px;
+  padding: 0;
+  border-right: 1px solid transparent;
+  transition: border-right-color 200ms ease;
+}
+
 .notion-table-view-header-cell:hover {
   border-right-color: var(--border);
 }
@@ -999,13 +1116,13 @@ header nav a:hover::before {
   min-width: 0px;
   font-size: 14px;
   flex: 1 1 auto;
+  gap: 6px;
 }
 
 .notion-table-view-header-cell-icon {
   display: grid;
   justify-content: center;
   align-items: center;
-  margin-inline-end: 6px;
   flex-shrink: 0;
   width: 16px;
   height: 16px;
@@ -1024,9 +1141,9 @@ header nav a:hover::before {
   display: flex;
   width: 100%;
   border-bottom: 1px solid var(--border);
-  height: 34px;
-  min-height: 34px;
-  max-height: 34px;
+  height: 36px;
+  min-height: 36px;
+  max-height: 36px;
   position: relative;
   transition: background-color 120ms ease-out;
   background: var(--sheet);
@@ -1062,12 +1179,15 @@ header nav a:hover::before {
   display: flex;
   align-items: center;
   font-size: 14px;
-  line-height: 1.2;
+  line-height: 1.5;
   overflow: clip;
   width: 100%;
   white-space: nowrap;
-  height: 100%;
-  padding: 0 8px;
+  height: 36px;
+  min-height: 36px;
+  padding-top: 7.5px;
+  padding-bottom: 7.5px;
+  padding-inline: 8px;
 }
 
 .notion-table-view-cell-inner:hover {

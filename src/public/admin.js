@@ -11,7 +11,7 @@
 const API_BASE = "/api/admin";
 const USERS_ENDPOINT = `${API_BASE}/users`;
 const STATS_ENDPOINT = `${API_BASE}/stats`;
-// Analytics endpoint removed - analytics tab has been disabled
+const ANALYTICS_ENDPOINT = `${API_BASE}/analytics`;
 
 // ============================================================================
 // STATE MANAGEMENT
@@ -35,6 +35,12 @@ const AdminState = {
   selectedUsers: new Set(),
   refreshInterval: null,
   autoRefreshEnabled: true,
+  charts: {
+    userGrowth: null,
+    roleDistribution: null,
+    personaDistribution: null,
+    dailySignups: null,
+  },
 };
 
 // ============================================================================
@@ -242,6 +248,48 @@ async function fetchUsers() {
   }
 }
 
+function handleColumnSort(column) {
+  const previousColumn = AdminState.sort.column;
+  const previousDirection = AdminState.sort.direction;
+
+  if (AdminState.sort.column === column) {
+    AdminState.sort.direction =
+      AdminState.sort.direction === "asc" ? "desc" : "asc";
+  } else {
+    AdminState.sort.column = column;
+    AdminState.sort.direction = "asc";
+  }
+
+  updateSortIndicators();
+  fetchUsers();
+}
+
+function updateSortIndicators() {
+  document.querySelectorAll(".sort-indicator").forEach((el) => el.remove());
+
+  document
+    .querySelectorAll(".notion-table-view-header-cell")
+    .forEach((cell) => {
+      const sortColumn = cell.getAttribute("data-sort-column");
+      if (!sortColumn) return;
+
+      const contentDiv = cell.querySelector(
+        ".notion-table-view-header-cell-content"
+      );
+      if (!contentDiv) return;
+
+      if (sortColumn === AdminState.sort.column) {
+        const indicator = document.createElement("div");
+        indicator.className = "sort-indicator";
+        indicator.innerHTML =
+          AdminState.sort.direction === "asc"
+            ? '<svg viewBox="0 0 14 14"><path d="M3.5 9L7 5.5L10.5 9" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+            : '<svg viewBox="0 0 14 14"><path d="M3.5 5L7 8.5L10.5 5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        contentDiv.appendChild(indicator);
+      }
+    });
+}
+
 /**
  * Renders users table with new design
  */
@@ -267,7 +315,7 @@ function renderUsersTable() {
       (user, index) => `
       <div class="notion-table-view-row user-row" data-user-id="${
         user.id
-      }" data-index="${index}">
+      }" data-index="${index}" style="animation-delay: ${index * 0.02}s;">
         <!-- Sticky Checkbox Cell -->
         <div class="notion-table-view-checkbox-column">
           <div class="notion-table-view-checkbox-wrapper">
@@ -422,6 +470,7 @@ function renderUsersTable() {
     .join("");
 
   if (window.lucide?.createIcons) window.lucide.createIcons();
+  updateSortIndicators();
 }
 
 /**
@@ -1031,7 +1080,7 @@ function updatePlatformStats(stats) {
  * Checks system health and updates status indicators
  */
 async function checkSystemHealth() {
-  console.log('[checkSystemHealth] Starting system health check...');
+  console.log("[checkSystemHealth] Starting system health check...");
   const statusItems = [
     { id: "Database", endpoint: STATS_ENDPOINT, requiresAuth: true },
     { id: "API", endpoint: STATS_ENDPOINT, requiresAuth: true },
@@ -1052,17 +1101,23 @@ async function checkSystemHealth() {
       if (item.requiresAuth) {
         const token = getAuthToken();
         if (token) {
-          headers['Authorization'] = `Bearer ${token}`;
+          headers["Authorization"] = `Bearer ${token}`;
         }
       }
 
-      console.log(`[checkSystemHealth] Checking ${item.id} at ${item.endpoint}...`);
+      console.log(
+        `[checkSystemHealth] Checking ${item.id} at ${item.endpoint}...`
+      );
       const response = await fetch(item.endpoint, {
         headers,
         credentials: "include",
       });
 
-      console.log(`[checkSystemHealth] ${item.id} response:`, response.status, response.statusText);
+      console.log(
+        `[checkSystemHealth] ${item.id} response:`,
+        response.status,
+        response.statusText
+      );
 
       if (response.ok) {
         setSystemStatus(dotEl, textEl, "operational");
@@ -1077,7 +1132,7 @@ async function checkSystemHealth() {
       setSystemStatus(dotEl, textEl, "down");
     }
   }
-  console.log('[checkSystemHealth] System health check completed');
+  console.log("[checkSystemHealth] System health check completed");
 }
 
 /**
@@ -1136,25 +1191,6 @@ window.handleSort = function handleSort(column) {
   updateSortIndicators();
   fetchUsers();
 };
-
-/**
- * Updates sort indicator arrows in table headers
- */
-function updateSortIndicators() {
-  document.querySelectorAll("[data-sort]").forEach((header) => {
-    const column = header.dataset.sort;
-    const indicator = header.querySelector(".sort-indicator");
-    if (!indicator) return;
-
-    if (AdminState.sort.column === column) {
-      indicator.textContent = AdminState.sort.direction === "asc" ? "↑" : "↓";
-      indicator.style.opacity = "1";
-    } else {
-      indicator.textContent = "↕";
-      indicator.style.opacity = "0.3";
-    }
-  });
-}
 
 /**
  * Handles filter application
@@ -1658,14 +1694,27 @@ function initializeAdminDashboard() {
   const usersTabButton = document.querySelector('[data-tab="users"]');
   if (usersTabButton) {
     usersTabButton.addEventListener("click", () => {
-      // Always fetch users to ensure count is up to date
       fetchUsers();
     });
   }
 
-  // Check if users tab is active on load - REMOVED
-  // The users tab starts inactive, so we shouldn't fetch on load
-  // Users will be fetched when the tab is clicked
+  const analyticsTabButton = document.querySelector('[data-tab="analytics"]');
+  if (analyticsTabButton) {
+    analyticsTabButton.addEventListener("click", () => {
+      const dateRange =
+        document.getElementById("analyticsDateRange")?.value || "30d";
+      fetchAnalytics(dateRange);
+    });
+  }
+
+  const analyticsDateRange = document.getElementById("analyticsDateRange");
+  if (analyticsDateRange) {
+    analyticsDateRange.addEventListener("change", (e) => {
+      fetchAnalytics(e.target.value);
+    });
+  }
+
+  updateSortIndicators();
 }
 
 // Initialize on DOM load
@@ -1678,3 +1727,159 @@ window.resetUserPassword = resetUserPassword;
 window.toggleUserSelection = toggleUserSelection;
 window.fetchUsers = fetchUsers;
 window.updateRoleDropdownDisplay = updateRoleDropdownDisplay;
+window.handleColumnSort = handleColumnSort;
+window.fetchAnalytics = fetchAnalytics;
+
+async function fetchAnalytics(dateRange = "30d") {
+  console.log("[fetchAnalytics] Fetching analytics for date range:", dateRange);
+  try {
+    const response = await fetch(
+      `${ANALYTICS_ENDPOINT}?dateRange=${dateRange}`
+    );
+    console.log("[fetchAnalytics] Response status:", response.status);
+    if (!response.ok) throw new Error("Failed to fetch analytics");
+    const data = await response.json();
+    console.log("[fetchAnalytics] Received data:", data);
+    renderAnalyticsCharts(data);
+  } catch (error) {
+    console.error("[fetchAnalytics] Error:", error);
+    showMessage("Failed to load analytics data", "error");
+  }
+}
+
+function renderAnalyticsCharts(data) {
+  console.log("[renderAnalyticsCharts] Rendering charts with data:", data);
+  const chartColors = {
+    primary: "rgb(59, 130, 246)",
+    secondary: "rgb(139, 92, 246)",
+    success: "rgb(34, 197, 94)",
+    warning: "rgb(245, 158, 11)",
+    danger: "rgb(239, 68, 68)",
+  };
+
+  if (AdminState.charts.userGrowth) AdminState.charts.userGrowth.destroy();
+  if (AdminState.charts.roleDistribution)
+    AdminState.charts.roleDistribution.destroy();
+  if (AdminState.charts.personaDistribution)
+    AdminState.charts.personaDistribution.destroy();
+  if (AdminState.charts.dailySignups) AdminState.charts.dailySignups.destroy();
+
+  const userGrowthCtx = document.getElementById("userGrowthChart");
+  if (userGrowthCtx && data.userGrowth) {
+    AdminState.charts.userGrowth = new Chart(userGrowthCtx, {
+      type: "line",
+      data: {
+        labels: data.userGrowth.labels,
+        datasets: [
+          {
+            label: "Total Users",
+            data: data.userGrowth.data,
+            borderColor: chartColors.primary,
+            backgroundColor: `${chartColors.primary}20`,
+            borderWidth: 2,
+            fill: true,
+            tension: 0.4,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+        },
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0 } },
+        },
+      },
+    });
+  }
+
+  const roleDistCtx = document.getElementById("roleDistributionChart");
+  if (roleDistCtx && data.roleDistribution) {
+    const roleLabels = Object.keys(data.roleDistribution);
+    const roleCounts = Object.values(data.roleDistribution);
+
+    AdminState.charts.roleDistribution = new Chart(roleDistCtx, {
+      type: "doughnut",
+      data: {
+        labels: roleLabels,
+        datasets: [
+          {
+            data: roleCounts,
+            backgroundColor: [
+              chartColors.primary,
+              chartColors.secondary,
+              chartColors.success,
+            ],
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: "bottom" },
+        },
+      },
+    });
+  }
+
+  const personaDistCtx = document.getElementById("personaDistributionChart");
+  if (
+    personaDistCtx &&
+    data.personaDistribution &&
+    Array.isArray(data.personaDistribution)
+  ) {
+    AdminState.charts.personaDistribution = new Chart(personaDistCtx, {
+      type: "bar",
+      data: {
+        labels: data.personaDistribution.map((p) => p.name),
+        datasets: [
+          {
+            label: "Users",
+            data: data.personaDistribution.map((p) => p.count),
+            backgroundColor: chartColors.secondary,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+        },
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0 } },
+        },
+      },
+    });
+  }
+
+  const tripCreationCtx = document.getElementById("dailySignupsChart");
+  if (tripCreationCtx && data.tripCreation) {
+    AdminState.charts.dailySignups = new Chart(tripCreationCtx, {
+      type: "bar",
+      data: {
+        labels: data.tripCreation.labels,
+        datasets: [
+          {
+            label: "New Trips",
+            data: data.tripCreation.data,
+            backgroundColor: chartColors.success,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+        },
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0 } },
+        },
+      },
+    });
+  }
+}

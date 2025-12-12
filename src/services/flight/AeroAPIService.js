@@ -371,9 +371,11 @@ function formatFlightData(apiFlight) {
     originCity: apiFlight.origin?.city || "",
     originAirport: apiFlight.origin?.code || "",
     originAirportFull: apiFlight.origin?.name || null,
+    originTimezone: apiFlight.origin?.timezone || null,
     destinationCity: apiFlight.destination?.city || "",
     destinationAirport: apiFlight.destination?.code || "",
     destinationAirportFull: apiFlight.destination?.name || null,
+    destinationTimezone: apiFlight.destination?.timezone || null,
 
     // Times
     scheduledDeparture,
