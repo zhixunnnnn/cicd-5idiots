@@ -206,20 +206,33 @@
         <!-- Personality Summary -->
         <div class="bg-sheet border border-border rounded-lg p-6">
           <h3 class="text-xl font-semibold mb-4">Traveler Profile</h3>
-          <div class="mb-4">
-            <p id="personalitySummary" class="text-muted mb-2">No profile data</p>
-          </div>
-          <div class="mb-4">
-            <p class="text-sm font-medium mb-2">Highlights</p>
-            <div id="personalityHighlights" class="flex flex-wrap gap-2">
-              <span class="text-xs text-muted">None yet</span>
+          <div id="personalityContent">
+            <div class="mb-4">
+              <p id="personalitySummary" class="text-muted mb-2">No profile data</p>
+            </div>
+            <div class="mb-4">
+              <p class="text-sm font-medium mb-2">Highlights</p>
+              <div id="personalityHighlights" class="flex flex-wrap gap-2">
+                <span class="text-xs text-muted">None yet</span>
+              </div>
+            </div>
+            <div>
+              <p class="text-sm font-medium mb-2">Growth Areas</p>
+              <div id="personalityGrowth" class="flex flex-wrap gap-2">
+                <span class="text-xs text-muted">None yet</span>
+              </div>
             </div>
           </div>
-          <div>
-            <p class="text-sm font-medium mb-2">Growth Areas</p>
-            <div id="personalityGrowth" class="flex flex-wrap gap-2">
-              <span class="text-xs text-muted">None yet</span>
+          <div id="undefinedTravelerPrompt" class="hidden text-center py-4">
+            <div class="mb-4">
+              <i data-lucide="help-circle" class="w-12 h-12 mx-auto mb-3 text-muted"></i>
+              <p class="text-lg font-semibold mb-2">Undefined Traveler</p>
+              <p class="text-sm text-muted mb-4">Take our quiz to discover your traveler personality and get personalised recommendations!</p>
             </div>
+            <button id="takeQuizBtn" class="px-6 py-3 bg-navy text-white rounded-lg hover:bg-navy-light transition-colors flex items-center gap-2 mx-auto">
+              <i data-lucide="compass" class="w-5 h-5"></i>
+              <span>Take Quiz</span>
+            </button>
           </div>
         </div>
       </div>
