@@ -19,11 +19,18 @@ window.onload = () => {
 
 // Fetch current members
 function fetchMembers() {
+  // Build headers - include token from localStorage if available
+  const headers = {
+    "Content-Type": "application/json"
+  };
+  
+  // Add Authorization header only if token exists in localStorage
+  if (token && token !== 'null' && token !== 'undefined') {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+  
   fetch(`${apiUrl}/trip/${tripId}/members`, {
-    headers: { 
-      "Authorization": `Bearer ${token}`,
-      "Content-Type": "application/json"
-    },
+    headers: headers,
     credentials: 'include'
   })
     .then(res => res.json())
@@ -39,12 +46,19 @@ function fetchMembers() {
 
 // Fetch pending invitations
 function fetchInvitations() {
+  // Build headers - include token from localStorage if available
+  const headers = {
+    "Content-Type": "application/json"
+  };
+  
+  // Add Authorization header only if token exists in localStorage
+  if (token && token !== 'null' && token !== 'undefined') {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+  
   fetch(`${apiUrl}/api/invite/trip/${tripId}/invitations`, {
-    headers: { 
-      "Authorization": `Bearer ${token}`,
-      "Content-Type": "application/json"
-    },
-    credentials: 'include'
+    headers: headers,
+    credentials: 'include' // Important: Send cookies for authentication
   })
     .then(res => {
       if (!res.ok) throw new Error('Failed to fetch invitations');
@@ -166,12 +180,17 @@ async function sendInvitation() {
   sendBtn.textContent = "Sending...";
 
   try {
+    const headers = {
+      "Content-Type": "application/json"
+    };
+    
+    if (token && token !== 'null' && token !== 'undefined') {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+    
     const response = await fetch(`${apiUrl}/api/invite/trip/${tripId}`, {
       method: "POST",
-      headers: { 
-        "Authorization": `Bearer ${token}`,
-        "Content-Type": "application/json"
-      },
+      headers: headers,
       credentials: 'include',
       body: JSON.stringify({ email, role: inviteRole })
     });
@@ -215,12 +234,17 @@ async function cancelInvitation(invitationId) {
   }
 
   try {
+    const headers = {
+      "Content-Type": "application/json"
+    };
+    
+    if (token && token !== 'null' && token !== 'undefined') {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+    
     const response = await fetch(`${apiUrl}/api/invite/${invitationId}`, {
       method: "DELETE",
-      headers: { 
-        "Authorization": `Bearer ${token}`,
-        "Content-Type": "application/json"
-      },
+      headers: headers,
       credentials: 'include'
     });
 
@@ -243,12 +267,17 @@ async function removeMember(memberId) {
   if (!confirm("Remove this member from the trip?")) return;
 
   try {
+    const headers = {
+      "Content-Type": "application/json"
+    };
+    
+    if (token && token !== 'null' && token !== 'undefined') {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+    
     const response = await fetch(`${apiUrl}/trip/${tripId}/members/${memberId}`, {
       method: "DELETE",
-      headers: { 
-        "Authorization": `Bearer ${token}`,
-        "Content-Type": "application/json"
-      },
+      headers: headers,
       credentials: 'include'
     });
 
