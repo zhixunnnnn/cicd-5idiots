@@ -158,6 +158,7 @@ async function main() {
   const foodCat = await prisma.budgetCategory.create({
     data: {
       tripId: trip.id,
+      userId: user1.id,
       categoryName: "food",
       allocatedAmount: 500,
     },
@@ -166,6 +167,7 @@ async function main() {
   const transportCat = await prisma.budgetCategory.create({
     data: {
       tripId: trip.id,
+      userId: user1.id,
       categoryName: "transport",
       allocatedAmount: 400,
     },
@@ -174,6 +176,7 @@ async function main() {
   const stayCat = await prisma.budgetCategory.create({
     data: {
       tripId: trip.id,
+      userId: user1.id,
       categoryName: "stay",
       allocatedAmount: 600,
     },
@@ -182,6 +185,7 @@ async function main() {
   const activitiesCat = await prisma.budgetCategory.create({
     data: {
       tripId: trip.id,
+      userId: user1.id,
       categoryName: "activities",
       allocatedAmount: 300,
     },
@@ -190,6 +194,7 @@ async function main() {
   const shoppingCat = await prisma.budgetCategory.create({
     data: {
       tripId: trip.id,
+      userId: user1.id,
       categoryName: "shopping",
       allocatedAmount: 200,
     },
@@ -202,6 +207,7 @@ async function main() {
     data: [
       {
         tripId: trip.id,
+        userId: user1.id,
         categoryId: foodCat.id,
         description: "Ichiran lunch",
         amount: 15,
@@ -209,6 +215,7 @@ async function main() {
       },
       {
         tripId: trip.id,
+        userId: user1.id,
         categoryId: foodCat.id,
         description: "Dinner at Gonpachi",
         amount: 45,
@@ -216,6 +223,7 @@ async function main() {
       },
       {
         tripId: trip.id,
+        userId: user1.id,
         categoryId: foodCat.id,
         description: "Breakfast near hotel",
         amount: 12,
@@ -223,6 +231,7 @@ async function main() {
       },
       {
         tripId: trip.id,
+        userId: user1.id,
         categoryId: transportCat.id,
         description: "JR Pass 7-day",
         amount: 280,
@@ -230,6 +239,7 @@ async function main() {
       },
       {
         tripId: trip.id,
+        userId: user1.id,
         categoryId: transportCat.id,
         description: "Taxi to hotel",
         amount: 35,
@@ -237,6 +247,7 @@ async function main() {
       },
       {
         tripId: trip.id,
+        userId: user1.id,
         categoryId: stayCat.id,
         description: "Hotel night 1",
         amount: 120,
@@ -244,6 +255,7 @@ async function main() {
       },
       {
         tripId: trip.id,
+        userId: user1.id,
         categoryId: stayCat.id,
         description: "Hotel night 2",
         amount: 120,
@@ -251,6 +263,7 @@ async function main() {
       },
       {
         tripId: trip.id,
+        userId: user1.id,
         categoryId: stayCat.id,
         description: "Hotel night 3",
         amount: 120,
@@ -258,6 +271,7 @@ async function main() {
       },
       {
         tripId: trip.id,
+        userId: user1.id,
         categoryId: activitiesCat.id,
         description: "Meiji Shrine entrance",
         amount: 0,
@@ -265,6 +279,7 @@ async function main() {
       },
       {
         tripId: trip.id,
+        userId: user1.id,
         categoryId: activitiesCat.id,
         description: "Tokyo Tower ticket",
         amount: 30,
@@ -272,6 +287,7 @@ async function main() {
       },
       {
         tripId: trip.id,
+        userId: user1.id,
         categoryId: shoppingCat.id,
         description: "Shibuya shopping",
         amount: 85,
@@ -279,6 +295,7 @@ async function main() {
       },
       {
         tripId: trip.id,
+        userId: user1.id,
         categoryId: shoppingCat.id,
         description: "Takeshita Street souvenirs",
         amount: 65,

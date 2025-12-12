@@ -71,7 +71,7 @@ router.post("/", verifyToken, (req, res, next) => {
 router.get("/:tripId/members", verifyToken, (req, res, next) => {
   getTripMembers(req.params.tripId)
     .then((members) => {
-      res.status(200).json(members);
+      res.status(200).json({members: members, user: req.user});
     })
     .catch(next);
 });
@@ -88,6 +88,29 @@ router.post("/:tripId/members", verifyToken, (req, res, next) => {
     addTripMember(data)
       .then((newMember) => res.status(201).json(newMember))
       .catch(next);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PATCH trip status - manually change trip status
+router.patch("/:tripId/status", verifyToken, async (req, res, next) => {
+  try {
+    const { tripId } = req.params;
+    const { status } = req.body;
+    const userId = req.user.userId;
+
+    if (!status) {
+      return res.status(400).json({ error: 'Status is required' });
+    }
+
+    const { changeStatus } = require('../services/tripStateManager');
+    const updatedTrip = await changeStatus(tripId, status, userId);
+
+    res.json({ 
+      message: 'Trip status updated successfully',
+      trip: updatedTrip 
+    });
   } catch (err) {
     next(err);
   }

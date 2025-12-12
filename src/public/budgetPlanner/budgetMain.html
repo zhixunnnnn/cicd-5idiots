@@ -3,344 +3,439 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Travel Budget Planner — Kōsui</title>
-    <link rel="stylesheet" href="budget.css">
+    <title>Budget Planner – Kōsui</title>
+    <link rel="stylesheet" href="../output.css">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+    <style>
+        /* ========================================================================
+           FONTS
+           ======================================================================== */
+        @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+
+        /* ========================================================================
+           BASE STYLES
+           ======================================================================== */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* ========================================================================
+           ANIMATIONS - SCROLL REVEAL
+           ======================================================================== */
+        .scroll-reveal {
+            opacity: 0;
+            transform: translateY(50px) scale(0.98);
+            transition: opacity 1s cubic-bezier(0.16, 1, 0.3, 1),
+                        transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+            will-change: opacity, transform;
+        }
+
+        .scroll-reveal.revealed {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        /* ========================================================================
+           COMPONENTS - CARDS
+           ======================================================================== */
+        .feature-card-hover {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .feature-card-hover:hover {
+            transform: translateY(-6px);
+        }
+
+        /* ========================================================================
+           NAVIGATION
+           ======================================================================== */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            width: 100%;
+            z-index: 100;
+            background: var(--canvas);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            padding-top: 1.5rem;
+            padding-bottom: 1.25rem;
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            align-items: center;
+            gap: 2rem;
+            max-width: 80rem;
+            margin-left: auto;
+            margin-right: auto;
+            padding-left: 1.25rem;
+            padding-right: 1.25rem;
+        }
+
+        header::before {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 2.5rem);
+            height: 2px;
+            background: rgba(0, 0, 0, 0.1);
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1),
+                        left 0.6s cubic-bezier(0.4, 0, 0.2, 1),
+                        transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-origin: center;
+        }
+
+        header.scrolled {
+            background: rgba(243, 241, 235, 0.85) !important;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding-top: 1rem;
+            padding-bottom: 1rem;
+        }
+
+        header.scrolled::before {
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100vw;
+        }
+
+        /* ========================================================================
+           ANIMATIONS - SECTION HEADERS
+           ======================================================================== */
+        .section-header-reveal {
+            opacity: 0;
+            transform: translateY(35px) scale(0.99);
+            transition: opacity 1s cubic-bezier(0.16, 1, 0.3, 1),
+                        transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+            will-change: opacity, transform;
+        }
+
+        .section-header-reveal.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        /* ========================================================================
+           COMPONENTS - CARDS (REVEAL)
+           ======================================================================== */
+        .card-reveal {
+            opacity: 0;
+            transform: translateY(40px) scale(0.98);
+            transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+                        transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+            will-change: opacity, transform;
+        }
+
+        .card-reveal.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        /* ========================================================================
+           INITIAL PAGE LOAD
+           ======================================================================== */
+        .fade-in-initial {
+            animation: fadeInInitial 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+            opacity: 0;
+        }
+
+        @keyframes fadeInInitial {
+            to {
+                opacity: 1;
+            }
+        }
+
+        /* ========================================================================
+           CHART CONTAINER
+           ======================================================================== */
+        .chart-container {
+            width: 100%;
+            max-width: 400px;
+            height: 400px;
+            position: relative;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 768px) {
+            .chart-container {
+                max-width: 100%;
+                height: 300px;
+            }
+        }
+    </style>
 </head>
-<body>
+<body class="min-h-screen bg-canvas font-sans text-ink antialiased">
     <!-- Header -->
-    <header class="fade-in-initial border-b-2 border-ink/10 pb-5 px-4 sm:px-6 md:px-8 lg:px-12">
-        <div class="flex items-baseline justify-between gap-3 mb-4">
+    <header id="mainHeader" class="fade-in-initial border-b-2 border-ink/10 pb-5">
+        <div class="flex items-baseline gap-3">
             <p class="font-display text-2xl font-medium tracking-tight">Kōsui</p>
-            <a href="../index.html" class="border border-navy bg-navy px-4 py-2 text-xs uppercase tracking-[0.3em] text-white transition hover:bg-navy/90">← Back to Home</a>
         </div>
         <nav class="flex items-center justify-center gap-2 text-[0.65rem] font-medium uppercase tracking-[0.4em]">
-            <a href="../index.html" class="px-5 py-2.5 text-muted transition-all duration-300 hover:text-ink">Home</a>
-            <a href="#" class="px-5 py-2.5 text-ink transition-all duration-300">Budget Planner</a>
+            <a href="../index.html" class="px-5 py-2.5 text-muted transition-all duration-300 hover:text-ink">← Back to Home</a>
         </nav>
+        <div>
+            <a href="/auth" class="border border-navy bg-navy px-4 py-2 text-xs uppercase tracking-[0.3em] text-white transition hover:bg-navy/90">
+                Get Started
+            </a>
+        </div>
     </header>
 
-    <main class="min-h-screen">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 lg:px-12 py-12">
-            <!-- Hero Section -->
-            <section class="text-center mb-16 scroll-reveal">
-                <div class="inline-block px-4 py-2 bg-sheet border border-border text-[0.6875rem] font-semibold uppercase tracking-[0.15em] text-muted mb-6">
-                    Smart Budget Planning
+    <main class="relative z-10 w-full mx-auto max-w-7xl px-4 sm:px-6 md:px-8 lg:px-12 pt-32 pb-16">
+        <!-- Page Header -->
+        <div class="section-header-reveal text-center mb-16">
+            <div class="inline-block px-4 py-2 bg-sheet border border-border text-[0.6875rem] font-semibold uppercase tracking-[0.15em] text-muted mb-6">
+                Budget Planner
+            </div>
+            <h1 class="text-4xl md:text-6xl font-display font-medium tracking-tight mb-4">
+                Plan Your Budget
+            </h1>
+            <p class="text-lg text-muted max-w-2xl mx-auto">
+                Track expenses, set budgets by category, and stay on top of your travel spending.
+            </p>
+        </div>
+
+        <!-- Trip Details -->
+        <div class="card-reveal bg-sheet border border-border p-8 mb-8">
+            <h2 class="text-xl font-semibold mb-6">Trip Details</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
+                <div>
+                    <label class="block text-sm font-medium text-ink mb-2">Country</label>
+                    <select id="countrySelect" class="w-full px-4 py-3 border border-border bg-canvas text-ink focus:outline-none focus:ring-2 focus:ring-navy focus:border-navy transition-all">
+                        <option value="">Select Country</option>
+                    </select>
                 </div>
-                <h1 class="text-4xl md:text-6xl font-display font-medium tracking-tight mb-4">
-                    Your Journey,<br>Perfectly Budgeted
-                </h1>
-                <p class="text-lg text-muted max-w-2xl mx-auto">
-                    Plan your perfect trip with intelligent budget allocation, expense tracking, and smart recommendations.
-                </p>
-            </section>
-
-            <!-- Trip Details Section -->
-            <section class="bg-sheet border border-border rounded-lg p-8 mb-12 scroll-reveal">
-                <h2 class="text-2xl font-display font-medium tracking-tight mb-6">Trip Details</h2>
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <div>
-                        <label for="tripDays" class="block text-sm font-semibold uppercase tracking-wide text-muted mb-2">Number of Days</label>
-                        <input type="number" id="tripDays" class="w-full px-4 py-3 border border-border rounded bg-canvas text-ink focus:outline-none focus:border-navy transition-colors" placeholder="7" min="1">
-                    </div>
-                    <div>
-                        <label for="destination" class="block text-sm font-semibold uppercase tracking-wide text-muted mb-2">Destination</label>
-                        <select id="destination" class="w-full px-4 py-3 border border-border rounded bg-canvas text-ink focus:outline-none focus:border-navy transition-colors">
-                            <option value="">Select Destination</option>
-                            <option value="tokyo">Tokyo, Japan</option>
-                            <option value="paris">Paris, France</option>
-                            <option value="nyc">New York City, USA</option>
-                            <option value="bali">Bali, Indonesia</option>
-                            <option value="london">London, UK</option>
-                            <option value="singapore">Singapore</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="travelers" class="block text-sm font-semibold uppercase tracking-wide text-muted mb-2">Number of Travelers</label>
-                        <input type="number" id="travelers" class="w-full px-4 py-3 border border-border rounded bg-canvas text-ink focus:outline-none focus:border-navy transition-colors" placeholder="2" min="1">
-                    </div>
-                    <div>
-                        <label for="travelStyle" class="block text-sm font-semibold uppercase tracking-wide text-muted mb-2">Travel Style</label>
-                        <select id="travelStyle" class="w-full px-4 py-3 border border-border rounded bg-canvas text-ink focus:outline-none focus:border-navy transition-colors">
-                            <option value="budget">Budget</option>
-                            <option value="normal" selected>Normal</option>
-                            <option value="luxury">Luxury</option>
-                        </select>
-                    </div>
-                    <div class="md:col-span-2">
-                        <label for="totalBudget" class="block text-sm font-semibold uppercase tracking-wide text-muted mb-2">Total Budget</label>
-                        <div class="flex gap-4">
-                            <select id="currency" class="px-4 py-3 border border-border rounded bg-canvas text-ink focus:outline-none focus:border-navy transition-colors">
-                                <option value="SGD" selected>SGD (S$)</option>
-                                <option value="USD">USD ($)</option>
-                                <option value="EUR">EUR (€)</option>
-                                <option value="GBP">GBP (£)</option>
-                                <option value="JPY">JPY (¥)</option>
-                                <option value="AUD">AUD (A$)</option>
-                                <option value="CNY">CNY (¥)</option>
-                                <option value="MYR">MYR (RM)</option>
-                            </select>
-                            <input type="number" id="totalBudget" class="flex-1 px-4 py-3 border border-border rounded bg-canvas text-ink focus:outline-none focus:border-navy transition-colors" placeholder="5000" min="0" step="100">
-                        </div>
-                    </div>
+                <div>
+                    <label class="block text-sm font-medium text-ink mb-2">City</label>
+                    <select id="citySelect" class="w-full px-4 py-3 border border-border bg-canvas text-ink focus:outline-none focus:ring-2 focus:ring-navy focus:border-navy transition-all">
+                        <option value="">Select City</option>
+                    </select>
                 </div>
-            </section>
-
-            <!-- Trip Summary Card -->
-            <section class="bg-gradient-to-r from-navy to-navy/90 text-sheet rounded-lg p-8 mb-12 scroll-reveal">
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <div class="text-center">
-                        <h3 class="text-sm font-semibold uppercase tracking-wide opacity-90 mb-2">Total Budget</h3>
-                        <p class="text-2xl font-display font-medium" id="tripTotalBudget">S$ 0</p>
-                    </div>
-                    <div class="text-center">
-                        <h3 class="text-sm font-semibold uppercase tracking-wide opacity-90 mb-2">Total Spent</h3>
-                        <p class="text-2xl font-display font-medium" id="tripTotalSpent">S$ 0</p>
-                    </div>
-                    <div class="text-center">
-                        <h3 class="text-sm font-semibold uppercase tracking-wide opacity-90 mb-2">Remaining</h3>
-                        <p class="text-2xl font-display font-medium" id="tripRemaining">S$ 0</p>
-                    </div>
-                    <div class="text-center">
-                        <h3 class="text-sm font-semibold uppercase tracking-wide opacity-90 mb-2">Daily Average</h3>
-                        <p class="text-2xl font-display font-medium" id="tripDailyAverage">S$ 0</p>
-                    </div>
+                <div>
+                    <label class="block text-sm font-medium text-ink mb-2">Currency</label>
+                    <select id="currency" class="w-full px-4 py-3 border border-border bg-canvas text-ink focus:outline-none focus:ring-2 focus:ring-navy focus:border-navy transition-all">
+                        <option value="SGD">SGD (S$)</option>
+                        <option value="USD">USD ($)</option>
+                        <option value="EUR">EUR (€)</option>
+                        <option value="GBP">GBP (£)</option>
+                        <option value="JPY">JPY (¥)</option>
+                    </select>
                 </div>
-                <div class="mt-6 pt-6 border-t border-sheet/20">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                        <div>
-                            <span class="opacity-75">Trip Duration:</span>
-                            <span class="font-semibold ml-2" id="tripDuration">0 days</span>
-                        </div>
-                        <div>
-                            <span class="opacity-75">Travelers:</span>
-                            <span class="font-semibold ml-2" id="tripTravelers">0</span>
-                        </div>
-                        <div>
-                            <span class="opacity-75">Currency:</span>
-                            <span class="font-semibold ml-2" id="tripCurrency">SGD</span>
-                        </div>
-                    </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                <div>
+                    <label class="block text-sm font-medium text-ink mb-2">Start Date</label>
+                    <input type="date" id="startDate" class="w-full px-4 py-3 border border-border bg-canvas text-ink focus:outline-none focus:ring-2 focus:ring-navy focus:border-navy transition-all">
                 </div>
-            </section>
-
-            <!-- Daily Budget Overview -->
-            <section class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
-                <div class="bg-sheet border border-border rounded-lg p-6 scroll-reveal">
-                    <h3 class="text-lg font-semibold mb-4">Daily Budget</h3>
-                    <div class="text-3xl font-display font-medium text-navy mb-2" id="dailyBudget">S$ 0</div>
-                    <p class="text-sm text-muted">Recommended per day</p>
+                <div>
+                    <label class="block text-sm font-medium text-ink mb-2">End Date</label>
+                    <input type="date" id="endDate" class="w-full px-4 py-3 border border-border bg-canvas text-ink focus:outline-none focus:ring-2 focus:ring-navy focus:border-navy transition-all">
                 </div>
-                <div class="bg-sheet border border-border rounded-lg p-6 scroll-reveal">
-                    <h3 class="text-lg font-semibold mb-4">Spent Today</h3>
-                    <div class="text-3xl font-display font-medium text-navy mb-2" id="spentToday">S$ 0</div>
-                    <p class="text-sm text-muted">Track your daily expenses</p>
+
+                <div>
+                    <label class="block text-sm font-medium text-ink mb-2">Travelers</label>
+                    <input type="number" id="travelers" class="w-full px-4 py-3 border border-border bg-canvas text-ink placeholder-muted focus:outline-none focus:ring-2 focus:ring-navy focus:border-navy transition-all" value="2" min="1">
                 </div>
-                <div class="bg-sheet border border-border rounded-lg p-6 scroll-reveal">
-                    <h3 class="text-lg font-semibold mb-4">Total Spent</h3>
-                    <div class="text-3xl font-display font-medium text-navy mb-2" id="totalSpent">S$ 0</div>
-                    <p class="text-sm text-muted" id="remainingBudget">S$ 0 remaining</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-ink mb-2">Trip Type</label>
+                    <select id="tripType" class="w-full px-4 py-3 border border-border bg-canvas text-ink focus:outline-none focus:ring-2 focus:ring-navy focus:border-navy transition-all">
+                        <option value="budget">Budget</option>
+                        <option value="normal" selected>Normal</option>
+                        <option value="luxury">Luxury</option>
+                    </select>
                 </div>
-            </section>
+                <div>
+                    <label class="block text-sm font-medium text-ink mb-2">Recommended Budget</label>
+                    <input type="number" id="recommendedBudget" class="w-full px-4 py-3 border border-border bg-canvas text-ink placeholder-muted focus:outline-none focus:ring-2 focus:ring-navy focus:border-navy transition-all" readonly>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-ink mb-2">Your Budget</label>
+                    <input type="number" id="totalBudget" class="w-full px-4 py-3 border border-border bg-canvas text-ink placeholder-muted focus:outline-none focus:ring-2 focus:ring-navy focus:border-navy transition-all" value="5000" min="0" step="100">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-ink mb-2">Budget Status</label>
+                    <div id="budgetStatus" class="w-full px-4 py-3 border border-border bg-canvas text-ink text-center font-medium">Set dates to calculate</div>
 
-            <!-- Main Content Grid -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-12">
-                <!-- Budget Allocation -->
-                <section class="bg-sheet border border-border rounded-lg p-8 scroll-reveal">
-                    <h2 class="text-2xl font-display font-medium tracking-tight mb-6">Budget Allocation</h2>
-                    <div class="chart-container mb-8">
-                        <canvas id="budgetChart"></canvas>
-                    </div>
-                </section>
+                </div>
+            </div>
+        </div>
 
-                <!-- Category Sliders -->
-                <section class="bg-sheet border border-border rounded-lg p-8 scroll-reveal">
-                    <h2 class="text-2xl font-display font-medium tracking-tight mb-6">Category Breakdown</h2>
-                    <div class="space-y-6">
-                        <div class="bg-canvas border border-border rounded-lg p-4">
-                            <div class="flex justify-between items-center mb-3">
-                                <span class="font-semibold text-navy">🏨 Accommodation</span>
-                                <span class="text-navy font-bold" id="accomValue">30%</span>
-                            </div>
-                            <input type="range" min="0" max="100" value="30" class="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer slider" id="accomSlider">
-                            <div class="text-sm text-muted mt-2" id="accomAmount">S$ 0</div>
-                        </div>
+        <!-- Budget Overview -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <div class="card-reveal bg-sheet border border-border p-8">
+                <h3 class="text-lg font-semibold mb-3">Total Budget</h3>
+                <p class="text-4xl font-display font-medium tracking-tight text-navy" id="totalBudgetDisplay">S$ 5,000</p>
+            </div>
+            <div class="card-reveal bg-sheet border border-border p-8">
+                <h3 class="text-lg font-semibold mb-3">Spent</h3>
+                <p class="text-4xl font-display font-medium tracking-tight text-red-600" id="totalSpentDisplay">S$ 0</p>
+            </div>
+            <div class="card-reveal bg-sheet border border-border p-8">
+                <h3 class="text-lg font-semibold mb-3">Remaining</h3>
+                <p class="text-4xl font-display font-medium tracking-tight text-green-600" id="remainingDisplay">S$ 5,000</p>
+            </div>
+        </div>
 
-                        <div class="bg-canvas border border-border rounded-lg p-4">
-                            <div class="flex justify-between items-center mb-3">
-                                <span class="font-semibold text-navy">🍽️ Food</span>
-                                <span class="text-navy font-bold" id="foodValue">25%</span>
-                            </div>
-                            <input type="range" min="0" max="100" value="25" class="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer slider" id="foodSlider">
-                            <div class="text-sm text-muted mt-2" id="foodAmount">S$ 0</div>
-                        </div>
-
-                        <div class="bg-canvas border border-border rounded-lg p-4">
-                            <div class="flex justify-between items-center mb-3">
-                                <span class="font-semibold text-navy">🛍️ Shopping</span>
-                                <span class="text-navy font-bold" id="shopValue">15%</span>
-                            </div>
-                            <input type="range" min="0" max="100" value="15" class="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer slider" id="shopSlider">
-                            <div class="text-sm text-muted mt-2" id="shopAmount">S$ 0</div>
-                        </div>
-
-                        <div class="bg-canvas border border-border rounded-lg p-4">
-                            <div class="flex justify-between items-center mb-3">
-                                <span class="font-semibold text-navy">🎡 Attractions</span>
-                                <span class="text-navy font-bold" id="attrValue">15%</span>
-                            </div>
-                            <input type="range" min="0" max="100" value="15" class="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer slider" id="attrSlider">
-                            <div class="text-sm text-muted mt-2" id="attrAmount">S$ 0</div>
-                        </div>
-
-                        <div class="bg-canvas border border-border rounded-lg p-4">
-                            <div class="flex justify-between items-center mb-3">
-                                <span class="font-semibold text-navy">🚕 Transport</span>
-                                <span class="text-navy font-bold" id="transValue">10%</span>
-                            </div>
-                            <input type="range" min="0" max="100" value="10" class="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer slider" id="transSlider">
-                            <div class="text-sm text-muted mt-2" id="transAmount">S$ 0</div>
-                        </div>
-
-                        <div class="bg-canvas border border-border rounded-lg p-4">
-                            <div class="flex justify-between items-center mb-3">
-                                <span class="font-semibold text-navy">💰 Emergency Buffer</span>
-                                <span class="text-navy font-bold" id="bufferValue">15%</span>
-                            </div>
-                            <input type="range" min="10" max="100" value="15" class="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer slider" id="bufferSlider">
-                            <div class="text-sm text-muted mt-2">Recommended: 15% (minimum 10%)</div>
-                            <div class="text-sm text-muted mt-1" id="bufferAmount">S$ 0</div>
-                        </div>
-                    </div>
-                </section>
+        <!-- Budget Breakdown Section (NEW) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <!-- Chart -->
+            <div class="card-reveal bg-sheet border border-border p-8">
+                <h2 class="text-xl font-semibold mb-6">Budget Breakdown</h2>
+                <div class="chart-container">
+                    <canvas id="budgetChart"></canvas>
+                </div>
             </div>
 
-            <!-- Expense Tracking Section -->
-            <section class="bg-sheet border border-border rounded-lg p-8 mb-12 scroll-reveal">
-                <h2 class="text-2xl font-display font-medium tracking-tight mb-6">Expense Tracking</h2>
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    <div>
-                        <h3 class="text-lg font-semibold mb-4">Add New Expense</h3>
-                        <div class="space-y-4">
-                            <div>
-                                <label class="block text-sm font-semibold uppercase tracking-wide text-muted mb-2">Description</label>
-                                <input type="text" id="expenseDescription" class="w-full px-4 py-3 border border-border rounded bg-canvas text-ink focus:outline-none focus:border-navy transition-colors" placeholder="e.g., Lunch at restaurant">
-                            </div>
-                            <div class="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-sm font-semibold uppercase tracking-wide text-muted mb-2">Amount</label>
-                                    <input type="number" id="expenseAmount" class="w-full px-4 py-3 border border-border rounded bg-canvas text-ink focus:outline-none focus:border-navy transition-colors" placeholder="50" min="0" step="0.01">
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-semibold uppercase tracking-wide text-muted mb-2">Currency</label>
-                                    <select id="expenseCurrency" class="w-full px-4 py-3 border border-border rounded bg-canvas text-ink focus:outline-none focus:border-navy transition-colors">
-                                        <option value="SGD" selected>SGD (S$)</option>
-                                        <option value="USD">USD ($)</option>
-                                        <option value="EUR">EUR (€)</option>
-                                        <option value="GBP">GBP (£)</option>
-                                        <option value="JPY">JPY (¥)</option>
-                                        <option value="AUD">AUD (A$)</option>
-                                        <option value="CNY">CNY (¥)</option>
-                                        <option value="MYR">MYR (RM)</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-semibold uppercase tracking-wide text-muted mb-2">Category</label>
-                                <select id="expenseCategory" class="w-full px-4 py-3 border border-border rounded bg-canvas text-ink focus:outline-none focus:border-navy transition-colors">
-                                    <option value="">Auto-detect</option>
-                                    <option value="accommodation">Accommodation</option>
-                                    <option value="food">Food</option>
-                                    <option value="shopping">Shopping</option>
-                                    <option value="attractions">Attractions</option>
-                                    <option value="transport">Transport</option>
-                                    <option value="other">Other</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-semibold uppercase tracking-wide text-muted mb-2">Add Custom Category (Optional)</label>
-                                <div class="flex gap-2">
-                                    <input type="text" id="customCategoryName" class="flex-1 px-4 py-3 border border-border rounded bg-canvas text-ink focus:outline-none focus:border-navy transition-colors" placeholder="e.g., SIM Card">
-                                    <button id="addCustomCategoryBtn" class="bg-navy text-sheet px-4 py-3 rounded font-semibold uppercase tracking-wide text-sm hover:bg-navy/90 transition-colors">Add</button>
-                                </div>
-                            </div>
-                            <div class="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-sm font-semibold uppercase tracking-wide text-muted mb-2">Notes (Optional)</label>
-                                    <input type="text" id="expenseNotes" class="w-full px-4 py-3 border border-border rounded bg-canvas text-ink focus:outline-none focus:border-navy transition-colors" placeholder="e.g., Universal Studios ticket">
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-semibold uppercase tracking-wide text-muted mb-2">Tags (Optional)</label>
-                                    <input type="text" id="expenseTags" class="w-full px-4 py-3 border border-border rounded bg-canvas text-ink focus:outline-none focus:border-navy transition-colors" placeholder="e.g., family, fun">
-                                </div>
-                            </div>
-                            <button id="addExpenseBtn" class="w-full bg-navy text-sheet px-6 py-3 rounded font-semibold uppercase tracking-wide text-sm hover:bg-navy/90 transition-colors">Add Expense</button>
-                        </div>
-                    </div>
-                    <div>
-                        <h3 class="text-lg font-semibold mb-4">Recent Expenses</h3>
-                        <div id="expensesList" class="space-y-3 max-h-64 overflow-y-auto">
-                            <!-- Expenses will be added here -->
-                        </div>
-                    </div>
+            <!-- Categories -->
+            <div class="card-reveal bg-sheet border border-border p-8">
+                <h2 class="text-xl font-semibold mb-6">Adjust Budget Categories</h2>
+                <div class="mb-4 text-sm text-muted">
+                    Adjust the percentage allocation for each category. The total must equal 100%.
                 </div>
-            </section>
+                <div class="space-y-4" id="budgetCategories">
+                    <!-- Categories will be populated here by JavaScript -->
+                </div>
+                <div class="mt-6 pt-6 border-t border-border">
+                    <button id="saveCategoriesBtn" class="w-full bg-navy text-sheet border-2 border-navy px-6 py-3 text-sm font-semibold uppercase tracking-[0.1em] transition-all hover:bg-transparent hover:text-navy hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0">
+                        Save Changes
+                    </button>
+                </div>
+            </div>
+        </div>
 
-            <!-- Activities Section -->
-            <section class="bg-sheet border border-border rounded-lg p-8 mb-12 scroll-reveal">
-                <h2 class="text-2xl font-display font-medium tracking-tight mb-6">Activity Planner</h2>
-                <div class="mb-6">
-                    <p class="text-muted mb-4">Select activities that fit your attractions budget. Our algorithm will help you choose the best combination!</p>
-                    <div class="flex flex-wrap gap-2 mb-4" id="activityFilters">
-                        <button class="px-4 py-2 bg-navy text-sheet rounded-full text-sm font-semibold uppercase tracking-wide activity-filter active" data-filter="all">All</button>
-                        <button class="px-4 py-2 bg-border text-ink rounded-full text-sm font-semibold uppercase tracking-wide activity-filter" data-filter="free">Free</button>
-                        <button class="px-4 py-2 bg-border text-ink rounded-full text-sm font-semibold uppercase tracking-wide activity-filter" data-filter="budget">Budget</button>
-                        <button class="px-4 py-2 bg-border text-ink rounded-full text-sm font-semibold uppercase tracking-wide activity-filter" data-filter="premium">Premium</button>
-                    </div>
+        <!-- Add Expense -->
+        <div class="card-reveal bg-sheet border border-border p-8 mb-8">
+            <h2 class="text-xl font-semibold mb-6">Add Expense</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                <input type="text" id="expenseDescription" placeholder="Description" class="px-4 py-3 border border-border bg-canvas text-ink placeholder-muted focus:outline-none focus:ring-2 focus:ring-navy focus:border-navy transition-all">
+                <div class="relative">
+                    <input type="number" id="expenseAmount" placeholder="Amount" class="px-4 py-3 border border-border bg-canvas text-ink placeholder-muted focus:outline-none focus:ring-2 focus:ring-navy focus:border-navy transition-all" min="0" step="0.01">
+                    <div id="sgdEquivalent" class="text-xs text-muted mt-1"></div>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6" id="activitiesGrid">
-                    <!-- Activities will be populated here -->
+                <select id="expenseCategory" class="px-4 py-3 border border-border bg-canvas text-ink focus:outline-none focus:ring-2 focus:ring-navy focus:border-navy transition-all">
+                    <option value="">Auto-detect</option>
+                    <option value="accommodation">Accommodation</option>
+                    <option value="food">Food</option>
+                    <option value="shopping">Shopping</option>
+                    <option value="attractions">Attractions</option>
+                    <option value="transport">Transport</option>
+                    <option value="buffer">Emergency Buffer</option>
+                </select>
+                <button id="addExpenseBtn" class="bg-navy text-sheet border-2 border-navy px-6 py-3 text-sm font-semibold uppercase tracking-[0.1em] transition-all hover:bg-transparent hover:text-navy hover:-translate-y-0.5">
+                    Add Expense
+                </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                <div>
+                    <label class="block text-sm font-medium text-ink mb-2">Date</label>
+                    <input type="date" id="expenseDate" class="w-full px-4 py-3 border border-border bg-canvas text-ink focus:outline-none focus:ring-2 focus:ring-navy focus:border-navy transition-all">
                 </div>
-                <div class="flex justify-between items-center">
-                    <div class="text-sm text-muted">
-                        Selected: <span id="selectedCount">0</span> activities |
-                        Total Cost: <span id="selectedCost">S$ 0</span> |
-                        Budget Remaining: <span id="budgetRemaining">S$ 0</span>
-                    </div>
-                    <button id="optimizeActivitiesBtn" class="bg-navy text-sheet px-6 py-3 rounded font-semibold uppercase tracking-wide text-sm hover:bg-navy/90 transition-colors">Optimize Selection</button>
+                <div>
+                    <label class="block text-sm font-medium text-ink mb-2">Currency</label>
+                    <select id="expenseCurrency" class="w-full px-4 py-3 border border-border bg-canvas text-ink focus:outline-none focus:ring-2 focus:ring-navy focus:border-navy transition-all">
+                        <option value="SGD">SGD (S$)</option>
+                        <option value="USD">USD ($)</option>
+                        <option value="EUR">EUR (€)</option>
+                        <option value="GBP">GBP (£)</option>
+                        <option value="JPY">JPY (¥)</option>
+                    </select>
                 </div>
-            </section>
+                <div>
+                    <label class="block text-sm font-medium text-ink mb-2">Traveller (Optional)</label>
+                    <input type="text" id="expenseTraveller" placeholder="Traveller name" class="w-full px-4 py-3 border border-border bg-canvas text-ink placeholder-muted focus:outline-none focus:ring-2 focus:ring-navy focus:border-navy transition-all">
+                </div>
+            </div>
+            <div id="expensesList" class="space-y-3 max-h-64 overflow-y-auto">
+                <!-- Expenses will be listed here -->
+            </div>
+        </div>
 
-            <!-- Alerts Section -->
-            <section class="bg-sheet border border-border rounded-lg p-8 mb-12 scroll-reveal">
-                <h2 class="text-2xl font-display font-medium tracking-tight mb-6">Budget Alerts</h2>
-                <div id="alertsContainer" class="space-y-4">
-                    <!-- Alerts will be shown here -->
-                </div>
-            </section>
+        <!-- Activity Recommendations -->
+        <div class="card-reveal bg-sheet border border-border p-8 mb-8" id="activitySection" style="display: none;">
+            <h2 class="text-xl font-semibold mb-6">Activity Recommendations</h2>
+            <div class="mb-4 flex gap-4 items-center">
+                <button id="loadActivitiesBtn" class="bg-navy text-sheet border-2 border-navy px-4 py-2 text-sm font-semibold uppercase tracking-[0.1em] transition-all hover:bg-transparent hover:text-navy">
+                    Load Activities
+                </button>
+                <button id="optimizeActivitiesBtn" class="bg-green-600 text-white border-2 border-green-600 px-4 py-2 text-sm font-semibold uppercase tracking-[0.1em] transition-all hover:bg-transparent hover:text-green-600">
+                    Optimize Selection
+                </button>
+            </div>
+            <div id="activityRecommendations" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Activity recommendations will be populated here -->
+            </div>
+        </div>
 
-            <!-- Budget Summary -->
-            <section class="bg-navy text-sheet rounded-lg p-8 scroll-reveal">
-                <h2 class="text-2xl font-display font-medium tracking-tight mb-6">Budget Summary</h2>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-                    <div class="text-center">
-                        <h3 class="text-lg font-semibold opacity-90 mb-2">Total Budget</h3>
-                        <p class="text-3xl font-display font-medium" id="summaryTotal">S$ 0</p>
-                    </div>
-                    <div class="text-center">
-                        <h3 class="text-lg font-semibold opacity-90 mb-2">Allocated</h3>
-                        <p class="text-3xl font-display font-medium" id="summaryAllocated">S$ 0</p>
-                    </div>
-                    <div class="text-center">
-                        <h3 class="text-lg font-semibold opacity-90 mb-2">Emergency Fund</h3>
-                        <p class="text-3xl font-display font-medium" id="summaryBuffer">S$ 0</p>
-                    </div>
-                </div>
-            </section>
+        <!-- Alerts -->
+        <div id="alertsContainer" class="space-y-4">
+            <!-- Alerts will be shown here -->
         </div>
     </main>
 
     <script src="budget.js"></script>
+    <script>
+        // Initialize Lucide icons
+        function initLucideIcons() {
+            if (window.lucide?.createIcons) {
+                window.lucide.createIcons();
+            }
+        }
+
+        const lucideScript = document.createElement("script");
+        lucideScript.src = "../lucide.min.js";
+        lucideScript.onload = initLucideIcons;
+        document.body.appendChild(lucideScript);
+
+        // Scroll reveal observer
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: "0px 0px -50px 0px",
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add("visible");
+                    entry.target.classList.add("revealed");
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll(".card-reveal").forEach((el) => {
+            observer.observe(el);
+        });
+
+        document.querySelectorAll(".section-header-reveal").forEach((el) => {
+            observer.observe(el);
+        });
+
+        // Sticky navbar scroll detection
+        function handleNavbarScroll() {
+            const header = document.getElementById("mainHeader");
+            if (!header) return;
+
+            const scrollThreshold = 20;
+            const scrollY = window.scrollY || window.pageYOffset;
+
+            if (scrollY > scrollThreshold) {
+                header.classList.add("scrolled");
+            } else {
+                header.classList.remove("scrolled");
+            }
+        }
+
+        let scrollTimeout;
+        window.addEventListener("scroll", () => {
+            if (scrollTimeout) {
+                cancelAnimationFrame(scrollTimeout);
+            }
+            scrollTimeout = requestAnimationFrame(handleNavbarScroll);
+        });
+
+        handleNavbarScroll();
+    </script>
 </body>
 </html>

@@ -78,6 +78,14 @@
         <div class="flex items-center justify-between mb-2">
           <h1 id="tripTitle" class="text-4xl font-bold">Loading...</h1>
           <div class="flex gap-2">
+            <button id="packingListBtn" class="px-4 py-2 bg-navy text-white rounded-lg hover:bg-navy-light transition-colors flex items-center gap-2">
+              <i data-lucide="package" class="w-5 h-5"></i>
+              <span>Packing List</span>
+            </button>
+            <button id="tripMembersBtn" class="px-4 py-2 bg-navy text-white rounded-lg hover:bg-navy-light transition-colors flex items-center gap-2">
+              <i data-lucide="users" class="w-5 h-5"></i>
+              <span>Members</span>
+            </button>
             <button class="p-2 bg-sheet border border-border rounded-lg hover:bg-gray-50 transition-colors">
               <i data-lucide="settings" class="w-5 h-5"></i>
             </button>
@@ -94,6 +102,38 @@
           <div class="flex items-center gap-1">
             <i data-lucide="map-pin" class="w-4 h-4"></i>
             <span id="tripCities" class="text-sm">—</span>
+          </div>
+          <div id="tripStatusBadge" class="flex items-center gap-1"></div>
+        </div>
+      </div>
+
+      <!-- Trip Status and Planning -->
+      <div class="bg-sheet border border-border rounded-lg p-6 mb-8">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-xl font-semibold">Trip Status</h3>
+          <div id="statusControls" class="flex items-center gap-2">
+            <select id="statusDropdown" class="px-3 py-2 bg-canvas border border-border rounded-lg text-sm disabled:opacity-50">
+              <option value="PLANNING">Planning</option>
+              <option value="PLANNING_COMPLETE">Ready to Go</option>
+              <option value="IN_PROGRESS">In Progress</option>
+              <option value="COMPLETED">Completed</option>
+            </select>
+            <button id="updateStatusBtn" class="px-4 py-2 bg-navy text-white rounded-lg hover:bg-navy-light transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+              Update Status
+            </button>
+          </div>
+        </div>
+        
+        <!-- Planning Progress -->
+        <div id="planningSection" class="hidden">
+          <div class="mb-4">
+            <div class="flex justify-between text-sm text-muted mb-2">
+              <span>Trip Progress</span>
+              <span id="planningProgressPercent">0%</span>
+            </div>
+            <div class="w-full bg-canvas rounded-full h-3">
+              <div id="planningProgressBar" class="bg-navy h-3 rounded-full transition-all" style="width: 0%"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -134,7 +174,13 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         <!-- Budget Overview -->
         <div class="lg:col-span-2 bg-sheet border border-border rounded-lg p-6">
-          <h3 class="text-xl font-semibold mb-4">Budget Overview</h3>
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-xl font-semibold">Budget Overview</h3>
+            <button id="viewFullBudgetBtn" class="px-4 py-2 bg-navy text-white rounded-lg hover:bg-navy-light transition-colors flex items-center gap-2">
+              <i data-lucide="wallet" class="w-4 h-4"></i>
+              <span>View Full Budget</span>
+            </button>
+          </div>
           <div class="chart-container mb-4">
             <canvas id="categoryChart"></canvas>
           </div>
@@ -192,20 +238,33 @@
         <!-- Personality Summary -->
         <div class="bg-sheet border border-border rounded-lg p-6">
           <h3 class="text-xl font-semibold mb-4">Traveler Profile</h3>
-          <div class="mb-4">
-            <p id="personalitySummary" class="text-muted mb-2">No profile data</p>
-          </div>
-          <div class="mb-4">
-            <p class="text-sm font-medium mb-2">Highlights</p>
-            <div id="personalityHighlights" class="flex flex-wrap gap-2">
-              <span class="text-xs text-muted">None yet</span>
+          <div id="personalityContent">
+            <div class="mb-4">
+              <p id="personalitySummary" class="text-muted mb-2">No profile data</p>
+            </div>
+            <div class="mb-4">
+              <p class="text-sm font-medium mb-2">Highlights</p>
+              <div id="personalityHighlights" class="flex flex-wrap gap-2">
+                <span class="text-xs text-muted">None yet</span>
+              </div>
+            </div>
+            <div>
+              <p class="text-sm font-medium mb-2">Growth Areas</p>
+              <div id="personalityGrowth" class="flex flex-wrap gap-2">
+                <span class="text-xs text-muted">None yet</span>
+              </div>
             </div>
           </div>
-          <div>
-            <p class="text-sm font-medium mb-2">Growth Areas</p>
-            <div id="personalityGrowth" class="flex flex-wrap gap-2">
-              <span class="text-xs text-muted">None yet</span>
+          <div id="undefinedTravelerPrompt" class="hidden text-center py-4">
+            <div class="mb-4">
+              <i data-lucide="help-circle" class="w-12 h-12 mx-auto mb-3 text-muted"></i>
+              <p class="text-lg font-semibold mb-2">Undefined Traveler</p>
+              <p class="text-sm text-muted mb-4">Take our quiz to discover your traveler personality and get personalised recommendations!</p>
             </div>
+            <button id="takeQuizBtn" class="px-6 py-3 bg-navy text-white rounded-lg hover:bg-navy-light transition-colors flex items-center gap-2 mx-auto">
+              <i data-lucide="compass" class="w-5 h-5"></i>
+              <span>Take Quiz</span>
+            </button>
           </div>
         </div>
       </div>

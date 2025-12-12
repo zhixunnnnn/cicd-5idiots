@@ -77,22 +77,40 @@ function sumExpenses(expenses = []) {
   return expenses.reduce((total, expense) => total + Number(expense.amount || 0), 0);
 }
 
-module.exports.getTravelDashboard = async function getTravelDashboard(tripName) {
+module.exports.getTravelDashboard = async function getTravelDashboard(tripName, requestingUserId) {
+  // Find a trip where the user is the creator or a member
   const trip = await prisma.trip.findFirst({
-    where: { tripName },
+    where: {
+      tripName,
+      OR: [
+        { createdBy: requestingUserId },
+        { members: { some: { userId: requestingUserId } } }
+      ]
+    },
     include: {
       creator: { include: { personalityProfile: true } },
       destinations: true,
       expenses: true,
-      budgetCategories: { include: { expenses: true } },
+      budgetCategories: { 
+        include: { expenses: true } 
+      },
       transports: true,
       aiLogs: true,
       analyticsEvents: true,
+      members: true,
     },
   });
 
   if (!trip) {
     throw createError(404, 'Trip not found');
+  }
+
+  // Verify user is either the creator or a member
+  const isCreator = trip.createdBy === requestingUserId;
+  const isMember = trip.members.some(member => member.userId === requestingUserId);
+
+  if (!isCreator && !isMember) {
+    throw createError(403, 'You do not have permission to view this trip');
   }
 
   const userId = trip.createdBy;
@@ -280,6 +298,7 @@ module.exports.getTravelDashboard = async function getTravelDashboard(tripName) 
 
   return {
     tripMeta: {
+      tripId: trip.id,
       title: trip.tripName,
       dateRange: formatDateRange(trip.startDate, trip.endDate),
       startDate: trip.startDate.toISOString().split('T')[0],
@@ -289,6 +308,7 @@ module.exports.getTravelDashboard = async function getTravelDashboard(tripName) 
         Math.ceil((trip.endDate.getTime() - trip.startDate.getTime()) / (1000 * 60 * 60 * 24))
       ),
       cities: trip.destinations.map((destination) => destination.city),
+      status: trip.status || 'PLANNING',
     },
     totals: {
       totalCost,

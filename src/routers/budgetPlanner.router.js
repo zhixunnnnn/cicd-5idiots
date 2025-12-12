@@ -1,53 +1,38 @@
 const express = require('express');
 const router = express.Router();
+const budgetPlannerController = require('../controller/budgetPlanner');
 
-const {
-    saveTripDetailsController,
-    loadTripDetailsController,
-    saveBudgetController,
-    loadBudgetController,
-    saveExpensesController,
-    loadExpensesController,
-    saveCustomCategoriesController,
-    loadCustomCategoriesController,
-    calculateDailyBudgetController,
-    distributeBudgetController,
-    autoCategorizeExpenseController,
-    checkThresholdsController,
-    knapsackActivitySelectionController,
-    loadActivitiesController,
-    formatCurrencyController,
-    convertCurrencyController,
-    normalizePercentagesController
-} = require('../controller/budgetPlanner');
+// Trip Details
+router.post('/trip-details', budgetPlannerController.saveTripDetails);
+router.get('/trip-details', budgetPlannerController.getTripDetails);
 
-// Trip Details Routes
-router.post('/trip-details', saveTripDetailsController);
-router.get('/trip-details', loadTripDetailsController);
+// Budget
+router.post('/budget', budgetPlannerController.saveBudget);
+router.get('/budget', budgetPlannerController.getBudget);
 
-// Budget Routes
-router.post('/budget', saveBudgetController);
-router.get('/budget', loadBudgetController);
+// Expenses
+router.post('/expenses', budgetPlannerController.saveExpenses);
+router.get('/expenses', budgetPlannerController.getExpenses);
 
-// Expense Routes
-router.post('/expenses', saveExpensesController);
-router.get('/expenses', loadExpensesController);
+// Categories
+router.post('/distribute-budget', budgetPlannerController.distributeBudget);
+router.post('/normalize-percentages', budgetPlannerController.normalizePercentages);
+router.post('/custom-categories', budgetPlannerController.saveCustomCategories);
 
-// Custom Categories Routes
-router.post('/custom-categories', saveCustomCategoriesController);
-router.get('/custom-categories', loadCustomCategoriesController);
+// Currency
+router.post('/format-currency', budgetPlannerController.formatCurrency);
 
-// Business Logic Routes
-router.post('/calculate-daily-budget', calculateDailyBudgetController);
-router.post('/distribute-budget', distributeBudgetController);
-router.post('/auto-categorize-expense', autoCategorizeExpenseController);
-router.post('/check-thresholds', checkThresholdsController);
-router.post('/knapsack-activity-selection', knapsackActivitySelectionController);
-router.post('/load-activities', loadActivitiesController);
+// Auto-categorization
+router.post('/auto-categorize-expense', budgetPlannerController.autoCategorizeExpense);
 
-// Utility Routes
-router.post('/format-currency', formatCurrencyController);
-router.post('/convert-currency', convertCurrencyController);
-router.post('/normalize-percentages', normalizePercentagesController);
+// Alerts
+router.post('/check-thresholds', budgetPlannerController.checkThresholds);
+
+// Activities
+router.post('/load-activities', budgetPlannerController.loadActivities);
+router.post('/optimize-activities', budgetPlannerController.optimizeActivities);
+
+// Budget Calculation
+router.post('/calculate-daily-budget', budgetPlannerController.calculateDailyBudget);
 
 module.exports = router;

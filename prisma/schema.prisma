@@ -42,12 +42,29 @@ model User {
   tripsCreated                                                        Trip[]                      @relation("CreatedTrips")
   diaryEntries                                                        TripDiary[]
   TripInvitation                                                      TripInvitation[]
+  sentInvitations                                                     TripInvitation[]
   tripMemberships                                                     TripMember[]
   userPreferences                                                     UserPreferences?
   votes                                                               Vote[]
 
   @@index([authProvider, providerId], map: "idx_auth_provider")
   @@index([providerEmail], map: "idx_provider_email")
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  used      Boolean  @default(false)
+  ipAddress String?  @db.VarChar(45) // For rate limiting
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+  @@index([createdAt])
 }
 
 model UserPreferences {
@@ -127,6 +144,12 @@ model Trip {
   completedAt               DateTime?
   planningProgress          Int                         @default(0)
   status                    TripStatus                  @default(PLANNING)
+  status                    TripStatus                  @default(PLANNING)
+  planningProgress          Int                         @default(0)
+  completedAt               DateTime?
+  createdAt                 DateTime                    @default(now())
+  id                        String                      @id @default(uuid()) @db.Uuid
+  createdBy                 String                      @db.Uuid
   aiLogs                    AIRecommendationLog[]
   analyticsEvents           AnalyticsEvent[]
   availabilitySlots         AvailabilitySlot[]
@@ -144,6 +167,7 @@ model Trip {
   destinations              TripDestination[]
   diaryEntries              TripDiary[]
   TripInvitation            TripInvitation[]
+  invitations               TripInvitation[]
   members                   TripMember[]
   votes                     Vote[]
 }
@@ -164,6 +188,24 @@ model TripMember {
   userId String   @db.Uuid
   trip   Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
   user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model TripInvitation {
+  id        String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tripId    String           @db.Uuid
+  email     String
+  token     String           @unique
+  role      TripRole         @default(viewer)
+  status    InvitationStatus @default(pending)
+  invitedBy String           @db.Uuid
+  expiresAt DateTime
+  createdAt DateTime         @default(now())
+  inviter   User             @relation(fields: [invitedBy], references: [id], onDelete: Cascade)
+  trip      Trip             @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([email])
+  @@index([token])
+  @@index([tripId])
 }
 
 model ItineraryDay {
@@ -571,6 +613,13 @@ enum TripRole {
   viewer
 }
 
+enum InvitationStatus {
+  pending
+  accepted
+  rejected
+  expired
+}
+
 enum ActivityType {
   food
   shopping
@@ -636,4 +685,5 @@ enum TripStatus {
   PLANNING_COMPLETE
   IN_PROGRESS
   COMPLETED
+}
 }

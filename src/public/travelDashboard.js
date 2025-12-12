@@ -1,5 +1,9 @@
 const apiUrl = '.';
 
+console.log('=== Travel Dashboard Script Loaded ===');
+console.log('Current URL:', window.location.href);
+console.log('Query params:', window.location.search);
+
 // Chart instances (created on DOMContentLoaded)
 let stepsChart = null;
 let categoryChart = null;
@@ -79,6 +83,141 @@ function formatCurrency(amount) {
     return '—';
   }
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+}
+
+function getStatusBadge(status) {
+  const statusConfig = {
+    PLANNING: { color: 'bg-blue-100 text-blue-800', label: 'Planning' },
+    PLANNING_COMPLETE: { color: 'bg-green-100 text-green-800', label: 'Ready' },
+    IN_PROGRESS: { color: 'bg-purple-100 text-purple-800', label: 'In Progress' },
+    COMPLETED: { color: 'bg-gray-100 text-gray-800', label: 'Completed' },
+  };
+  
+  const config = statusConfig[status] || statusConfig.PLANNING;
+  return `<span class="px-2 py-1 text-xs rounded-md ${config.color}">${config.label}</span>`;
+}
+
+function updateTripStatus(tripMeta) {
+  const status = tripMeta?.status || 'PLANNING';
+  const progress = tripMeta?.planningProgress || 0;
+  const planningDetails = tripMeta?.planningDetails || {};
+  
+  // Update status badge
+  const badgeEl = document.getElementById('tripStatusBadge');
+  if (badgeEl) {
+    badgeEl.innerHTML = getStatusBadge(status);
+  }
+  
+  // Update status dropdown and enable only valid transitions
+  const dropdown = document.getElementById('statusDropdown');
+  if (dropdown) {
+    dropdown.value = status;
+    dropdown.setAttribute('data-current-status', status);
+    
+    // Define valid transitions
+    const validTransitions = {
+      PLANNING: ['PLANNING_COMPLETE', 'IN_PROGRESS'],
+      PLANNING_COMPLETE: ['PLANNING', 'IN_PROGRESS'],
+      IN_PROGRESS: ['COMPLETED'],
+      COMPLETED: []
+    };
+    
+    // Enable/disable options based on valid transitions
+    const options = dropdown.querySelectorAll('option');
+    options.forEach(option => {
+      const optionValue = option.value;
+      if (optionValue === status) {
+        option.disabled = false; // Current status always enabled
+      } else if (validTransitions[status]?.includes(optionValue)) {
+        option.disabled = false; // Valid transition
+      } else {
+        option.disabled = true; // Invalid transition
+      }
+    });
+  }
+  
+  // Show/hide planning section
+  const planningSection = document.getElementById('planningSection');
+  if (planningSection) {
+    if (status === 'IN_PROGRESS') {
+      planningSection.classList.remove('hidden');
+      
+      // Calculate trip progress based on dates
+      const tripProgress = calculateTripProgress(tripMeta);
+      
+      // Update progress bar with safety checks
+      const progressPercent = document.getElementById('planningProgressPercent');
+      const progressBar = document.getElementById('planningProgressBar');
+      if (progressPercent) progressPercent.textContent = `${tripProgress}%`;
+      if (progressBar) progressBar.style.width = `${tripProgress}%`;
+    } else {
+      planningSection.classList.add('hidden');
+    }
+  }
+}
+
+function calculateTripProgress(tripMeta) {
+  if (!tripMeta?.startDate || !tripMeta?.endDate) return 0;
+  
+  const now = new Date();
+  const start = new Date(tripMeta.startDate);
+  const end = new Date(tripMeta.endDate);
+  
+  // If trip hasn't started yet
+  if (now < start) return 0;
+  
+  // If trip has ended
+  if (now > end) return 100;
+  
+  // Calculate progress based on current date
+  const totalDuration = end.getTime() - start.getTime();
+  const elapsed = now.getTime() - start.getTime();
+  const progress = Math.round((elapsed / totalDuration) * 100);
+  
+  return Math.max(0, Math.min(100, progress));
+}
+
+function updateChecklistItem(id, completed) {
+  const item = document.getElementById(id);
+  if (!item) return;
+  
+  const icon = item.querySelector('i');
+  if (!icon) return;
+  
+  if (completed) {
+    icon.setAttribute('data-lucide', 'check-circle');
+    item.classList.remove('text-muted');
+    item.classList.add('text-green-600');
+  } else {
+    icon.setAttribute('data-lucide', 'circle');
+    item.classList.remove('text-green-600');
+    item.classList.add('text-muted');
+  }
+  lucide.createIcons();
+}
+
+async function updateTripStatusAPI(newStatus) {
+  try {
+    const response = await fetch(`${apiUrl}/trip/${window.tripId}/status`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${localStorage.getItem('token')}`
+      },
+      body: JSON.stringify({ status: newStatus })
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || 'Failed to update status');
+    }
+    
+    const result = await response.json();
+    return result;
+  } catch (error) {
+    console.error('Error updating trip status:', error);
+    throw error;
+  }
 }
 
 function setText(id, text) {
@@ -231,6 +370,14 @@ function handleDashboardResponse(data) {
   const cities = data.tripMeta?.cities?.join(', ') || '—';
   setText('tripCities', cities);
   
+  // Store trip ID and dates globally
+  if (data.tripMeta?.tripId) {
+    window.tripId = data.tripMeta.tripId;
+  }
+  
+  // Update trip status and planning progress
+  updateTripStatus(data.tripMeta);
+  
   // Store trip dates for date validation in modal
   if (data.tripMeta?.startDate && data.tripMeta?.endDate) {
     window.tripDateRange = {
@@ -255,11 +402,30 @@ function handleDashboardResponse(data) {
 
   renderWeather(data.weather, data.weatherMessage);
 
+  // Handle personality profile
+  const personalityContent = document.getElementById('personalityContent');
+  const undefinedTravelerPrompt = document.getElementById('undefinedTravelerPrompt');
+  
   if (data.personality) {
-    setText('personalitySummary', `${data.personality.archetype} · ${data.personality.summary}`);
-    renderBadges('personalityHighlights', data.personality.highlights);
-    renderBadges('personalityGrowth', data.personality.growthAreas);
+    const isUndefined = data.personality.archetype && 
+                       data.personality.archetype.toLowerCase().includes('undefined');
+    
+    if (isUndefined) {
+      // Show quiz prompt for undefined travelers
+      personalityContent.classList.add('hidden');
+      undefinedTravelerPrompt.classList.remove('hidden');
+    } else {
+      // Show normal personality profile
+      personalityContent.classList.remove('hidden');
+      undefinedTravelerPrompt.classList.add('hidden');
+      setText('personalitySummary', `${data.personality.archetype} · ${data.personality.summary}`);
+      renderBadges('personalityHighlights', data.personality.highlights);
+      renderBadges('personalityGrowth', data.personality.growthAreas);
+    }
   } else {
+    // No personality data at all
+    personalityContent.classList.remove('hidden');
+    undefinedTravelerPrompt.classList.add('hidden');
     setText('personalitySummary', 'No profile.');
     renderBadges('personalityHighlights', []);
     renderBadges('personalityGrowth', []);
@@ -301,20 +467,48 @@ function loadDashboard(tripName) {
     return;
   }
 
+  // Get token from localStorage (if "Remember Me" was checked)
+  const token = localStorage.getItem('token');
+  
   // Encode trip name for URL (handles spaces and special characters)
   const encodedTripName = encodeURIComponent(tripName);
-  fetch(`${apiUrl}/travel_dashboard/${encodedTripName}`)
+  const url = `${apiUrl}/travel_dashboard/${encodedTripName}`;
+  
+  // Build headers - only add Authorization if token exists in localStorage
+  const headers = {};
+  if (token && token !== 'null' && token !== 'undefined') {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  
+  fetch(url, {
+    headers: headers,
+    credentials: 'include' // Important: Send HttpOnly cookies for OAuth users
+  })
     .then((response) => {
+      
       if (!response.ok) {
-        throw new Error('Failed to fetch dashboard data.');
+        if (response.status === 401) {
+          alert('Session expired. Please log in again.');
+          localStorage.removeItem('token');
+          window.location.href = '/auth.html';
+          return;
+        }
+        if (response.status === 403) {
+          alert('You do not have permission to view this trip.');
+          window.location.href = '/main_dashboard';
+          return;
+        }
+        throw new Error(`Failed to fetch dashboard data. Status: ${response.status}`);
       }
       return response.json();
     })
     .then((data) => {
-      handleDashboardResponse(data);
+      if (data) {
+        handleDashboardResponse(data);
+      }
     })
     .catch((error) => {
-      console.error(error);
+      console.error('Error loading dashboard:', error);
       alert('Unable to load dashboard. Please check the trip name and try again.');
     });
 }
@@ -322,15 +516,101 @@ function loadDashboard(tripName) {
 document.addEventListener('DOMContentLoaded', () => {
   initCharts();
   initializeStepsModal();
+  initializeNavigationButtons();
+  initializeStatusControls();
   
   const initialTripName = getTripNameFromQuery();
+  console.log('Trip name from URL:', initialTripName);
 
+  // Load dashboard if trip name exists in URL
   if (initialTripName) {
     loadDashboard(initialTripName);
   } else {
     console.warn('No trip name provided in URL');
   }
 });
+
+// Initialize status update controls
+function initializeStatusControls() {
+  const updateStatusBtn = document.getElementById('updateStatusBtn');
+  const statusDropdown = document.getElementById('statusDropdown');
+  
+  if (updateStatusBtn && statusDropdown) {
+    updateStatusBtn.addEventListener('click', async () => {
+      const newStatus = statusDropdown.value;
+      const currentStatus = statusDropdown.getAttribute('data-current-status');
+      
+      if (newStatus === currentStatus) {
+        alert('Status is already set to this value');
+        return;
+      }
+      
+      updateStatusBtn.disabled = true;
+      updateStatusBtn.textContent = 'Updating...';
+      
+      try {
+        await updateTripStatusAPI(newStatus);
+        alert('Trip status updated successfully!');
+        
+        // Reload dashboard to show updated state
+        const tripName = getTripNameFromQuery();
+        if (tripName) {
+          loadDashboard(tripName);
+        }
+      } catch (error) {
+        alert(`Failed to update status: ${error.message}`);
+        statusDropdown.value = currentStatus;
+      } finally {
+        updateStatusBtn.disabled = false;
+        updateStatusBtn.textContent = 'Update Status';
+      }
+    });
+  }
+}
+
+// Navigation Buttons for Packing List and Trip Members
+function initializeNavigationButtons() {
+  const packingListBtn = document.getElementById('packingListBtn');
+  const tripMembersBtn = document.getElementById('tripMembersBtn');
+  const viewFullBudgetBtn = document.getElementById('viewFullBudgetBtn');
+  
+  if (packingListBtn) {
+    packingListBtn.addEventListener('click', () => {
+      if (window.tripId) {
+        window.location.href = `/packingListHTML/packingList.html?tripId=${encodeURIComponent(window.tripId)}`;
+      } else {
+        alert('Trip ID not found');
+      }
+    });
+  }
+  
+  if (tripMembersBtn) {
+    tripMembersBtn.addEventListener('click', () => {
+      if (window.tripId) {
+        window.location.href = `/packingListHTML/memberList.html?tripId=${encodeURIComponent(window.tripId)}`;
+      } else {
+        alert('Trip ID not found');
+      }
+    });
+  }
+
+  if (viewFullBudgetBtn) {
+    viewFullBudgetBtn.addEventListener('click', () => {
+      if (window.tripId) {
+        window.location.href = `/budgetPlanner/budgetMain.html?tripId=${encodeURIComponent(window.tripId)}`;
+      } else {
+        alert('Trip ID not found');
+      }
+    });
+  }
+
+  const takeQuizBtn = document.getElementById('takeQuizBtn');
+  if (takeQuizBtn) {
+    takeQuizBtn.addEventListener('click', () => {
+      window.location.href = '/quiz.html';
+    });
+  }
+}
 
 // Steps Modal Functionality
 function initializeStepsModal() {
@@ -411,7 +691,7 @@ async function saveSteps() {
     // Reload dashboard to show updated data
     await loadDashboard(tripName);
   } catch (error) {
-    console.error('❌ Error saving steps:', error);
+    console.error('Error saving steps:', error);
     alert(`Failed to save steps: ${error.message}`);
   }
 }

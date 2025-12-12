@@ -3,47 +3,134 @@ let userCurrency = 'USD';
 
 async function loadTrips() {
   try {
+    // Get token from localStorage (if "Remember Me" was checked)
     const token = localStorage.getItem('token');
+    
+    // Build headers - only add Authorization if token exists in localStorage
+    const headers = {};
+    if (token && token !== 'null' && token !== 'undefined') {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    
     const response = await fetch(API_BASE, {
-      headers: { 'Authorization': `Bearer ${token}` }
+      headers: headers,
+      credentials: 'include' // Important: Send HttpOnly cookies for OAuth users
     });
     
-    if (!response.ok) throw new Error('Failed to fetch trips');
+    if (!response.ok) {
+      if (response.status === 401) {
+        window.location.href = '/auth.html';
+        return;
+      }
+      throw new Error('Failed to fetch trips');
+    }
     
     const data = await response.json();
     userCurrency = data.userCurrency || 'USD';
-    renderTrips(data.trips);
+    renderTrips(data.myTrips, data.invitedTrips);
   } catch (error) {
     console.error('Error loading trips:', error);
   }
 }
 
-function renderTrips(trips) {
-  const grid = document.getElementById('tripsGrid');
+function renderTrips(myTrips, invitedTrips) {
+  const myTripsSection = document.getElementById('myTripsSection');
+  const myTripsGrid = document.getElementById('myTripsGrid');
+  const invitedTripsSection = document.getElementById('invitedTripsSection');
+  const invitedTripsGrid = document.getElementById('invitedTripsGrid');
   const emptyState = document.getElementById('emptyState');
   
-  if (trips.length === 0) {
-    grid.classList.add('hidden');
+  const hasTrips = myTrips.length > 0 || invitedTrips.length > 0;
+  
+  if (!hasTrips) {
+    myTripsSection.classList.add('hidden');
+    invitedTripsSection.classList.add('hidden');
     emptyState.classList.remove('hidden');
     return;
   }
   
-  grid.classList.remove('hidden');
   emptyState.classList.add('hidden');
   
-  grid.innerHTML = trips.map(trip => {
+  // Render My Trips
+  if (myTrips.length > 0) {
+    myTripsSection.classList.remove('hidden');
+    myTripsGrid.innerHTML = renderTripCards(myTrips);
+  } else {
+    myTripsSection.classList.add('hidden');
+  }
+  
+  // Render Invited Trips
+  if (invitedTrips.length > 0) {
+    invitedTripsSection.classList.remove('hidden');
+    invitedTripsGrid.innerHTML = renderTripCards(invitedTrips);
+  } else {
+    invitedTripsSection.classList.add('hidden');
+  }
+  
+  lucide.createIcons();
+  
+  document.querySelectorAll('.trip-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const tripName = card.dataset.tripName;
+      window.location.href = `/travelDashboard.html?tripName=${encodeURIComponent(tripName)}`;
+    });
+  });
+}
+
+function getStatusBadge(status, progress) {
+  const statusConfig = {
+    PLANNING: { color: 'bg-blue-100 text-blue-800', label: 'Planning' },
+    PLANNING_COMPLETE: { color: 'bg-green-100 text-green-800', label: 'Ready' },
+    IN_PROGRESS: { color: 'bg-purple-100 text-purple-800', label: 'In Progress' },
+    COMPLETED: { color: 'bg-gray-100 text-gray-800', label: 'Completed' },
+  };
+  
+  const config = statusConfig[status] || statusConfig.PLANNING;
+  return `<span class="px-2 py-1 text-xs rounded-md ${config.color}">${config.label}</span>`;
+}
+
+function renderTripCards(trips) {
+  return trips.map(trip => {
     const startDate = new Date(trip.startDate);
     const endDate = new Date(trip.endDate);
     const days = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
     const dateStr = formatDateRange(startDate, endDate);
     const cities = trip.destinations.map(d => d.city).join(', ');
     
+    // Get status badge
+    const statusBadge = getStatusBadge(trip.status, trip.planningProgress);
+    
+    // Calculate trip progress for IN_PROGRESS trips
+    let tripProgress = 0;
+    if (trip.status === 'IN_PROGRESS') {
+      const now = new Date();
+      const totalDuration = endDate.getTime() - startDate.getTime();
+      const elapsed = now.getTime() - startDate.getTime();
+      tripProgress = Math.round((elapsed / totalDuration) * 100);
+      tripProgress = Math.max(0, Math.min(100, tripProgress));
+    }
+    
     return `
       <div class="trip-card border border-border bg-sheet rounded-lg p-6 cursor-pointer" data-trip-name="${trip.tripName}">
         <div class="flex justify-between items-start mb-4">
           <h3 class="text-xl font-semibold">${trip.tripName}</h3>
-          <span class="text-sm text-muted">${days} days</span>
+          <div class="flex items-center gap-2">
+            ${statusBadge}
+            <span class="text-sm text-muted">${days} days</span>
+          </div>
         </div>
+        
+        ${trip.status === 'IN_PROGRESS' ? `
+          <div class="mb-4">
+            <div class="flex justify-between text-xs text-muted mb-1">
+              <span>Trip Progress</span>
+              <span>${tripProgress}%</span>
+            </div>
+            <div class="w-full bg-canvas rounded-full h-2">
+              <div class="bg-navy h-2 rounded-full" style="width: ${tripProgress}%"></div>
+            </div>
+          </div>
+        ` : ''}
         
         <div class="space-y-2 mb-4">
           <div class="flex items-center gap-2 text-sm text-muted">
@@ -75,15 +162,6 @@ function renderTrips(trips) {
       </div>
     `;
   }).join('');
-  
-  lucide.createIcons();
-  
-  document.querySelectorAll('.trip-card').forEach(card => {
-    card.addEventListener('click', () => {
-      const tripName = card.dataset.tripName;
-      window.location.href = `/travelDashboard.html?tripName=${encodeURIComponent(tripName)}`;
-    });
-  });
 }
 
 function formatDateRange(start, end) {
@@ -217,13 +295,23 @@ document.getElementById('createTripForm').addEventListener('submit', async (e) =
   };
   
   try {
+    // Get token from localStorage (if "Remember Me" was checked)
     const token = localStorage.getItem('token');
+    
+    // Build headers - always include Content-Type
+    const headers = {
+      'Content-Type': 'application/json'
+    };
+    
+    // Only add Authorization header if token exists in localStorage
+    if (token && token !== 'null' && token !== 'undefined') {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    
     const response = await fetch(`${API_BASE}/create`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-      },
+      headers: headers,
+      credentials: 'include', // Important: Send HttpOnly cookies for OAuth users
       body: JSON.stringify(tripData)
     });
     
