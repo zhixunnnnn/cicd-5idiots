@@ -264,11 +264,30 @@ function handleDashboardResponse(data) {
 
   renderWeather(data.weather, data.weatherMessage);
 
+  // Handle personality profile
+  const personalityContent = document.getElementById('personalityContent');
+  const undefinedTravelerPrompt = document.getElementById('undefinedTravelerPrompt');
+  
   if (data.personality) {
-    setText('personalitySummary', `${data.personality.archetype} · ${data.personality.summary}`);
-    renderBadges('personalityHighlights', data.personality.highlights);
-    renderBadges('personalityGrowth', data.personality.growthAreas);
+    const isUndefined = data.personality.archetype && 
+                       data.personality.archetype.toLowerCase().includes('undefined');
+    
+    if (isUndefined) {
+      // Show quiz prompt for undefined travelers
+      personalityContent.classList.add('hidden');
+      undefinedTravelerPrompt.classList.remove('hidden');
+    } else {
+      // Show normal personality profile
+      personalityContent.classList.remove('hidden');
+      undefinedTravelerPrompt.classList.add('hidden');
+      setText('personalitySummary', `${data.personality.archetype} · ${data.personality.summary}`);
+      renderBadges('personalityHighlights', data.personality.highlights);
+      renderBadges('personalityGrowth', data.personality.growthAreas);
+    }
   } else {
+    // No personality data at all
+    personalityContent.classList.remove('hidden');
+    undefinedTravelerPrompt.classList.add('hidden');
     setText('personalitySummary', 'No profile.');
     renderBadges('personalityHighlights', []);
     renderBadges('personalityGrowth', []);
@@ -405,6 +424,13 @@ function initializeNavigationButtons() {
       } else {
         alert('Trip ID not found');
       }
+    });
+  }
+
+  const takeQuizBtn = document.getElementById('takeQuizBtn');
+  if (takeQuizBtn) {
+    takeQuizBtn.addEventListener('click', () => {
+      window.location.href = '/quiz.html';
     });
   }
 }
