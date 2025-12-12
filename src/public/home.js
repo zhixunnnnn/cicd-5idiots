@@ -1448,8 +1448,8 @@ function renderFlightCards() {
         </div>
 
         <!-- Status Details Row - Refined Layout -->
-        <div class="flex items-center justify-between gap-8 border-t pt-6" style="margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #dcd6c8;">
-          <div class="flex items-center gap-6 flex-wrap">
+        <div class="flex items-start justify-between gap-8 border-t pt-6" style="margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #dcd6c8;">
+          <div class="flex items-start gap-6 flex-wrap">
             ${
               flight.gate
                 ? `
