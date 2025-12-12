@@ -30,7 +30,6 @@ const activityMapRouter = require("./routers/activityMap.router");
 const activityGeocodeRouter = require("./routers/activityGeocode.router");
 const budgetPlannerRouter = require("./routers/budgetPlanner.router");
 
-
 const app = express();
 app.use(express.json());
 app.use(cookieParser(process.env.COOKIE_SECRET));
@@ -63,8 +62,8 @@ app.get("/", handleRootRedirect, (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-// serve the map page at /map
-app.get("/map", (req, res) => {
+// Route for map page - Protected route
+app.get("/map", requireAuth, (req, res) => {
   res.sendFile(path.join(__dirname, "public", "map.html"));
 });
 
@@ -143,11 +142,21 @@ app.get("/quiz", requireAuth, (req, res) => {
 
 // Route for /admin to serve admin.html - Protected route (admin only)
 // Admin dashboard for user management and analytics
-app.get("/admin", requireAdmin, (req, res) => {
+// Uses requireAuth first, then checks admin role in the handler
+app.get("/admin", requireAuth, (req, res) => {
+  // Check if user has admin role
+  if (req.user.userRole !== "admin") {
+    return res.redirect("/home");
+  }
   res.sendFile(path.join(__dirname, "public", "admin.html"));
 });
 
-app.get("/analytics", requireAdmin, (req, res) => {
+// Route for /analytics - Protected route (admin only)
+app.get("/analytics", requireAuth, (req, res) => {
+  // Check if user has admin role
+  if (req.user.userRole !== "admin") {
+    return res.redirect("/home");
+  }
   res.sendFile(path.join(__dirname, "public", "analytics.html"));
 });
 
