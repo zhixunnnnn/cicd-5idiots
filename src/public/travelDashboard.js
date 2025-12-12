@@ -376,6 +376,7 @@ document.addEventListener('DOMContentLoaded', () => {
 function initializeNavigationButtons() {
   const packingListBtn = document.getElementById('packingListBtn');
   const tripMembersBtn = document.getElementById('tripMembersBtn');
+  const viewFullBudgetBtn = document.getElementById('viewFullBudgetBtn');
   
   if (packingListBtn) {
     packingListBtn.addEventListener('click', () => {
@@ -391,6 +392,16 @@ function initializeNavigationButtons() {
     tripMembersBtn.addEventListener('click', () => {
       if (window.tripId) {
         window.location.href = `/packingList/memberList.html?tripId=${encodeURIComponent(window.tripId)}`;
+      } else {
+        alert('Trip ID not found');
+      }
+    });
+  }
+
+  if (viewFullBudgetBtn) {
+    viewFullBudgetBtn.addEventListener('click', () => {
+      if (window.tripId) {
+        window.location.href = `/budgetPlanner/budgetMain.html?tripId=${encodeURIComponent(window.tripId)}`;
       } else {
         alert('Trip ID not found');
       }

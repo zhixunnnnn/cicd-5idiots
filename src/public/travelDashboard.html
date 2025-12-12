@@ -142,7 +142,13 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         <!-- Budget Overview -->
         <div class="lg:col-span-2 bg-sheet border border-border rounded-lg p-6">
-          <h3 class="text-xl font-semibold mb-4">Budget Overview</h3>
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-xl font-semibold">Budget Overview</h3>
+            <button id="viewFullBudgetBtn" class="px-4 py-2 bg-navy text-white rounded-lg hover:bg-navy-light transition-colors flex items-center gap-2">
+              <i data-lucide="wallet" class="w-4 h-4"></i>
+              <span>View Full Budget</span>
+            </button>
+          </div>
           <div class="chart-container mb-4">
             <canvas id="categoryChart"></canvas>
           </div>
