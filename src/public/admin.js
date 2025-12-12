@@ -992,7 +992,7 @@ async function fetchRecentUsers() {
 
     if (users.length === 0) {
       container.innerHTML = `
-        <div style="padding: 2rem; text-align: center; color: var(--muted);">
+        <div class="flex items-center justify-center py-12 text-muted">
           <p>No users yet</p>
         </div>
       `;
@@ -1002,31 +1002,37 @@ async function fetchRecentUsers() {
     container.innerHTML = users
       .map(
         (user) => `
-        <div style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border);">
-          <div style="width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--navy) 0%, #4a7ab0 100%); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-            <span style="color: white; font-size: 11px; font-weight: 600;">${getInitials(
+        <div class="flex items-center gap-4 border-b border-border py-4 last:border-0 last:pb-0">
+          <div class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border-2 border-navy bg-navy">
+            <span class="text-xs font-semibold text-sheet">${getInitials(
               user.name
             )}</span>
           </div>
-          <div style="flex: 1; min-width: 0;">
-            <p style="font-size: 13px; font-weight: 500; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium truncate">${escapeHtml(
               user.name || "Unnamed"
             )}</p>
-            <p style="font-size: 11px; color: var(--muted);">${formatRelativeTime(
+            <p class="text-xs text-muted">${formatRelativeTime(
               user.createdAt
             )}</p>
           </div>
-          <span class="role-badge ${
+          <span class="inline-flex items-center rounded border border-border bg-sheet px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.3em] text-muted">${escapeHtml(
             user.userRole || "user"
-          }" style="font-size: 10px;">${escapeHtml(
-          user.userRole || "user"
-        )}</span>
+          )}</span>
         </div>
       `
       )
       .join("");
   } catch (error) {
     console.error("Error fetching recent users:", error);
+    const container = document.getElementById("recentUsersContainer");
+    if (container) {
+      container.innerHTML = `
+        <div class="flex items-center justify-center py-12 text-red-500">
+          <p>Failed to load users</p>
+        </div>
+      `;
+    }
   }
 }
 
@@ -1715,6 +1721,44 @@ function initializeAdminDashboard() {
   }
 
   updateSortIndicators();
+
+  // Initialize scroll reveal animations (matching home.js)
+  initScrollReveal();
+}
+
+/**
+ * Initializes scroll reveal animations for overview sections
+ */
+function initScrollReveal() {
+  const revealElements = document.querySelectorAll(".scroll-reveal");
+
+  const revealObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("revealed");
+        }
+      });
+    },
+    {
+      threshold: 0.1,
+      rootMargin: "0px 0px -50px 0px",
+    }
+  );
+
+  revealElements.forEach((el) => {
+    revealObserver.observe(el);
+  });
+
+  // Trigger reveal for immediately visible elements
+  setTimeout(() => {
+    revealElements.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight - 50) {
+        el.classList.add("revealed");
+      }
+    });
+  }, 100);
 }
 
 // Initialize on DOM load
