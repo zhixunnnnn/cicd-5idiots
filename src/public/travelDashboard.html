@@ -103,6 +103,38 @@
             <i data-lucide="map-pin" class="w-4 h-4"></i>
             <span id="tripCities" class="text-sm">—</span>
           </div>
+          <div id="tripStatusBadge" class="flex items-center gap-1"></div>
+        </div>
+      </div>
+
+      <!-- Trip Status and Planning -->
+      <div class="bg-sheet border border-border rounded-lg p-6 mb-8">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-xl font-semibold">Trip Status</h3>
+          <div id="statusControls" class="flex items-center gap-2">
+            <select id="statusDropdown" class="px-3 py-2 bg-canvas border border-border rounded-lg text-sm disabled:opacity-50">
+              <option value="PLANNING">Planning</option>
+              <option value="PLANNING_COMPLETE">Ready to Go</option>
+              <option value="IN_PROGRESS">In Progress</option>
+              <option value="COMPLETED">Completed</option>
+            </select>
+            <button id="updateStatusBtn" class="px-4 py-2 bg-navy text-white rounded-lg hover:bg-navy-light transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+              Update Status
+            </button>
+          </div>
+        </div>
+        
+        <!-- Planning Progress -->
+        <div id="planningSection" class="hidden">
+          <div class="mb-4">
+            <div class="flex justify-between text-sm text-muted mb-2">
+              <span>Trip Progress</span>
+              <span id="planningProgressPercent">0%</span>
+            </div>
+            <div class="w-full bg-canvas rounded-full h-3">
+              <div id="planningProgressBar" class="bg-navy h-3 rounded-full transition-all" style="width: 0%"></div>
+            </div>
+          </div>
         </div>
       </div>
 

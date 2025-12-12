@@ -1,4 +1,5 @@
 const prisma = require('./prismaClient');
+const { updateTripState } = require('../services/tripStateManager');
 
 module.exports.getUserTripsAndSettings = async function getUserTripsAndSettings(userId) {
   const [tripMemberships, createdTrips, user] = await Promise.all([
@@ -67,9 +68,71 @@ module.exports.getUserTripsAndSettings = async function getUserTripsAndSettings(
   myTrips.sort(sortByDate);
   invitedTrips.sort(sortByDate);
 
+  // Auto-update trip statuses based on current date
+  const allTrips = [...myTrips, ...invitedTrips];
+  await Promise.all(
+    allTrips
+      .filter(trip => trip.status !== 'COMPLETED')
+      .map(trip => updateTripState(trip.id).catch(err => {
+        console.error(`Failed to update status for trip ${trip.id}:`, err);
+      }))
+  );
+
+  // Refetch trips to get updated statuses
+  const [updatedMemberships, updatedCreatedTrips] = await Promise.all([
+    prisma.tripMember.findMany({
+      where: { userId },
+      include: {
+        trip: {
+          include: {
+            destinations: true
+          }
+        }
+      }
+    }),
+    prisma.trip.findMany({
+      where: { createdBy: userId },
+      include: {
+        destinations: true
+      }
+    })
+  ]);
+
+  // Rebuild trips arrays with updated data
+  const updatedTripMap = new Map();
+  const updatedMyTrips = [];
+  const updatedInvitedTrips = [];
+  
+  updatedMemberships.forEach(membership => {
+    const trip = membership.trip;
+    updatedTripMap.set(trip.id, true);
+    
+    if (trip.destinations) {
+      trip.destinations.sort((a, b) => a.orderIndex - b.orderIndex);
+    }
+    
+    if (trip.createdBy === userId) {
+      updatedMyTrips.push(trip);
+    } else {
+      updatedInvitedTrips.push(trip);
+    }
+  });
+  
+  updatedCreatedTrips.forEach(trip => {
+    if (!updatedTripMap.has(trip.id)) {
+      if (trip.destinations) {
+        trip.destinations.sort((a, b) => a.orderIndex - b.orderIndex);
+      }
+      updatedMyTrips.push(trip);
+    }
+  });
+
+  updatedMyTrips.sort(sortByDate);
+  updatedInvitedTrips.sort(sortByDate);
+
   return {
-    myTrips,
-    invitedTrips,
+    myTrips: updatedMyTrips,
+    invitedTrips: updatedInvitedTrips,
     userCurrency: user?.currency || 'USD'
   };
 };
@@ -78,7 +141,7 @@ module.exports.getUserTripsAndSettings = async function getUserTripsAndSettings(
 module.exports.createTrip = async function createTrip(tripData) {
   const { tripName, startDate, endDate, budgetTotal, currency, destinations } = tripData;
   
-  return prisma.trip.create({
+  const trip = await prisma.trip.create({
     data: {
       tripName,
       startDate: new Date(startDate),
@@ -98,4 +161,6 @@ module.exports.createTrip = async function createTrip(tripData) {
       destinations: true
     }
   });
+
+  return trip;
 };
