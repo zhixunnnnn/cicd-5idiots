@@ -147,6 +147,10 @@ app.get("/admin", requireAdmin, (req, res) => {
   res.sendFile(path.join(__dirname, "public", "admin.html"));
 });
 
+app.get("/analytics", requireAdmin, (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "analytics.html"));
+});
+
 // Serve static files (CSS, JS, images, etc.)
 // IMPORTANT: This comes AFTER specific routes to prevent serving index.html at /
 app.use(express.static(path.join(__dirname, "public")));

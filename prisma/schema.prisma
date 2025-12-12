@@ -41,6 +41,7 @@ model User {
   savedPlaces                                                         SavedPlace[]
   tripsCreated                                                        Trip[]                      @relation("CreatedTrips")
   diaryEntries                                                        TripDiary[]
+  TripInvitation                                                      TripInvitation[]
   sentInvitations                                                     TripInvitation[]
   tripMemberships                                                     TripMember[]
   userPreferences                                                     UserPreferences?
@@ -137,6 +138,12 @@ model Trip {
   endDate                   DateTime
   budgetTotal               Float                       @default(0)
   currency                  String                      @default("SGD")
+  createdAt                 DateTime                    @default(now())
+  id                        String                      @id @default(uuid()) @db.Uuid
+  createdBy                 String                      @db.Uuid
+  completedAt               DateTime?
+  planningProgress          Int                         @default(0)
+  status                    TripStatus                  @default(PLANNING)
   status                    TripStatus                  @default(PLANNING)
   planningProgress          Int                         @default(0)
   completedAt               DateTime?
@@ -159,6 +166,7 @@ model Trip {
   creator                   User                        @relation("CreatedTrips", fields: [createdBy], references: [id])
   destinations              TripDestination[]
   diaryEntries              TripDiary[]
+  TripInvitation            TripInvitation[]
   invitations               TripInvitation[]
   members                   TripMember[]
   votes                     Vote[]
@@ -321,6 +329,8 @@ model Flight {
   gate                   String?
   originAirportFull      String?
   originCity             String
+  originTimezone         String?
+  destinationTimezone    String?
   progress               Int?
   scheduledArrival       DateTime
   scheduledDeparture     DateTime
@@ -535,6 +545,39 @@ model PackingListRecommendation {
   @@index([tripId])
 }
 
+model PasswordResetToken {
+  id        String   @id @db.Uuid
+  userId    String   @db.Uuid
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  used      Boolean  @default(false)
+  ipAddress String?  @db.VarChar(45)
+  User      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@index([token])
+  @@index([userId])
+}
+
+model TripInvitation {
+  id        String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tripId    String           @db.Uuid
+  email     String
+  token     String           @unique
+  role      TripRole         @default(viewer)
+  status    InvitationStatus @default(pending)
+  invitedBy String           @db.Uuid
+  expiresAt DateTime
+  createdAt DateTime         @default(now())
+  User      User             @relation(fields: [invitedBy], references: [id], onDelete: Cascade)
+  Trip      Trip             @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([email])
+  @@index([token])
+  @@index([tripId])
+}
+
 enum QuestionType {
   multiple_choice
   scale
@@ -624,6 +667,13 @@ enum ReminderStatus {
   sent
 }
 
+enum InvitationStatus {
+  pending
+  accepted
+  rejected
+  expired
+}
+
 enum RecommendationStatus {
   PENDING
   APPROVED
@@ -635,4 +685,5 @@ enum TripStatus {
   PLANNING_COMPLETE
   IN_PROGRESS
   COMPLETED
+}
 }
