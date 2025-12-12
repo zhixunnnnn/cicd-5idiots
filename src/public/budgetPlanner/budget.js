@@ -100,7 +100,9 @@ class BudgetPlanner {
     }
 
     async init() {
-        this.loadFromLocalStorage();
+        // Try to load from backend first, fallback to localStorage
+        const loadedFromBackend = await this.loadFromBackend();
+
         await Promise.all([
             this.loadCountries(),
             this.loadCurrencyRates()
@@ -109,17 +111,22 @@ class BudgetPlanner {
         this.populateCityDropdown();
         this.updateUI();
         this.renderExpenses();
-        
+
         // Initialize chart and categories after DOM is ready
         setTimeout(() => {
             this.initChart();
             this.renderCategories();
         }, 100);
+
+        // If we loaded from backend, sync to localStorage as backup
+        if (loadedFromBackend) {
+            this.saveToLocalStorage();
+        }
     }
 
     setupEventListeners() {
         // Destination selectors
-        document.getElementById('countrySelect').addEventListener('change', (e) => {
+        document.getElementById('countrySelect').addEventListener('change', async (e) => {
             this.state.destination.country = e.target.value;
 
             // Auto-change currency based on country
@@ -142,69 +149,79 @@ class BudgetPlanner {
 
             this.populateCityDropdown();
             this.calculateRecommendedBudget();
-            this.saveToLocalStorage();
+            await this.saveToBackend();
             this.updateUI();
         });
 
-        document.getElementById('citySelect').addEventListener('change', (e) => {
+        document.getElementById('citySelect').addEventListener('change', async (e) => {
             this.state.destination.city = e.target.value;
-            this.saveToLocalStorage();
+            await this.saveToBackend();
             this.updateUI();
         });
 
         // Date inputs
-        document.getElementById('startDate').addEventListener('change', (e) => {
+        document.getElementById('startDate').addEventListener('change', async (e) => {
             this.state.tripDetails.startDate = e.target.value;
             this.calculateDays();
             this.calculateRecommendedBudget();
-            this.saveToLocalStorage();
+            await this.saveToBackend();
             this.updateUI();
         });
 
-        document.getElementById('endDate').addEventListener('change', (e) => {
+        document.getElementById('endDate').addEventListener('change', async (e) => {
             this.state.tripDetails.endDate = e.target.value;
             this.calculateDays();
             this.calculateRecommendedBudget();
-            this.saveToLocalStorage();
+            await this.saveToBackend();
             this.updateUI();
         });
 
         // Trip details
-        document.getElementById('travelers').addEventListener('input', (e) => {
+        document.getElementById('travelers').addEventListener('input', async (e) => {
             this.state.tripDetails.travelers = parseInt(e.target.value) || 2;
             this.calculateRecommendedBudget();
-            this.saveToLocalStorage();
+            await this.saveToBackend();
             this.updateUI();
         });
 
-        document.getElementById('tripType').addEventListener('change', (e) => {
+        document.getElementById('tripType').addEventListener('change', async (e) => {
             this.state.tripDetails.tripType = e.target.value;
             this.calculateRecommendedBudget();
-            this.saveToLocalStorage();
+            await this.saveToBackend();
             this.updateUI();
         });
 
-        document.getElementById('currency').addEventListener('change', (e) => {
+        document.getElementById('currency').addEventListener('change', async (e) => {
             if (e.target.value) {
                 this.state.currency.selected = e.target.value;
-                this.loadCurrencyRates();
-                this.saveToLocalStorage();
+                await this.loadCurrencyRates();
+                await this.saveToBackend();
                 this.updateUI();
-                this.updateCategoryDisplays();
+                await this.updateCategoryDisplays();
             }
         });
 
-        document.getElementById('totalBudget').addEventListener('input', (e) => {
+        document.getElementById('totalBudget').addEventListener('input', async (e) => {
             this.state.budget.total = parseFloat(e.target.value) || 0;
             this.updateBudgetStatus();
             this.updateUI();
-            this.updateCategoryDisplays();
-            this.saveToLocalStorage();
+            await this.updateCategoryDisplays();
+            await this.saveToBackend();
         });
 
         // Add expense
         document.getElementById('addExpenseBtn').addEventListener('click', () => {
             this.addExpense();
+        });
+
+        // Activity recommendations
+        document.getElementById('loadActivitiesBtn').addEventListener('click', async () => {
+            await this.loadActivities();
+            document.getElementById('activitySection').style.display = 'block';
+        });
+
+        document.getElementById('optimizeActivitiesBtn').addEventListener('click', async () => {
+            await this.optimizeActivities();
         });
 
         // Enter key for expense input
@@ -227,6 +244,8 @@ class BudgetPlanner {
         // Set default expense date to today
         const today = new Date().toISOString().split('T')[0];
         document.getElementById('expenseDate').value = today;
+
+
     }
 
     // Chart and Category Functions
@@ -275,11 +294,13 @@ class BudgetPlanner {
         });
     }
 
-    renderCategories() {
+    async renderCategories() {
         const container = document.getElementById('budgetCategories');
         if (!container) return;
 
         container.innerHTML = '';
+
+        // Use existing categories
 
         Object.keys(this.state.categories).forEach(key => {
             const cat = this.state.categories[key];
@@ -298,8 +319,8 @@ class BudgetPlanner {
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="text-xs text-muted">0%</span>
-                    <input type="range" min="0" max="100" value="${cat.percentage}" step="0.01" 
-                           class="percentage-slider flex-1 h-2 bg-border rounded-lg appearance-none cursor-pointer accent-navy" 
+                    <input type="range" min="0" max="100" value="${cat.percentage}" step="0.01"
+                           class="percentage-slider flex-1 h-2 bg-border rounded-lg appearance-none cursor-pointer accent-navy"
                            data-category="${key}">
                     <span class="text-xs text-muted">100%</span>
                 </div>
@@ -309,20 +330,21 @@ class BudgetPlanner {
 
         // Setup slider listeners
         document.querySelectorAll('.percentage-slider').forEach(slider => {
-            slider.addEventListener('input', (e) => {
+            slider.addEventListener('input', async (e) => {
                 const category = e.target.dataset.category;
                 this.state.categories[category].percentage = parseFloat(e.target.value);
                 this.normalizePercentages(category);
-                this.updateCategoryDisplays();
+                await this.updateCategoryDisplays();
                 this.updateChart();
-                this.saveToLocalStorage();
+                await this.saveToBackend();
             });
         });
 
-        this.updateCategoryDisplays();
+        await this.updateCategoryDisplays();
     }
 
     normalizePercentages(changedKey) {
+        // Local normalization logic only
         const total = Object.values(this.state.categories).reduce((sum, cat) => sum + cat.percentage, 0);
 
         if (total > 100) {
@@ -346,17 +368,17 @@ class BudgetPlanner {
         }
     }
 
-    updateCategoryDisplays() {
-        Object.keys(this.state.categories).forEach(key => {
+    async updateCategoryDisplays() {
+        for (const key of Object.keys(this.state.categories)) {
             const cat = this.state.categories[key];
             const amount = (this.state.budget.total * cat.percentage / 100);
-            
+
             const amountEl = document.getElementById(`amount-${key}`);
             const percentageEl = document.getElementById(`percentage-${key}`);
-            
-            if (amountEl) amountEl.textContent = this.formatCurrency(amount);
+
+            if (amountEl) amountEl.textContent = await this.formatCurrency(amount);
             if (percentageEl) percentageEl.textContent = cat.percentage.toFixed(1) + '%';
-        });
+        }
     }
 
     updateChart() {
@@ -366,18 +388,31 @@ class BudgetPlanner {
         this.chart.update();
     }
 
-    formatCurrency(amount) {
-        const currency = this.state.currency.selected || 'SGD';
-        const convertedAmount = this.convertFromBase(amount, currency);
-        
-        const formatter = new Intl.NumberFormat('en-SG', {
-            style: 'currency',
-            currency: currency,
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 2
-        });
-        
-        return formatter.format(convertedAmount);
+    async formatCurrency(amount) {
+        try {
+            const response = await this.apiRequest('/format-currency', {
+                method: 'POST',
+                body: JSON.stringify({
+                    amount,
+                    currency: this.state.currency.selected || 'SGD'
+                })
+            });
+            return response.formatted;
+        } catch (error) {
+            console.warn('Failed to format currency with backend, using local formatter:', error);
+            // Fallback to local formatting
+            const currency = this.state.currency.selected || 'SGD';
+            const convertedAmount = this.convertFromBase(amount, currency);
+
+            const formatter = new Intl.NumberFormat('en-SG', {
+                style: 'currency',
+                currency: currency,
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2
+            });
+
+            return formatter.format(convertedAmount);
+        }
     }
 
     updateUI() {
@@ -410,7 +445,7 @@ class BudgetPlanner {
         this.checkAlerts();
     }
 
-    addExpense() {
+    async addExpense() {
         const description = document.getElementById('expenseDescription').value.trim();
         const amount = parseFloat(document.getElementById('expenseAmount').value);
         const category = document.getElementById('expenseCategory').value;
@@ -438,7 +473,7 @@ class BudgetPlanner {
         };
 
         this.state.expenses.push(expense);
-        this.saveToLocalStorage();
+        await this.saveToBackend();
 
         // Clear inputs
         document.getElementById('expenseDescription').value = '';
@@ -450,22 +485,32 @@ class BudgetPlanner {
         this.updateUI();
     }
 
-    autoCategorize(description) {
-        const desc = description.toLowerCase();
-        const keywords = {
-            accommodation: ['hotel', 'hostel', 'bnb', 'stay', 'room'],
-            food: ['restaurant', 'food', 'meal', 'lunch', 'dinner', 'cafe', 'eat'],
-            shopping: ['shop', 'mall', 'store', 'buy', 'purchase'],
-            attractions: ['museum', 'park', 'tour', 'ticket', 'show'],
-            transport: ['taxi', 'bus', 'train', 'flight', 'metro', 'uber']
-        };
+    async autoCategorize(description) {
+        try {
+            const response = await this.apiRequest('/auto-categorize-expense', {
+                method: 'POST',
+                body: JSON.stringify({ description })
+            });
+            return response.category;
+        } catch (error) {
+            console.warn('Failed to auto-categorize with backend, using local logic:', error);
+            // Fallback to local categorization
+            const desc = description.toLowerCase();
+            const keywords = {
+                accommodation: ['hotel', 'hostel', 'bnb', 'stay', 'room'],
+                food: ['restaurant', 'food', 'meal', 'lunch', 'dinner', 'cafe', 'eat'],
+                shopping: ['shop', 'mall', 'store', 'buy', 'purchase'],
+                attractions: ['museum', 'park', 'tour', 'ticket', 'show'],
+                transport: ['taxi', 'bus', 'train', 'flight', 'metro', 'uber']
+            };
 
-        for (const [cat, words] of Object.entries(keywords)) {
-            if (words.some(word => desc.includes(word))) {
-                return cat;
+            for (const [cat, words] of Object.entries(keywords)) {
+                if (words.some(word => desc.includes(word))) {
+                    return cat;
+                }
             }
+            return 'buffer';
         }
-        return 'buffer';
     }
 
     renderExpenses() {
@@ -473,7 +518,7 @@ class BudgetPlanner {
         if (!container) return;
         container.innerHTML = '';
 
-        const currency = this.state.currency.selected;
+        const currency = this.state.currency.selected || 'SGD';
         const formatter = new Intl.NumberFormat('en-SG', {
             style: 'currency',
             currency: currency,
@@ -505,19 +550,141 @@ class BudgetPlanner {
         });
     }
 
-    checkAlerts() {
-        const container = document.getElementById('alertsContainer');
-        if (!container) return;
+    async checkAlerts() {
+        try {
+            const response = await this.apiRequest('/check-thresholds', {
+                method: 'POST',
+                body: JSON.stringify({
+                    budget: this.state.budget,
+                    expenses: this.state.expenses
+                })
+            });
+
+            const container = document.getElementById('alertsContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (response.alerts && response.alerts.length > 0) {
+                response.alerts.forEach(alert => {
+                    this.showAlert(alert.message, alert.type);
+                });
+            }
+        } catch (error) {
+            console.warn('Failed to check thresholds with backend, using local logic:', error);
+            // Fallback to local alerts
+            const container = document.getElementById('alertsContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const totalSpent = this.state.expenses.reduce((sum, exp) => sum + exp.amount, 0);
+            const remaining = this.state.budget.total - totalSpent;
+
+            if (remaining < 0) {
+                this.showAlert('You have exceeded your budget!', 'error');
+            } else if (remaining < this.state.budget.total * 0.1) {
+                this.showAlert('You are running low on budget. Consider reducing expenses.', 'warning');
+            }
+        }
+    }
+
+    async loadActivities() {
+        try {
+            const response = await this.apiRequest('/load-activities', {
+                method: 'POST',
+                body: JSON.stringify({
+                    tripDetails: this.state.tripDetails
+                })
+            });
+
+            if (response.activities) {
+                this.state.activities = response.activities;
+                this.renderActivityRecommendations();
+            }
+        } catch (error) {
+            console.warn('Failed to load activities from backend:', error);
+            // Fallback to local activity recommendations if needed
+        }
+    }
+
+    async optimizeActivities() {
+        try {
+            const response = await this.apiRequest('/optimize-activities', {
+                method: 'POST',
+                body: JSON.stringify({
+                    activities: this.state.activities,
+                    budget: this.state.budget,
+                    tripDetails: this.state.tripDetails
+                })
+            });
+
+            if (response.selectedActivities) {
+                this.state.selectedActivities = response.selectedActivities;
+                this.renderActivityRecommendations(response.selectedActivities);
+            }
+        } catch (error) {
+            console.warn('Failed to optimize activities from backend:', error);
+            // Fallback to local optimization if needed
+        }
+    }
+
+    renderActivityRecommendations(selectedIds = []) {
+        const container = document.getElementById('activityRecommendations');
+        if (!container || !this.state.activities) return;
+
         container.innerHTML = '';
 
-        const totalSpent = this.state.expenses.reduce((sum, exp) => sum + exp.amount, 0);
-        const remaining = this.state.budget.total - totalSpent;
+        this.state.activities.forEach(activity => {
+            const isSelected = selectedIds.includes(activity.id);
+            const activityDiv = document.createElement('div');
+            activityDiv.className = `p-4 rounded-lg shadow-sm border ${isSelected ? 'bg-green-50 border-green-300' : 'bg-white'}`;
+            activityDiv.innerHTML = `
+                <div class="flex justify-between items-start">
+                    <div>
+                        <h4 class="font-semibold text-ink">${activity.name} ${isSelected ? '✓' : ''}</h4>
+                        <p class="text-sm text-muted">${activity.description}</p>
+                        <div class="mt-2 flex items-center gap-4">
+                            <span class="text-sm text-ink">${this.formatCurrency(activity.cost)}</span>
+                            <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">${activity.category}</span>
+                        </div>
+                    </div>
+                    <button class="add-activity-btn ${isSelected ? 'bg-green-600 hover:bg-green-700' : 'bg-navy hover:bg-navy-dark'} text-white px-3 py-1 rounded text-sm"
+                            data-activity-id="${activity.id}">
+                        ${isSelected ? 'Selected' : 'Add to Budget'}
+                    </button>
+                </div>
+            `;
+            container.appendChild(activityDiv);
+        });
 
-        if (remaining < 0) {
-            this.showAlert('You have exceeded your budget!', 'error');
-        } else if (remaining < this.state.budget.total * 0.1) {
-            this.showAlert('You are running low on budget. Consider reducing expenses.', 'warning');
-        }
+        // Add event listeners for add buttons
+        document.querySelectorAll('.add-activity-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const activityId = e.target.dataset.activityId;
+                this.addActivityToBudget(activityId);
+            });
+        });
+    }
+
+    addActivityToBudget(activityId) {
+        const activity = this.state.activities.find(a => a.id === activityId);
+        if (!activity) return;
+
+        // Add as expense
+        const expense = {
+            id: Date.now(),
+            description: activity.name,
+            amount: this.convertToBase(activity.cost, this.state.currency.selected || 'SGD'),
+            category: 'attractions',
+            date: new Date().toISOString(),
+            originalAmount: activity.cost,
+            originalCurrency: this.state.currency.selected || 'SGD',
+            traveller: null
+        };
+
+        this.state.expenses.push(expense);
+        this.saveToBackend();
+        this.renderExpenses();
+        this.updateUI();
     }
 
     showAlert(message, type) {
@@ -526,6 +693,100 @@ class BudgetPlanner {
         alert.className = `p-4 rounded-lg ${type === 'error' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'}`;
         alert.textContent = message;
         container.appendChild(alert);
+    }
+
+    // API Helper Methods
+    async apiRequest(endpoint, options = {}) {
+        try {
+            const response = await fetch(`/api${endpoint}`, {
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...options.headers
+                },
+                ...options
+            });
+            if (!response.ok) throw new Error(`API request failed: ${response.status}`);
+            return await response.json();
+        } catch (error) {
+            console.warn(`API request to ${endpoint} failed:`, error);
+            throw error;
+        }
+    }
+
+    async saveToBackend() {
+        try {
+            // Save trip details
+            if (this.state.destination.country || this.state.tripDetails.startDate) {
+                await this.apiRequest('/trip-details', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        destination: this.state.destination,
+                        ...this.state.tripDetails
+                    })
+                });
+            }
+
+            // Save budget
+            if (this.state.budget.total > 0) {
+                await this.apiRequest('/budget', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        total: this.state.budget.total,
+                        recommended: this.state.budget.recommended,
+                        categories: this.state.categories
+                    })
+                });
+            }
+
+
+
+            // Save expenses
+            if (this.state.expenses.length > 0) {
+                await this.apiRequest('/expenses', {
+                    method: 'POST',
+                    body: JSON.stringify(this.state.expenses)
+                });
+            }
+
+            console.log('Data saved to backend successfully');
+        } catch (error) {
+            console.warn('Failed to save to backend, falling back to localStorage:', error);
+            this.saveToLocalStorage();
+        }
+    }
+
+    async loadFromBackend() {
+        try {
+            // Load trip details
+            const tripData = await this.apiRequest('/trip-details');
+            if (tripData) {
+                this.state.destination = tripData.destination || this.state.destination;
+                this.state.tripDetails = { ...this.state.tripDetails, ...tripData };
+                delete this.state.tripDetails.destination; // Remove duplicate
+            }
+
+            // Load budget
+            const budgetData = await this.apiRequest('/budget');
+            if (budgetData) {
+                this.state.budget = { ...this.state.budget, ...budgetData };
+                if (budgetData.categories) {
+                    this.state.categories = { ...this.state.categories, ...budgetData.categories };
+                }
+            }
+
+            // Load expenses
+            const expenses = await this.apiRequest('/expenses');
+            if (expenses) {
+                this.state.expenses = expenses;
+            }
+
+            console.log('Data loaded from backend successfully');
+            return true;
+        } catch (error) {
+            console.warn('Failed to load from backend, falling back to localStorage:', error);
+            this.loadFromLocalStorage();
+            return false;
+        }
     }
 
     saveToLocalStorage() {
@@ -648,6 +909,17 @@ class BudgetPlanner {
             try {
                 const parsed = JSON.parse(saved);
                 Object.assign(this.state, parsed);
+                // Ensure categories is always a valid object
+                if (!this.state.categories || typeof this.state.categories !== 'object' || Object.keys(this.state.categories).length === 0) {
+                    this.state.categories = {
+                        accommodation: { percentage: 30, color: '#1e3a5f', label: 'Accommodation' },
+                        food: { percentage: 25, color: '#f59e0b', label: 'Food' },
+                        shopping: { percentage: 15, color: '#8b5cf6', label: 'Shopping' },
+                        attractions: { percentage: 15, color: '#ef4444', label: 'Attractions' },
+                        transport: { percentage: 10, color: '#10b981', label: 'Transport' },
+                        buffer: { percentage: 5, color: '#6b7280', label: 'Emergency Buffer' }
+                    };
+                }
             } catch (e) {
                 console.error('Failed to load saved data:', e);
             }
@@ -669,7 +941,7 @@ class BudgetPlanner {
         }
     }
 
-    calculateRecommendedBudget() {
+    async calculateRecommendedBudget() {
         const { destination, tripDetails } = this.state;
 
         if (!destination.country || !tripDetails.startDate || !tripDetails.endDate) {
@@ -677,35 +949,53 @@ class BudgetPlanner {
             return;
         }
 
-        const regionalCosts = {
-            'Singapore': 150, 'Malaysia': 120, 'Thailand': 100, 'Indonesia': 90, 'Vietnam': 80, 'Philippines': 85,
-            'Cambodia': 70, 'Myanmar': 65, 'Laos': 60, 'Brunei': 140,
-            'Japan': 180, 'South Korea': 160, 'China': 130, 'Taiwan': 140, 'Hong Kong': 200,
-            'India': 75, 'Sri Lanka': 70, 'Nepal': 55, 'Bangladesh': 50, 'Pakistan': 60,
-            'United Arab Emirates': 220, 'Saudi Arabia': 190, 'Qatar': 250, 'Oman': 170, 'Jordan': 120,
-            'United Kingdom': 250, 'Germany': 200, 'France': 220, 'Italy': 190, 'Spain': 180,
-            'Netherlands': 210, 'Switzerland': 280, 'Austria': 200, 'Belgium': 190, 'Sweden': 230,
-            'Norway': 260, 'Denmark': 240, 'Finland': 220, 'Ireland': 200, 'Portugal': 160,
-            'United States': 280, 'Canada': 220, 'Mexico': 120,
-            'Australia': 240, 'New Zealand': 200,
-            'South Africa': 140, 'Egypt': 100, 'Morocco': 90, 'Kenya': 110, 'Tanzania': 95,
-            'Brazil': 130, 'Argentina': 110, 'Chile': 120, 'Peru': 100, 'Colombia': 95,
-            'default': 120
-        };
+        try {
+            const response = await this.apiRequest('/calculate-daily-budget', {
+                method: 'POST',
+                body: JSON.stringify({
+                    budget: this.state.budget,
+                    tripDetails
+                })
+            });
 
-        const baseCostPerDay = regionalCosts[destination.country] || regionalCosts['default'];
+            if (response.dailyBudget) {
+                // Calculate total recommended budget from daily budget
+                const totalRecommended = response.dailyBudget * tripDetails.days * tripDetails.travelers;
+                this.state.budget.recommended = Math.round(totalRecommended);
+            }
+        } catch (error) {
+            console.warn('Failed to calculate recommended budget with backend, using local logic:', error);
+            // Fallback to local calculation
+            const regionalCosts = {
+                'Singapore': 150, 'Malaysia': 120, 'Thailand': 100, 'Indonesia': 90, 'Vietnam': 80, 'Philippines': 85,
+                'Cambodia': 70, 'Myanmar': 65, 'Laos': 60, 'Brunei': 140,
+                'Japan': 180, 'South Korea': 160, 'China': 130, 'Taiwan': 140, 'Hong Kong': 200,
+                'India': 75, 'Sri Lanka': 70, 'Nepal': 55, 'Bangladesh': 50, 'Pakistan': 60,
+                'United Arab Emirates': 220, 'Saudi Arabia': 190, 'Qatar': 250, 'Oman': 170, 'Jordan': 120,
+                'United Kingdom': 250, 'Germany': 200, 'France': 220, 'Italy': 190, 'Spain': 180,
+                'Netherlands': 210, 'Switzerland': 280, 'Austria': 200, 'Belgium': 190, 'Sweden': 230,
+                'Norway': 260, 'Denmark': 240, 'Finland': 220, 'Ireland': 200, 'Portugal': 160,
+                'United States': 280, 'Canada': 220, 'Mexico': 120,
+                'Australia': 240, 'New Zealand': 200,
+                'South Africa': 140, 'Egypt': 100, 'Morocco': 90, 'Kenya': 110, 'Tanzania': 95,
+                'Brazil': 130, 'Argentina': 110, 'Chile': 120, 'Peru': 100, 'Colombia': 95,
+                'default': 120
+            };
 
-        const tripTypeMultipliers = {
-            'budget': 0.7,
-            'normal': 1.0,
-            'luxury': 1.8
-        };
+            const baseCostPerDay = regionalCosts[destination.country] || regionalCosts['default'];
 
-        const adjustedCostPerDay = baseCostPerDay * tripTypeMultipliers[tripDetails.tripType];
-        const recommendedPerPerson = adjustedCostPerDay * tripDetails.days;
-        const recommendedTotal = recommendedPerPerson * tripDetails.travelers;
+            const tripTypeMultipliers = {
+                'budget': 0.7,
+                'normal': 1.0,
+                'luxury': 1.8
+            };
 
-        this.state.budget.recommended = Math.round(recommendedTotal);
+            const adjustedCostPerDay = baseCostPerDay * tripTypeMultipliers[tripDetails.tripType];
+            const recommendedPerPerson = adjustedCostPerDay * tripDetails.days;
+            const recommendedTotal = recommendedPerPerson * tripDetails.travelers;
+
+            this.state.budget.recommended = Math.round(recommendedTotal);
+        }
 
         const recommendedInput = document.getElementById('recommendedBudget');
         if (recommendedInput) {
@@ -766,6 +1056,8 @@ class BudgetPlanner {
         const sgdAmount = this.convertToBase(amount, selectedCurrency);
         sgdEquivalentDiv.textContent = `≈ SGD ${sgdAmount.toFixed(2)}`;
     }
+
+
 }
 
 // Initialize the application
