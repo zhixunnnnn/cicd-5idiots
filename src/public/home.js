@@ -1388,7 +1388,10 @@ function renderFlightCards() {
                   flight.departureDelay && flight.departureDelay > 0
                     ? `
                     <p class="font-mono text-sm text-muted mb-1" style="font-size: 0.875rem; text-decoration: line-through; opacity: 0.6;">
-                      ${formatTimeInTimezone(flight.scheduledDeparture, flight.originTimezone)}
+                      ${formatTimeInTimezone(
+                        flight.scheduledDeparture,
+                        flight.originTimezone
+                      )}
                     </p>
                     <p class="font-mono text-base font-semibold" style="font-size: 1rem; font-weight: 600; color: ${departureDelayColor};">
                       ${formatTimeInTimezone(
@@ -1421,7 +1424,10 @@ function renderFlightCards() {
                   flight.arrivalDelay && flight.arrivalDelay > 0
                     ? `
                     <p class="font-mono text-sm text-muted mb-1" style="font-size: 0.875rem; text-decoration: line-through; opacity: 0.6;">
-                      ${formatTimeInTimezone(flight.scheduledArrival, flight.destinationTimezone)}
+                      ${formatTimeInTimezone(
+                        flight.scheduledArrival,
+                        flight.destinationTimezone
+                      )}
                     </p>
                     <p class="font-mono text-base font-semibold" style="font-size: 1rem; font-weight: 600; color: ${arrivalDelayColor};">
                       ${formatTimeInTimezone(
@@ -2956,7 +2962,10 @@ async function searchFlights() {
           ${formatDate(flight.scheduledDeparture)} ${formatTimeInTimezone(
           flight.scheduledDeparture,
           flight.originTimezone
-        )} - ${formatTimeInTimezone(flight.scheduledArrival, flight.destinationTimezone)}
+        )} - ${formatTimeInTimezone(
+          flight.scheduledArrival,
+          flight.destinationTimezone
+        )}
         </div>
       </div>
     `;
