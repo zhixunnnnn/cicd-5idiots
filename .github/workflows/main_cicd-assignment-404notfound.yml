@@ -51,9 +51,9 @@ jobs:
       - name: Login to Azure
         uses: azure/login@v2
         with:
-          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_A78699AD95094553A3323CF2AB8BEDBC }}
-          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_F13843A54B494CA2BC5A67F92718D0DD }}
-          subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_75498CCCFB3840588424AB4857890C73 }}
+          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_FCF874290D724F959715B180FF76D593 }}
+          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_652FCE9431D347A5AE1970A3124598D4 }}
+          subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_693CCC15CD3643A78814E215540D3E0D }}
 
       - name: 'Deploy to Azure Web App'
         id: deploy-to-webapp
@@ -62,4 +62,5 @@ jobs:
           app-name: 'cicd-assignment-404notfound'
           slot-name: 'Production'
           package: .
+
           
