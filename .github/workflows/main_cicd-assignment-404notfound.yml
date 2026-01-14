@@ -30,6 +30,9 @@ jobs:
  
       - name: npm install project dependencies
         run: npm install
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
  
       - name: Install playwright browsers
         run: npx playwright install
@@ -67,4 +70,5 @@ jobs:
           package: .
           startup-command: 'npm install && node ./src/server.js'
         
+
 
