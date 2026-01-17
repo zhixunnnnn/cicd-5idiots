@@ -236,12 +236,103 @@ const demoFlights = [
 
 /**
  * Helper function to get airline logo URL
+ * Uses multiple fallback services for reliability
  */
 function getAirlineLogo(airlineCode) {
+  if (!airlineCode) {
+    return `https://ui-avatars.com/api/?name=XX&size=64&background=f0f0f0&color=666&bold=true`;
+  }
+
   const code = airlineCode.substring(0, 2).toUpperCase();
 
-  const airlineDomains = {
+  // Map airline codes to Simple Icons slugs (more reliable than clearbit)
+  const airlineIcons = {
     // Premium Airlines
+    BA: "britishairways",
+    EK: "emirates",
+    SQ: "singaporeairlines",
+    QR: "qatarairways",
+    EY: "etihadairways",
+    CX: "cathaypacific",
+    JL: "japanairlines",
+    QF: "qantas",
+    VS: "virginatlantic",
+    LX: "swiss",
+    OS: "austrianairlines",
+    TG: "thaiairways",
+    KE: "koreanair",
+    NH: "allnipponairways",
+    
+    // Mid-tier Airlines
+    UA: "unitedairlines",
+    AA: "americanairlines",
+    DL: "delta",
+    LH: "lufthansa",
+    AF: "airfrance",
+    KL: "klm",
+    IB: "iberia",
+    TP: "tapairportugal",
+    AC: "aircanada",
+    NZ: "airnewzealand",
+    BR: "evaair",
+    CI: "chinaairlines",
+    CA: "airchina",
+    MU: "chinaeasternairlines",
+    CZ: "chinasouthernairlines",
+    TK: "turkishairlines",
+    SV: "saudia",
+    MS: "egyptair",
+    ET: "ethiopianairlines",
+    SA: "southafricanairways",
+    KU: "kuwaitairways",
+    MH: "malaysiaairlines",
+    GA: "garudaindonesia",
+    PR: "philippineairlines",
+    VN: "vietnamairlines",
+    AI: "airindia",
+    OZ: "asianaairlines",
+    WS: "westjet",
+    VA: "virginaustralia",
+    FJ: "fijiairways",
+    PG: "bangkokairways",
+    SN: "brusselsairlines",
+    
+    // Budget Airlines
+    TR: "scoot",
+    WN: "southwestairlines",
+    B6: "jetblue",
+    NK: "spiritairlines",
+    F9: "frontierairlines",
+    AS: "alaskaairlines",
+    HA: "hawaiianairlines",
+    FR: "ryanair",
+    U2: "easyjet",
+    VY: "vueling",
+    EW: "eurowings",
+    DY: "norwegian",
+    AK: "airasia",
+    D7: "airasia",
+    JQ: "jetstar",
+    SG: "spicejet",
+    G8: "goindigo",
+    IX: "airindiaexpress",
+    VJ: "vietjetair",
+    XW: "scoot",
+    TW: "twayair",
+    ZE: "eastarjet",
+    LJ: "jinair",
+    SL: "thaismileair",
+  };
+
+  const iconSlug = airlineIcons[code];
+  if (iconSlug) {
+    // Use Simple Icons CDN (more reliable than clearbit)
+    // Format: https://cdn.simpleicons.org/{icon-slug}/{color}
+    return `https://cdn.simpleicons.org/${iconSlug}/000000`;
+  }
+
+  // Fallback: Try clearbit with domain mapping
+  const airlineDomains = {
     BA: "britishairways.com",
     EK: "emirates.com",
     SQ: "singaporeair.com",
@@ -256,8 +347,6 @@ function getAirlineLogo(airlineCode) {
     TG: "thaiairways.com",
     KE: "koreanair.com",
     NH: "ana.co.jp",
-
-    // Mid-tier Airlines
     UA: "united.com",
     AA: "aa.com",
     DL: "delta.com",
@@ -290,8 +379,6 @@ function getAirlineLogo(airlineCode) {
     FJ: "fijiairways.com",
     PG: "bangkokair.com",
     SN: "brusselsairlines.com",
-
-    // Budget Airlines
     TR: "flyscoot.com",
     WN: "southwest.com",
     B6: "jetblue.com",
@@ -320,10 +407,12 @@ function getAirlineLogo(airlineCode) {
 
   const domain = airlineDomains[code];
   if (domain) {
+    // Fallback to clearbit
     return `https://logo.clearbit.com/${domain}`;
   }
 
-  return `https://ui-avatars.com/api/?name=${code}&size=64&background=f0f0f0&color=666&bold=true`;
+  // Final fallback to avatar generator
+  return `https://ui-avatars.com/api/?name=${encodeURIComponent(code)}&size=64&background=f0f0f0&color=666&bold=true`;
 }
 
 function getFlightStatusColor(status) {
@@ -944,42 +1033,37 @@ function shouldFlightBeUpdated(flight) {
     return false;
   }
 
+  // IMPORTANT: Check active states FIRST, even if flight is old
+  // This ensures flights stuck in "in_flight" status get updated to "landed"
+  const activeStatuses = ["scheduled", "boarding", "in_flight", "delayed"];
+  if (activeStatuses.includes(flight.status)) {
+    // Always update flights in active states, regardless of age
+    // This fixes the issue where flights that landed months ago are still marked as "in_flight"
+    console.log(
+      `[shouldFlightBeUpdated] ${flight.airlineCode}${flight.flightNumber}: Updating - status is "${flight.status}" (active state, updating regardless of age)`
+    );
+    return true;
+  }
+
   // Check if flight is stale (more than 48 hours past scheduled arrival)
-  // But if status is still "scheduled", try one more update to get the real status
+  // Only check this for flights NOT in active states
   if (flight.scheduledArrival) {
     const scheduledArrival = new Date(flight.scheduledArrival);
     const now = new Date();
     const hoursSinceScheduledArrival =
       (now - scheduledArrival) / (1000 * 60 * 60);
 
-    // If flight is very old (more than 48 hours) AND not in an incomplete state, skip
+    // If flight is very old (more than 48 hours), skip
     if (hoursSinceScheduledArrival > 48) {
-      // Exception: if status is still "scheduled", the flight may not have been updated properly
-      // Try one last update to get the real status (landed/cancelled)
-      if (flight.status === "scheduled") {
-        console.log(
-          `[shouldFlightBeUpdated] ${flight.airlineCode}${flight.flightNumber}: Stale but still "scheduled" - attempting final update`
-        );
-        return true;
-      }
       console.log(
         `[shouldFlightBeUpdated] ${flight.airlineCode}${
           flight.flightNumber
         }: Skipping - ${hoursSinceScheduledArrival.toFixed(
           1
-        )} hours past arrival`
+        )} hours past arrival and not in active state`
       );
       return false;
     }
-  }
-
-  // Update if flight is in active states
-  const activeStatuses = ["scheduled", "boarding", "in_flight", "delayed"];
-  if (activeStatuses.includes(flight.status)) {
-    console.log(
-      `[shouldFlightBeUpdated] ${flight.airlineCode}${flight.flightNumber}: Updating - status is "${flight.status}"`
-    );
-    return true;
   }
 
   // Update if flight is within 4 hours of scheduled departure or arrival
@@ -1295,11 +1379,21 @@ function renderFlightCards() {
               class="max-w-full max-h-full object-contain"
               style="width: 100%; height: 100%; display: block;"
               loading="eager"
-              onerror="console.error('Logo failed to load for airline code:', '${
-                flight.airlineCode
-              }', 'URL:', this.src); this.onerror=null; this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(
-      flight.airlineCode || "XX"
-    )}&size=64&background=f0f0f0&color=666&bold=true'"
+              data-airline-code="${escapeHtml((flight.airlineCode || "XX").substring(0, 2).toUpperCase())}"
+              data-fallback-attempt="0"
+              onerror="(function(img) {
+                const code = img.dataset.airlineCode || 'XX';
+                let attempt = parseInt(img.dataset.fallbackAttempt || '0');
+                attempt++;
+                img.dataset.fallbackAttempt = attempt;
+                const airlineDomains = {BA:'britishairways.com',EK:'emirates.com',SQ:'singaporeair.com',QR:'qatarairways.com',EY:'etihad.com',CX:'cathaypacific.com',JL:'jal.com',QF:'qantas.com',VS:'virgin-atlantic.com',LX:'swiss.com',OS:'austrian.com',TG:'thaiairways.com',KE:'koreanair.com',NH:'ana.co.jp',UA:'united.com',AA:'aa.com',DL:'delta.com',LH:'lufthansa.com',AF:'airfrance.com',KL:'klm.com',IB:'iberia.com',TP:'tap.pt',AC:'aircanada.com',NZ:'airnewzealand.com',BR:'evaair.com',CI:'china-airlines.com',CA:'airchina.com',MU:'ceair.com',CZ:'csair.com',TK:'turkishairlines.com',SV:'saudia.com',MS:'egyptair.com',ET:'ethiopianairlines.com',SA:'flysaa.com',KU:'kuwaitairways.com',MH:'malaysiaairlines.com',GA:'garuda-indonesia.com',PR:'philippineairlines.com',VN:'vietnamairlines.com',AI:'airindia.com',OZ:'flyasiana.com',WS:'westjet.com',VA:'virginaustralia.com',FJ:'fijiairways.com',PG:'bangkokair.com',SN:'brusselsairlines.com',TR:'flyscoot.com',WN:'southwest.com',B6:'jetblue.com',NK:'spirit.com',F9:'flyfrontier.com',AS:'alaskaair.com',HA:'hawaiianairlines.com',FR:'ryanair.com',U2:'easyjet.com',VY:'vueling.com',EW:'eurowings.com',DY:'norwegian.com',AK:'airasia.com',D7:'airasia.com',JQ:'jetstar.com',SG:'spicejet.com',G8:'goindigo.in',IX:'airindiaexpress.in',VJ:'vietjetair.com',XW:'scoot.com',TW:'twayair.com',ZE:'eastarjet.com',LJ:'jinair.com',SL:'thaismileair.com'};
+                if (attempt === 1 && airlineDomains[code]) {
+                  img.src = 'https://logo.clearbit.com/' + airlineDomains[code];
+                } else {
+                  img.onerror = null;
+                  img.src = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(code) + '&size=64&background=f0f0f0&color=666&bold=true';
+                }
+              })(this)"
             />
           </div>
           <div class="flex-1">
@@ -1816,11 +1910,21 @@ function openFlightDetailsModal(flightId) {
               class="max-w-full max-h-full object-contain"
               style="width: 100%; height: 100%; display: block;"
               loading="eager"
-              onerror="console.error('Modal logo failed to load for airline code:', '${
-                flight.airlineCode
-              }', 'URL:', this.src); this.onerror=null; this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(
-    flight.airlineCode || "XX"
-  )}&size=64&background=f0f0f0&color=666&bold=true'"
+              data-airline-code="${escapeHtml((flight.airlineCode || "XX").substring(0, 2).toUpperCase())}"
+              data-fallback-attempt="0"
+              onerror="(function(img) {
+                const code = img.dataset.airlineCode || 'XX';
+                let attempt = parseInt(img.dataset.fallbackAttempt || '0');
+                attempt++;
+                img.dataset.fallbackAttempt = attempt;
+                const airlineDomains = {BA:'britishairways.com',EK:'emirates.com',SQ:'singaporeair.com',QR:'qatarairways.com',EY:'etihad.com',CX:'cathaypacific.com',JL:'jal.com',QF:'qantas.com',VS:'virgin-atlantic.com',LX:'swiss.com',OS:'austrian.com',TG:'thaiairways.com',KE:'koreanair.com',NH:'ana.co.jp',UA:'united.com',AA:'aa.com',DL:'delta.com',LH:'lufthansa.com',AF:'airfrance.com',KL:'klm.com',IB:'iberia.com',TP:'tap.pt',AC:'aircanada.com',NZ:'airnewzealand.com',BR:'evaair.com',CI:'china-airlines.com',CA:'airchina.com',MU:'ceair.com',CZ:'csair.com',TK:'turkishairlines.com',SV:'saudia.com',MS:'egyptair.com',ET:'ethiopianairlines.com',SA:'flysaa.com',KU:'kuwaitairways.com',MH:'malaysiaairlines.com',GA:'garuda-indonesia.com',PR:'philippineairlines.com',VN:'vietnamairlines.com',AI:'airindia.com',OZ:'flyasiana.com',WS:'westjet.com',VA:'virginaustralia.com',FJ:'fijiairways.com',PG:'bangkokair.com',SN:'brusselsairlines.com',TR:'flyscoot.com',WN:'southwest.com',B6:'jetblue.com',NK:'spirit.com',F9:'flyfrontier.com',AS:'alaskaair.com',HA:'hawaiianairlines.com',FR:'ryanair.com',U2:'easyjet.com',VY:'vueling.com',EW:'eurowings.com',DY:'norwegian.com',AK:'airasia.com',D7:'airasia.com',JQ:'jetstar.com',SG:'spicejet.com',G8:'goindigo.in',IX:'airindiaexpress.in',VJ:'vietjetair.com',XW:'scoot.com',TW:'twayair.com',ZE:'eastarjet.com',LJ:'jinair.com',SL:'thaismileair.com'};
+                if (attempt === 1 && airlineDomains[code]) {
+                  img.src = 'https://logo.clearbit.com/' + airlineDomains[code];
+                } else {
+                  img.onerror = null;
+                  img.src = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(code) + '&size=64&background=f0f0f0&color=666&bold=true';
+                }
+              })(this)"
             />
           </div>
           <div class="flex-1 min-w-0">
