@@ -128,10 +128,15 @@ app.get("/profile/:userId", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "pages", "profile.html"));
 });
 
-// Route for /main_dashboard to serve mainDashboard.html - Protected route
+// Route for /dashboard to serve mainDashboard.html - Protected route
 // Users can select trips to view and create new trips
-app.get("/main_dashboard", requireAuth, (req, res) => {
+app.get("/dashboard", requireAuth, (req, res) => {
   res.sendFile(path.join(__dirname, "public", "pages", "mainDashboard.html"));
+});
+
+// Legacy route redirect for backward compatibility
+app.get("/main_dashboard", requireAuth, (req, res) => {
+  res.redirect("/dashboard");
 });
 
 // Route for /quiz to serve quiz.html - Protected route
