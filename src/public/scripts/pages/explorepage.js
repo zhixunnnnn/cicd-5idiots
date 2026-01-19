@@ -190,7 +190,7 @@ function render() {
       <div class="place-card">
         <img 
           src="${p.img}" 
-          onerror="this.onerror=null;this.src='/images/activity-placeholder.jpg';" 
+          onerror="this.onerror=null;this.src='/assets/images/activity-placeholder.jpg';" 
           class="w-full h-40 object-cover" 
         />
         <div class="p-4 space-y-2">
@@ -213,7 +213,7 @@ function render() {
       <div class="place-card flex items-center gap-4 p-4">
         <img 
           src="${p.img}" 
-          onerror="this.onerror=null;this.src='/images/activity-placeholder.jpg';" 
+          onerror="this.onerror=null;this.src='/assets/images/activity-placeholder.jpg';" 
           class="w-28 h-20 object-cover rounded-xl" 
         />
         <div class="flex-1">
