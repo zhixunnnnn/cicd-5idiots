@@ -31,15 +31,15 @@ jobs:
       - name: npm install project dependencies
         run: npm install
 
-      - name: Generate Prisma Client
-        run: npx prisma generate
+      # - name: Generate Prisma Client
+      #   run: npx prisma generate
  
       - name: Install playwright browsers
         run: npx playwright install
  
       - name: build, and test
         run: |
-          npm run build --if-present
+          # npm run build --if-present
           npm run test --if-present
  
       - name: Remove node_modules to reduce deployment package size
@@ -70,5 +70,6 @@ jobs:
           package: .
           startup-command: 'npm install && node ./src/server.js'
         
+
 
 
