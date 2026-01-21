@@ -26,7 +26,7 @@ const {
 } = require("./middleware/auth.middleware");
 const activityRouter = require("./routers/activity.router");
 const routeRouter = require("./routers/route.router");
-const activityMapRouter = require("./routers/activityMap.router");
+const activityMapRouter = require("./routers/activitymap.router");
 const activityGeocodeRouter = require("./routers/activityGeocode.router");
 const budgetPlannerRouter = require("./routers/budgetPlanner.router");
 
