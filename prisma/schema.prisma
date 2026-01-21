@@ -266,6 +266,7 @@ model BudgetCategory {
   expenses        Expense[]
 }
 
+
 model Expense {
   id          Int            @id @default(autoincrement())
   categoryId  Int
