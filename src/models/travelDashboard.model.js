@@ -308,6 +308,7 @@ module.exports.getTravelDashboard = async function getTravelDashboard(tripName, 
         Math.ceil((trip.endDate.getTime() - trip.startDate.getTime()) / (1000 * 60 * 60 * 24))
       ),
       cities: trip.destinations.map((destination) => destination.city),
+      status: trip.status || 'PLANNING',
     },
     totals: {
       totalCost,

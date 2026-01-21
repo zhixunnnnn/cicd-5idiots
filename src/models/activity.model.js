@@ -1,16 +1,16 @@
 const { prisma } = require('../prismaClient');
 
 function nameToImagePath(name) {
-  if (!name) return '/images/activity-placeholder.jpg';
+  if (!name) return '/assets/images/activity-placeholder.jpg';
 
   const base = name
     .trim()
     .replace(/\s+/g, '_')
     .replace(/[^A-Za-z0-9_]/g, '');
 
-  if (!base) return '/images/activity-placeholder.jpg';
+  if (!base) return '/assets/images/activity-placeholder.jpg';
 
-  return `/images/${base}.jpg`;
+  return `/assets/images/${base}.jpg`;
 }
 
 async function getAllActivities() {

@@ -6,3 +6,6 @@ node_modules
 /blob-report/
 /playwright/.cache/
 PROGRESS_REPORT.md
+
+# Playwright
+/playwright/.auth/

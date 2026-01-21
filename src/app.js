@@ -30,7 +30,6 @@ const activityMapRouter = require("./routers/activityMap.router");
 const activityGeocodeRouter = require("./routers/activityGeocode.router");
 const budgetPlannerRouter = require("./routers/budgetPlanner.router");
 
-
 const app = express();
 app.use(express.json());
 app.use(cookieParser(process.env.COOKIE_SECRET));
@@ -60,12 +59,12 @@ app.get("/.well-known/*", (req, res) => {
 // Route for root path - Redirect based on auth status
 // IMPORTANT: This must come BEFORE express.static to prevent static serving of index.html
 app.get("/", handleRootRedirect, (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
+  res.sendFile(path.join(__dirname, "public", "pages", "index.html"));
 });
 
-// serve the map page at /map
-app.get("/map", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "map.html"));
+// Route for map page - Protected route
+app.get("/map", requireAuth, (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "pages", "map.html"));
 });
 
 // API routes
@@ -88,17 +87,17 @@ app.use("/api/invite", invitationRouter);
 // Uses redirectIfAuth middleware to redirect already-authenticated users to /home
 // IMPORTANT: This must come BEFORE app.use("/auth", authRouter) to take precedence
 app.get("/auth", redirectIfAuth, (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "auth.html"));
+  res.sendFile(path.join(__dirname, "public", "pages", "auth.html"));
 });
 
 // Route for /forgot-password to serve forgot-password.html
 app.get("/forgot-password", redirectIfAuth, (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "forgot-password.html"));
+  res.sendFile(path.join(__dirname, "public", "pages", "forgot-password.html"));
 });
 
 // Route for /reset-password/:token to serve reset-password.html
 app.get("/reset-password/:token", redirectIfAuth, (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "reset-password.html"));
+  res.sendFile(path.join(__dirname, "public", "pages", "reset-password.html"));
 });
 
 // Auth API routes (handles /auth/register, /auth/login)
@@ -110,41 +109,60 @@ app.use("/auth", passwordResetRouter);
 // Route for /home to serve home.html (dashboard) - Protected route
 // Uses requireAuth middleware to ensure only authenticated users can access
 app.get("/home", requireAuth, (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "home.html"));
+  res.sendFile(path.join(__dirname, "public", "pages", "home.html"));
 });
 
 // Route for /settings to serve settings.html - Protected route
 // Uses requireAuth middleware to ensure only authenticated users can access
 app.get("/settings", requireAuth, (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "settings.html"));
+  res.sendFile(path.join(__dirname, "public", "pages", "settings.html"));
 });
 
 // Route for /profile to serve profile.html - Protected route (own profile)
 app.get("/profile", requireAuth, (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "profile.html"));
+  res.sendFile(path.join(__dirname, "public", "pages", "profile.html"));
 });
 
 // Route for /profile/:userId to serve profile.html - Public/Protected (depending on privacy)
 app.get("/profile/:userId", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "profile.html"));
+  res.sendFile(path.join(__dirname, "public", "pages", "profile.html"));
 });
 
-// Route for /main_dashboard to serve mainDashboard.html - Protected route
+// Route for /dashboard to serve mainDashboard.html - Protected route
 // Users can select trips to view and create new trips
+app.get("/dashboard", requireAuth, (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "pages", "mainDashboard.html"));
+});
+
+// Legacy route redirect for backward compatibility
 app.get("/main_dashboard", requireAuth, (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "mainDashboard.html"));
+  res.redirect("/dashboard");
 });
 
 // Route for /quiz to serve quiz.html - Protected route
 // Personality quiz page
 app.get("/quiz", requireAuth, (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "quiz.html"));
+  res.sendFile(path.join(__dirname, "public", "pages", "quiz.html"));
 });
 
 // Route for /admin to serve admin.html - Protected route (admin only)
 // Admin dashboard for user management and analytics
-app.get("/admin", requireAdmin, (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "admin.html"));
+// Uses requireAuth first, then checks admin role in the handler
+app.get("/admin", requireAuth, (req, res) => {
+  // Check if user has admin role
+  if (req.user.userRole !== "admin") {
+    return res.redirect("/home");
+  }
+  res.sendFile(path.join(__dirname, "public", "pages", "admin.html"));
+});
+
+// Route for /analytics - Protected route (admin only)
+app.get("/analytics", requireAuth, (req, res) => {
+  // Check if user has admin role
+  if (req.user.userRole !== "admin") {
+    return res.redirect("/home");
+  }
+  res.sendFile(path.join(__dirname, "public", "pages", "analytics.html"));
 });
 
 // Serve static files (CSS, JS, images, etc.)
