@@ -12,10 +12,33 @@
       @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
 
       /* ========================================================================
+         CSS CUSTOM PROPERTIES
+         ======================================================================== */
+      :root {
+        --canvas: #f3f1eb;
+        --sheet: #fefdf9;
+        --ink: #060606;
+        --muted: #6d7177;
+        --border: rgba(0, 0, 0, 0.1);
+        --navy: #1e3a5f;
+        --navy-light: #2d5a8e;
+      }
+
+      /* ========================================================================
          BASE STYLES
          ======================================================================== */
       html {
         scroll-behavior: smooth;
+        background: var(--canvas);
+      }
+
+      body {
+        background: var(--canvas);
+        color: var(--ink);
+        font-family: "Inter", system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        overflow-x: hidden;
       }
 
       /* ========================================================================
@@ -67,66 +90,85 @@
       }
 
       /* Hero CTA Buttons - Enhanced */
-      .hero-cta-primary {
+      .cta-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0.75rem 2rem;
+        background: var(--navy);
+        color: var(--sheet);
+        border: 2px solid var(--navy);
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        text-decoration: none;
+        cursor: pointer;
+        transition: all 0.3s ease;
         position: relative;
-        overflow: hidden;
       }
 
-      .hero-cta-primary::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: -100%;
-        width: 100%;
-        height: 100%;
-        background: rgba(255, 255, 255, 0.1);
-        transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-        z-index: 0;
-      }
-
-      .hero-cta-primary:hover::before {
-        left: 100%;
-      }
-
-      .hero-cta-primary:hover {
+      .cta-primary:hover {
+        background: transparent;
+        color: var(--navy);
         transform: translateY(-2px);
-        box-shadow: 0 8px 20px rgba(30, 58, 95, 0.25);
       }
 
-      .hero-cta-primary:active {
+      .cta-primary:active {
         transform: translateY(0);
       }
 
-      .hero-cta-primary span,
-      .hero-cta-primary i {
+      .cta-primary svg {
+        width: 1rem;
+        height: 1rem;
+      }
+
+      .cta-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        padding: 0.75rem 1.5rem;
+        background: transparent;
+        color: var(--ink);
+        border: 2px solid var(--border);
+        font-size: 0.875rem;
+        font-weight: 500;
+        text-decoration: none;
+        cursor: pointer;
+        transition: all 0.3s ease;
         position: relative;
-        z-index: 1;
       }
 
-      .hero-cta-secondary {
-        position: relative;
-      }
-
-      .hero-cta-secondary::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: rgba(6, 6, 6, 0.02);
-        opacity: 0;
-        transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-
-      .hero-cta-secondary:hover::before {
-        opacity: 1;
-      }
-
-      .hero-cta-secondary:hover {
+      .cta-secondary:hover {
         transform: translateY(-2px);
-        border-color: rgba(6, 6, 6, 0.3);
+        border-color: var(--navy);
+        color: var(--navy);
       }
 
-      .hero-cta-secondary:active {
+      .cta-secondary:active {
         transform: translateY(0);
+      }
+
+      .play-button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2rem;
+        background: rgba(30, 58, 95, 0.08);
+        border-radius: 50%;
+        transition: all 0.3s ease;
+      }
+
+      .cta-secondary:hover .play-button {
+        background: rgba(30, 58, 95, 0.15);
+      }
+
+      .play-icon {
+        width: 1rem;
+        height: 1rem;
       }
 
       /* ========================================================================
@@ -357,62 +399,56 @@
         right: 0;
         width: 100%;
         z-index: 100;
-        background: var(--canvas);
         transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
         padding-top: 1.5rem;
         padding-bottom: 1.25rem;
+        background: var(--canvas);
+      }
+
+      header::before {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        margin: 0 auto;
+        width: calc(100% - 2.5rem);
+        max-width: 80rem;
+        height: 2px;
+        background: rgba(0, 0, 0, 0.1);
+        transition: width 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+                    max-width 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      }
+
+      header > * {
+        position: relative;
+        z-index: 10;
+      }
+
+      .header-content {
         display: grid;
         grid-template-columns: auto 1fr auto;
         align-items: center;
         gap: 2rem;
         max-width: 80rem;
-        margin-left: auto;
-        margin-right: auto;
+        margin: 0 auto;
         padding-left: 1.25rem;
         padding-right: 1.25rem;
       }
 
-      /* Default state - border only on container width */
-      /* Override the border-b-2 class to be constrained to content width */
-      header {
-        border-bottom: none;
-      }
-
-      /* Create constrained border that matches the container width */
-      header::before {
-        content: "";
-        position: absolute;
-        bottom: 0;
-        left: 50%;
-        transform: translateX(-50%);
-        width: calc(100% - 2.5rem);
-        height: 2px;
-        background: rgba(0, 0, 0, 0.1);
-        transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1),
-          left 0.6s cubic-bezier(0.4, 0, 0.2, 1),
-          transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-        transform-origin: center;
-      }
-
-      /* Scrolled State - Translucent background with full-width border */
+      /* Scrolled State */
       header.scrolled {
-        background: rgba(243, 241, 235, 0.85) !important;
+        background: rgba(243, 241, 235, 0.85);
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
         padding-top: 1rem;
         padding-bottom: 1rem;
       }
 
-      /* Expand the constrained border to full width seamlessly */
+      /* Expand border to full width on scroll */
       header.scrolled::before {
-        left: 50%;
-        transform: translateX(-50%);
-        width: 100vw;
-      }
-
-      /* Remove the ::after border since we're using ::before */
-      header.scrolled::after {
-        display: none;
+        width: 100%;
+        max-width: 100%;
       }
 
       /* Nav link journey effect - header only */
@@ -716,9 +752,9 @@
         left: 0;
         right: 0;
         height: 3px;
-        background: linear-gradient(90deg, 
-          transparent 0%, 
-          rgba(30, 58, 95, 0.2) 50%, 
+        background: linear-gradient(90deg,
+          transparent 0%,
+          rgba(30, 58, 95, 0.2) 50%,
           transparent 100%);
         opacity: 0;
         transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1);
@@ -838,8 +874,8 @@
         content: "";
         position: absolute;
         inset: 0;
-        background: linear-gradient(180deg, 
-          rgba(30, 58, 95, 0.05) 0%, 
+        background: linear-gradient(180deg,
+          rgba(30, 58, 95, 0.05) 0%,
           transparent 50%,
           rgba(30, 58, 95, 0.05) 100%);
         opacity: 0;
@@ -916,7 +952,7 @@
           height: 56px;
           border-radius: 20px;
         }
-        
+
         .scroll-indicator-new i {
           width: 16px;
           height: 16px;
@@ -994,8 +1030,8 @@
 
       @media (max-width: 640px) {
         /* Better mobile spacing */
-        .hero-cta-primary,
-        .hero-cta-secondary {
+        .cta-primary,
+        .cta-secondary {
           width: 100%;
           justify-content: center;
         }
@@ -1005,259 +1041,1136 @@
           justify-content: center;
         }
       }
+
+      /* ========================================================================
+         HERO SECTION - COMPLETE PURE CSS
+         ======================================================================== */
+
+      /* Hero Container & Layout */
+      #hero-section {
+        position: relative;
+        min-height: 85vh;
+        display: flex;
+        align-items: center;
+        overflow: hidden;
+        background: var(--canvas);
+        padding: 4rem 0 2rem;
+      }
+
+      .hero-background {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+
+      .hero-blob {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(80px);
+      }
+
+      .hero-blob-1 {
+        top: 15%;
+        left: 8%;
+        width: 400px;
+        height: 400px;
+        background: rgba(30, 58, 95, 0.02);
+      }
+
+      .hero-blob-2 {
+        bottom: 20%;
+        right: 12%;
+        width: 350px;
+        height: 350px;
+        background: rgba(45, 90, 142, 0.03);
+      }
+
+      .hero-line {
+        position: absolute;
+        width: 1px;
+      }
+
+      .hero-line-1 {
+        top: 0;
+        right: 25%;
+        height: 40%;
+        background: linear-gradient(to bottom, transparent, rgba(30, 58, 95, 0.1), transparent);
+        transform: rotate(12deg);
+      }
+
+      .hero-line-2 {
+        bottom: 0;
+        left: 15%;
+        height: 35%;
+        background: linear-gradient(to top, transparent, rgba(30, 58, 95, 0.08), transparent);
+        transform: rotate(-12deg);
+      }
+
+      .hero-container {
+        position: relative;
+        z-index: 10;
+        width: 100%;
+        max-width: 1600px;
+        margin: 0 auto;
+        padding: 8rem 1rem;
+      }
+
+      @media (min-width: 640px) {
+        .hero-container {
+          padding: 2rem 2rem;
+        }
+      }
+
+      @media (min-width: 768px) {
+        .hero-container {
+          padding: 2.5rem 2.5rem;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .hero-container {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 3rem;
+          align-items: center;
+          padding: 3rem 3rem;
+        }
+      }
+
+      @media (min-width: 1280px) {
+        .hero-container {
+          padding: 3rem 4rem;
+        }
+      }
+
+      .hero-left {
+        display: flex;
+        flex-direction: column;
+        gap: 3rem;
+      }
+
+      .hero-right {
+        position: relative;
+        margin-top: 3rem;
+        width: 100%;
+        height: 450px;
+      }
+
+      @media (min-width: 768px) {
+        .hero-right {
+          height: 500px;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .hero-right {
+          margin-top: 0;
+          height: 550px;
+        }
+      }
+
+      /* Eyebrow Section */
+      .hero-eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+
+      .hero-live-indicator {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .hero-dot-container {
+        position: relative;
+        width: 0.5rem;
+        height: 0.5rem;
+      }
+
+      .hero-dot {
+        width: 0.5rem;
+        height: 0.5rem;
+        background: var(--navy);
+        border-radius: 50%;
+      }
+
+      .hero-dot-ping {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 0.5rem;
+        height: 0.5rem;
+        background: var(--navy);
+        border-radius: 50%;
+        opacity: 0.75;
+      }
+
+      .hero-live-text {
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: var(--navy);
+        letter-spacing: 0.25em;
+      }
+
+      .hero-divider {
+        height: 1px;
+        width: 3rem;
+        background: linear-gradient(to right, rgba(30, 58, 95, 0.4), transparent);
+      }
+
+      .hero-stat-text {
+        font-size: 0.75rem;
+        color: var(--muted);
+        letter-spacing: 0.025em;
+      }
+
+      /* Headline Section */
+      .hero-headline-section {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+      }
+
+      .hero-main-title {
+        position: relative;
+      }
+
+      .hero-title-line {
+        display: block;
+        margin-top: 0.25rem;
+        font-size: clamp(2.5rem, 7vw, 4.5rem);
+        font-weight: 300;
+        letter-spacing: -0.045em;
+        line-height: 1;
+        color: var(--ink);
+      }
+
+      .hero-title-faded {
+        color: rgba(6, 6, 6, 0.3);
+      }
+
+      .hero-title-emphasis {
+        position: relative;
+        display: inline-block;
+        margin-left: 1rem;
+      }
+
+      .hero-title-italic {
+        position: relative;
+        z-index: 10;
+        font-style: italic;
+        font-weight: 500;
+      }
+
+      .hero-title-underline {
+        position: absolute;
+        bottom: 0.5rem;
+        left: 0;
+        right: 0;
+        height: 0.75rem;
+        background: rgba(30, 58, 95, 0.1);
+        transform: rotate(-1deg);
+        z-index: -10;
+      }
+
+      /* Stats Bar */
+      .hero-stats-bar {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        padding-top: 1rem;
+        flex-wrap: wrap;
+        font-size: 0.875rem;
+      }
+
+      .hero-stat-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .hero-icon {
+        width: 1rem;
+        height: 1rem;
+        color: var(--navy);
+      }
+
+      .hero-stat-label-bold {
+        font-weight: 500;
+        color: var(--ink);
+      }
+
+      .hero-stat-label {
+        color: var(--muted);
+      }
+
+      .hero-stat-divider {
+        width: 1px;
+        height: 1rem;
+        background: var(--border);
+      }
+
+      /* Description Section */
+      .hero-description-section {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .hero-description {
+        font-size: 1rem;
+        line-height: 1.65;
+        color: rgba(6, 6, 6, 0.7);
+        font-weight: 300;
+        max-width: 32rem;
+      }
+
+      .hero-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+      }
+
+      /* CTA Group */
+      .hero-cta-group {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        margin-top: 0.5rem;
+      }
+
+      .cta-text,
+      .cta-icon {
+        position: relative;
+        z-index: 10;
+      }
+
+      .cta-icon {
+        width: 1rem;
+        height: 1rem;
+      }
+
+      /* Image Gallery Container */
+      .hero-right .relative {
+        position: relative;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* Animations */
+      @keyframes scrollLine {
+        0% {
+          transform: translateY(-100%);
+          opacity: 0;
+        }
+        50% {
+          opacity: 1;
+        }
+        100% {
+          transform: translateY(100%);
+          opacity: 0;
+        }
+      }
+
+      .animate-scroll-line {
+        animation: scrollLine 2s ease-in-out infinite;
+      }
+
+      @keyframes pulse {
+        0%, 100% {
+          opacity: 0.9;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.6;
+          transform: scale(0.9);
+        }
+      }
+
+      @keyframes ping {
+        75%, 100% {
+          transform: scale(2);
+          opacity: 0;
+        }
+      }
+
+      .animate-pulse {
+        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      }
+
+      .animate-ping {
+        animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
+      }
+
+      @keyframes bounce {
+        0%, 100% {
+          transform: translateY(-25%);
+          animation-timing-function: cubic-bezier(0.8, 0, 1, 1);
+        }
+        50% {
+          transform: translateY(0);
+          animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+        }
+      }
+
+      .animate-bounce {
+        animation: bounce 1s infinite;
+      }
+
+      /* Image Gallery Styles */
+      .image-gallery {
+        position: relative;
+        height: 600px;
+      }
+
+      @media (min-width: 1024px) {
+        .image-gallery {
+          height: 700px;
+        }
+      }
+
+      .image-card-bg {
+        position: absolute;
+        top: 1.5rem;
+        right: 1.5rem;
+        width: 75%;
+        height: 70%;
+        border: 1px solid rgba(6, 6, 6, 0.08);
+        background: rgba(255, 255, 255, 0.5);
+        backdrop-filter: blur(10px);
+        transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+        z-index: 1;
+      }
+
+      .image-card-main {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 90%;
+        height: 80%;
+        overflow: hidden;
+        box-shadow: 0 25px 50px -12px rgba(30, 58, 95, 0.1);
+        border: 1px solid rgba(6, 6, 6, 0.1);
+        background: #fefdf9;
+        transition: transform 0.7s ease-out;
+        z-index: 2;
+      }
+
+      .image-overlay {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 1.5rem;
+        background: linear-gradient(to top, rgba(6, 6, 6, 0.8), rgba(6, 6, 6, 0.4), transparent);
+        z-index: 10;
+      }
+
+      .image-previews {
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        display: flex;
+        gap: 0.5rem;
+        z-index: 20;
+      }
+
+      .preview-btn {
+        width: 5rem;
+        height: 5rem;
+        overflow: hidden;
+        border: 2px solid rgba(254, 253, 249, 0.5);
+        transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        opacity: 0.6;
+        cursor: pointer;
+        background: none;
+        padding: 0;
+      }
+
+      .preview-btn:hover {
+        opacity: 1;
+        transform: scale(1.05);
+      }
+
+      .preview-btn.active {
+        border-color: #1e3a5f;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        opacity: 1;
+        transform: scale(1.05);
+      }
+
+      .preview-btn img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .stat-card {
+        position: absolute;
+        top: 4rem;
+        left: -2rem;
+        background: #fefdf9;
+        border: 1px solid rgba(6, 6, 6, 0.1);
+        padding: 1.25rem;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        cursor: default;
+        backdrop-filter: blur(4px);
+      }
+
+      .stat-card:hover {
+        transform: translateY(-4px);
+      }
+
+      .badge-card {
+        position: absolute;
+        bottom: 8rem;
+        right: -1.5rem;
+        background: #1e3a5f;
+        color: #fefdf9;
+        padding: 0.75rem 1rem;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        cursor: default;
+      }
+
+      .badge-card:hover {
+        transform: scale(1.05);
+      }
+
+      /* Scroll Indicator */
+      .scroll-indicator {
+        position: absolute;
+        bottom: 2.5rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        cursor: pointer;
+      }
+
+      .scroll-line {
+        width: 1px;
+        height: 3rem;
+        background: linear-gradient(to bottom, rgba(30, 58, 95, 0.4), rgba(30, 58, 95, 0.2), transparent);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .scroll-line-inner {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 100%;
+        background: linear-gradient(to bottom, #1e3a5f, transparent);
+        animation: scrollLine 2s ease-in-out infinite;
+      }
+
+      /* Parallax Container */
+      .parallax-container {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: rgba(30, 58, 95, 0.05);
+      }
+
+      .parallax-image {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        will-change: transform;
+        transform: translate3d(0, 0, 0);
+      }
+
+      .parallax-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        user-select: none;
+        transition: opacity 0.3s ease;
+      }
+
+      #mainImageElement {
+        opacity: 1;
+        display: block;
+        position: relative;
+        z-index: 1;
+      }
+
+      .parallax-overlay {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to bottom, rgba(6, 6, 6, 0.25), rgba(6, 6, 6, 0.1), transparent);
+        pointer-events: none;
+      }
+
+      /* Kyoto Parallax Section - Explicit Heights */
+      /* Parallax Section Styles */
+      .parallax-section {
+        position: relative;
+        width: 100%;
+        background: var(--canvas);
+        padding: 5rem 0;
+      }
+
+      @media (min-width: 768px) {
+        .parallax-section {
+          padding: 7rem 0;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .parallax-section {
+          padding: 9rem 0;
+        }
+      }
+
+      .parallax-section-content {
+        max-width: 1600px;
+        margin: 0 auto 3rem;
+        padding: 0 1rem;
+      }
+
+      @media (min-width: 640px) {
+        .parallax-section-content {
+          padding: 0 1.5rem;
+        }
+      }
+
+      @media (min-width: 768px) {
+        .parallax-section-content {
+          padding: 0 2rem;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .parallax-section-content {
+          padding: 0 4rem;
+        }
+      }
+
+      @media (min-width: 1280px) {
+        .parallax-section-content {
+          padding: 0 5rem;
+        }
+      }
+
+      .parallax-section-intro {
+        max-width: 42rem;
+      }
+
+      .parallax-section-label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-weight: 600;
+        letter-spacing: 0.3em;
+        margin-bottom: 1rem;
+      }
+
+      .parallax-section-title {
+        font-size: clamp(2rem, 5vw, 3.5rem);
+        font-weight: 300;
+        letter-spacing: -0.025em;
+        color: var(--ink);
+        line-height: 1.1;
+      }
+
+      .parallax-section-subtitle {
+        display: block;
+        color: rgba(6, 6, 6, 0.4);
+        font-style: italic;
+      }
+
+      .parallax-hero {
+        position: relative;
+      }
+
+      .parallax-frame {
+        position: absolute;
+        top: 2rem;
+        left: 2rem;
+        right: 2rem;
+        bottom: 2rem;
+        border: 1px solid rgba(254, 253, 249, 0.3);
+        pointer-events: none;
+        z-index: 10;
+      }
+
+      #kyotoContainer {
+        position: relative;
+        overflow: hidden;
+        background: rgba(30, 58, 95, 0.05);
+        width: 100%;
+        height: 55vh;
+      }
+
+      @media (min-width: 640px) {
+        #kyotoContainer {
+          height: 60vh;
+        }
+      }
+
+      @media (min-width: 768px) {
+        #kyotoContainer {
+          height: 70vh;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        #kyotoContainer {
+          height: 75vh;
+        }
+      }
+
+      @media (min-width: 1280px) {
+        #kyotoContainer {
+          height: 80vh;
+        }
+      }
+
+      #kyotoImage {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        height: 100%;
+        will-change: transform;
+        transform: translate3d(0, 0, 0);
+      }
+
+      #kyotoImage img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        user-select: none;
+      }
+
+      .caption-card {
+        position: absolute;
+        bottom: 3rem;
+        right: 2rem;
+        max-width: 28rem;
+        background: rgba(254, 253, 249, 0.95);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(6, 6, 6, 0.1);
+        padding: 2rem;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        transition: all 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+        cursor: default;
+      }
+
+      .caption-card:hover {
+        transform: translateY(-4px);
+      }
+
+      .caption-card-label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        color: var(--navy);
+        font-weight: 600;
+        letter-spacing: 0.25em;
+        margin-bottom: 0.75rem;
+      }
+
+      .caption-card-text {
+        font-size: 1rem;
+        line-height: 1.625;
+        color: rgba(6, 6, 6, 0.8);
+        margin-bottom: 1rem;
+      }
+
+      .caption-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--navy);
+        transition: color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        text-decoration: none;
+      }
+
+      .caption-link:hover {
+        color: var(--ink);
+      }
+
+      .caption-icon {
+        width: 1rem;
+        height: 1rem;
+      }
+
+      /* Image Overlay Styles */
+      .image-info {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+      }
+
+      .image-city {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: var(--sheet);
+        margin-bottom: 0.25rem;
+      }
+
+      .image-country {
+        font-size: 0.875rem;
+        color: rgba(254, 253, 249, 0.7);
+      }
+
+      .image-stats {
+        text-align: right;
+      }
+
+      .image-stats-label {
+        font-size: 0.75rem;
+        color: rgba(254, 253, 249, 0.6);
+        margin-bottom: 0.25rem;
+      }
+
+      .image-stats-value {
+        font-size: 1.125rem;
+        font-weight: 700;
+        color: var(--sheet);
+      }
+
+      /* Stat Card Styles */
+      .stat-card-label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        color: var(--muted);
+        letter-spacing: 0.05em;
+        margin-bottom: 0.5rem;
+      }
+
+      .stat-card-value {
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+      }
+
+      .stat-card-number {
+        font-size: 1.875rem;
+        font-weight: 700;
+        color: var(--navy);
+        letter-spacing: -0.025em;
+      }
+
+      .stat-card-unit {
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
+
+      .stat-card-detail {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.75rem;
+        color: var(--navy);
+        margin-top: 0.5rem;
+      }
+
+      .stat-card-dot-outer {
+        width: 0.75rem;
+        height: 0.75rem;
+        border-radius: 50%;
+        background: rgba(30, 58, 95, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .stat-card-dot-inner {
+        width: 0.375rem;
+        height: 0.375rem;
+        border-radius: 50%;
+        background: var(--navy);
+      }
+
+      /* Badge Card Styles */
+      .badge-card-label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 0.25rem;
+      }
+
+      .badge-card-number {
+        font-size: 1.5rem;
+        font-weight: 700;
+      }
+
+      .badge-card-text {
+        font-size: 0.75rem;
+        opacity: 0.8;
+      }
+
+      /* Scroll Indicator Styles */
+      .scroll-label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-weight: 500;
+        letter-spacing: 0.2em;
+      }
+
+      .scroll-icon {
+        width: 1rem;
+        height: 1rem;
+        color: var(--navy);
+        opacity: 0.6;
+      }
+
+      .play-icon {
+        width: 0.75rem;
+        height: 0.75rem;
+        color: var(--navy);
+        margin-left: 2px;
+      }
+
     </style>
   </head>
   <body class="min-h-screen bg-canvas font-sans text-ink antialiased">
     <!-- Header -->
-    <header
-      id="mainHeader"
-      class="fade-in-initial border-b-2 border-ink/10 pb-5"
-    >
-      <div class="flex items-baseline gap-3">
-        <p class="font-display text-2xl font-medium tracking-tight">Kōsui</p>
-      </div>
-      <nav
-        class="flex items-center justify-center gap-2 text-[0.65rem] font-medium uppercase tracking-[0.4em]"
-      >
-        <a
-          href="#features"
-          class="px-5 py-2.5 text-muted transition-all duration-300 hover:text-ink"
-          >Features</a
+    <header id="mainHeader" class="fade-in-initial">
+      <div class="header-content">
+        <div class="flex items-baseline gap-3">
+          <p class="font-display text-2xl font-medium tracking-tight">Kōsui</p>
+        </div>
+        <nav
+          class="flex items-center justify-center gap-2 text-[0.65rem] font-medium uppercase tracking-[0.4em]"
         >
-        <a
-          href="#pricing"
-          class="px-5 py-2.5 text-muted transition-all duration-300 hover:text-ink"
-          >Pricing</a
-        >
-        <a
-          href="#testimonials"
-          class="px-5 py-2.5 text-muted transition-all duration-300 hover:text-ink"
-          >Reviews</a
-        >
-      </nav>
-      <div>
-        <a
-          href="/auth"
-          class="border border-navy bg-navy px-4 py-2 text-xs uppercase tracking-[0.3em] text-white transition hover:bg-navy/90"
-        >
-          Get Started
-        </a>
+          <a
+            href="#features"
+            class="px-5 py-2.5 text-muted transition-all duration-300 hover:text-ink"
+            >Features</a
+          >
+          <a
+            href="#pricing"
+            class="px-5 py-2.5 text-muted transition-all duration-300 hover:text-ink"
+            >Pricing</a
+          >
+          <a
+            href="#testimonials"
+            class="px-5 py-2.5 text-muted transition-all duration-300 hover:text-ink"
+            >Reviews</a
+          >
+        </nav>
+        <div>
+          <a
+            href="/auth"
+            class="border border-navy bg-navy px-4 py-2 text-xs uppercase tracking-[0.3em] text-white transition hover:bg-navy/90"
+          >
+            Get Started
+          </a>
+        </div>
       </div>
     </header>
 
-    <!-- Hero Section - Sleek & Elegant Design -->
-    <section
-      class="relative min-h-screen flex items-center bg-canvas overflow-hidden"
-      id="hero-section"
-    >
-      <!-- Subtle Background Elements -->
-      <div class="absolute inset-0 overflow-hidden pointer-events-none">
-        <div class="floating-orb orb-1"></div>
-        <div class="floating-orb orb-2"></div>
-        <div class="floating-orb orb-3"></div>
-        <div class="grid-pattern"></div>
-        <div class="gradient-glow glow-1"></div>
-        <div class="gradient-glow glow-2"></div>
-      </div>
+    <!-- Hero Section -->
+    <section id="hero-section">
+        <!-- Organic background elements -->
+        <div class="hero-background">
+            <!-- Floating organic shapes -->
+            <div id="blob1" class="hero-blob hero-blob-1"></div>
+            <div id="blob2" class="hero-blob hero-blob-2"></div>
 
-      <!-- Main Content Container -->
-      <div class="relative z-10 w-full mx-auto max-w-7xl px-4 sm:px-6 md:px-8 lg:px-12" style="padding-top: clamp(8rem, 15vh, 10rem); padding-bottom: clamp(7rem, 13vh, 9rem);">
-        <div class="grid lg:grid-cols-[1fr_1.15fr] gap-10 lg:gap-20 items-center">
-          <!-- Left: Content -->
-          <div class="max-w-xl mx-auto lg:mx-0">
-            <!-- Badge -->
-            <div
-              class="hero-fade-in inline-flex items-center gap-3 mb-6 md:mb-8"
-              style="animation-delay: 0.1s"
-            >
-              <span class="pulse-dot"></span>
-              <span class="text-[0.6875rem] font-light uppercase tracking-[0.25em] text-muted leading-relaxed">Trusted by 10,000+ Travelers</span>
-            </div>
-
-            <!-- Heading -->
-            <h1
-              class="hero-fade-in mb-6 md:mb-8"
-              style="animation-delay: 0.2s"
-            >
-              <span class="block text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-light tracking-[-0.03em] leading-[1.05] text-ink mb-2">
-                Your Journey
-              </span>
-              <span class="block text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-normal tracking-[-0.03em] leading-[1.05] text-ink">
-                Starts Here
-              </span>
-            </h1>
-
-            <!-- Description -->
-            <p
-              class="hero-fade-in text-base sm:text-lg md:text-xl leading-[1.75] text-muted font-light mb-8 md:mb-10 max-w-lg"
-              style="animation-delay: 0.3s"
-            >
-              Transform the way you plan travel. Collaborate in real-time, track every detail, and create unforgettable experiences with our AI-powered platform.
-            </p>
-
-            <!-- Feature Pills -->
-            <div
-              class="hero-fade-in flex flex-wrap gap-3 mb-8 md:mb-10"
-              style="animation-delay: 0.35s"
-            >
-              <div class="feature-pill">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                <span>AI-Powered</span>
-              </div>
-              <div class="feature-pill">
-                <i data-lucide="users" class="w-3.5 h-3.5"></i>
-                <span>Team Collaboration</span>
-              </div>
-              <div class="feature-pill">
-                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                <span>100% Secure</span>
-              </div>
-            </div>
-
-            <!-- CTAs -->
-            <div
-              class="hero-fade-in flex flex-col sm:flex-row gap-3.5 mb-10 md:mb-12"
-              style="animation-delay: 0.4s"
-            >
-              <a
-                href="/auth"
-                class="hero-cta-primary inline-flex items-center justify-center px-7 sm:px-8 py-3.5 bg-navy text-sheet border border-navy text-xs font-semibold uppercase tracking-[0.15em] transition-all duration-300 whitespace-nowrap"
-              >
-                Start Free Trial
-              </a>
-              <a
-                href="#features"
-                class="hero-cta-secondary group inline-flex items-center justify-center gap-2 px-7 sm:px-8 py-3.5 bg-transparent text-ink border border-ink/20 text-xs font-semibold uppercase tracking-[0.15em] transition-all duration-300 whitespace-nowrap"
-              >
-                <span>Explore Features</span>
-                <i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform duration-300"></i>
-              </a>
-            </div>
-
-            <!-- Social Proof - Polished -->
-            <div
-              class="hero-fade-in flex flex-wrap items-center gap-4 mt-8 md:mt-10"
-              style="animation-delay: 0.45s;"
-            >
-              <div class="flex items-center gap-4">
-                <div class="flex -space-x-2">
-                  <div class="w-8 h-8 border-2 border-sheet bg-navy flex items-center justify-center text-[0.625rem] font-semibold text-sheet relative shadow-sm transition-transform duration-300 hover:scale-110 hover:z-10" style="border-radius: 3px;">JD</div>
-                  <div class="w-8 h-8 border-2 border-sheet bg-navy flex items-center justify-center text-[0.625rem] font-semibold text-sheet relative shadow-sm transition-transform duration-300 hover:scale-110 hover:z-10" style="border-radius: 3px;">SM</div>
-                  <div class="w-8 h-8 border-2 border-sheet bg-navy flex items-center justify-center text-[0.625rem] font-semibold text-sheet relative shadow-sm transition-transform duration-300 hover:scale-110 hover:z-10" style="border-radius: 3px;">AK</div>
-                  <div class="w-8 h-8 border-2 border-sheet bg-sheet flex items-center justify-center text-[0.625rem] font-semibold text-navy relative shadow-sm transition-transform duration-300 hover:scale-110 hover:z-10" style="border-radius: 3px;">+10K</div>
-                </div>
-                <div class="h-6 w-px bg-border"></div>
-                <div class="flex items-center gap-2">
-                  <div class="flex items-center gap-0.5">
-                    <i data-lucide="star" class="w-4 h-4 fill-navy text-navy"></i>
-                    <i data-lucide="star" class="w-4 h-4 fill-navy text-navy"></i>
-                    <i data-lucide="star" class="w-4 h-4 fill-navy text-navy"></i>
-                    <i data-lucide="star" class="w-4 h-4 fill-navy text-navy"></i>
-                    <i data-lucide="star" class="w-4 h-4 fill-navy text-navy"></i>
-                  </div>
-                  <p class="text-[0.75rem] text-muted font-semibold">Rated 5/5 by travelers</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right: Visual Cards -->
-          <div class="hero-fade-in relative lg:block hidden mt-8 lg:mt-0" style="animation-delay: 0.25s">
-            <div class="hero-visual-card relative">
-              <!-- Floating Cards Stack -->
-              <div class="travel-card card-1">
-                <div class="flex items-start justify-between mb-5">
-                  <div class="flex-1">
-                    <p class="text-xs uppercase tracking-wider text-muted mb-1.5 font-medium">Next Trip</p>
-                    <h3 class="text-2xl font-semibold text-ink tracking-tight">Tokyo Adventure</h3>
-                  </div>
-                  <div class="w-14 h-14 rounded-full bg-gradient-to-br from-navy to-navy-light flex items-center justify-center flex-shrink-0 shadow-lg">
-                    <i data-lucide="plane" class="w-7 h-7 text-sheet"></i>
-                  </div>
-                </div>
-                <div class="space-y-3.5 mb-5">
-                  <div class="flex items-center gap-2.5 text-sm text-ink">
-                    <div class="w-8 h-8 rounded border border-border bg-navy/5 flex items-center justify-center flex-shrink-0">
-                      <i data-lucide="calendar" class="w-4 h-4 text-navy"></i>
-                    </div>
-                    <span class="font-medium">March 15-22, 2025</span>
-                  </div>
-                  <div class="flex items-center gap-2.5 text-sm text-ink">
-                    <div class="w-8 h-8 rounded border border-border bg-navy/5 flex items-center justify-center flex-shrink-0">
-                      <i data-lucide="map-pin" class="w-4 h-4 text-navy"></i>
-                    </div>
-                    <span class="font-medium">8 Days · 12 Activities</span>
-                  </div>
-                  <div class="flex items-center gap-2.5">
-                    <div class="flex -space-x-2">
-                      <div class="w-7 h-7 rounded-full border-2 border-sheet bg-navy shadow-sm"></div>
-                      <div class="w-7 h-7 rounded-full border-2 border-sheet bg-navy-light shadow-sm"></div>
-                      <div class="w-7 h-7 rounded-full border-2 border-sheet bg-gradient-to-br from-navy to-navy-light shadow-sm"></div>
-                    </div>
-                    <span class="text-xs text-muted font-medium">3 travelers</span>
-                  </div>
-                </div>
-                <div class="pt-4 border-t border-border flex items-center justify-between">
-                  <div>
-                    <p class="text-xs text-muted mb-1 uppercase tracking-wide font-medium">Budget</p>
-                    <p class="text-xl font-bold text-navy tracking-tight">$3,500</p>
-                  </div>
-                  <div class="px-3.5 py-1.5 bg-navy/10 text-navy text-xs font-semibold uppercase tracking-wide">
-                    85% Planned
-                  </div>
-                </div>
-              </div>
-
-              <div class="travel-card card-2">
-                <div class="flex items-center justify-between mb-4">
-                  <h4 class="font-semibold text-ink text-base">Flight Tracker</h4>
-                  <span class="px-2.5 py-1 bg-navy/10 text-navy text-xs font-semibold uppercase tracking-wide">On Time</span>
-                </div>
-                <div class="space-y-3">
-                  <div class="flex items-center justify-between text-sm text-ink">
-                    <span class="font-bold text-base tracking-tight">SFO</span>
-                    <div class="flex-1 mx-3 h-px bg-border relative">
-                      <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-                        <i data-lucide="arrow-right" class="w-4 h-4 text-muted"></i>
-                      </div>
-                    </div>
-                    <span class="font-bold text-base tracking-tight">NRT</span>
-                  </div>
-                  <div class="h-1.5 bg-border rounded-full overflow-hidden relative">
-                    <div class="h-full w-3/4 bg-gradient-to-r from-navy via-navy-light to-navy rounded-full transition-all duration-1000"></div>
-                  </div>
-                  <p class="text-xs text-muted font-medium">Departing in 2 hours</p>
-                </div>
-              </div>
-
-              <div class="travel-card card-3">
-                <div class="flex items-center gap-3.5">
-                  <div class="w-12 h-12 bg-gradient-to-br from-navy/15 to-navy-light/15 border border-navy/20 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <i data-lucide="check" class="w-6 h-6 text-navy"></i>
-                  </div>
-                  <div class="flex-1 min-w-0">
-                    <p class="text-sm font-semibold text-ink mb-0.5">Hotel Booked</p>
-                    <p class="text-xs text-muted truncate font-medium">Grand Hyatt Tokyo</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+            <!-- Diagonal accent lines -->
+            <div class="hero-line hero-line-1"></div>
+            <div class="hero-line hero-line-2"></div>
         </div>
-      </div>
 
-      <!-- Scroll Indicator - Redesigned -->
-      <div class="scroll-indicator-container">
-        <button 
-          type="button"
-          class="scroll-indicator-new"
-          aria-label="Scroll to next section"
-        >
-          <i data-lucide="chevron-down"></i>
-        </button>
-      </div>
+        <!-- Main Content -->
+        <div class="hero-container">
+            <!-- Left Column -->
+            <div class="hero-left">
+                <!-- Large, editorial headline -->
+                <div class="hero-fade-in hero-headline-section" style="animation-delay: 0.2s;">
+                    <h1 class="hero-main-title">
+                        <span class="hero-title-line">Your Journey,</span>
+                        <span class="hero-title-line">
+                            <span class="hero-title-faded">Perfectly</span>
+                            <span class="hero-title-emphasis">
+                                <span class="hero-title-italic">Orchestrated</span>
+                                <div class="hero-title-underline"></div>
+                            </span>
+                        </span>
+                    </h1>
+
+                    <!-- Dynamic stats bar -->
+                    <div class="hero-stats-bar">
+                        <div class="hero-stat-item">
+                            <svg class="hero-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                            </svg>
+                            <span class="hero-stat-label-bold">AI-Powered</span>
+                        </div>
+                        <div class="hero-stat-divider"></div>
+                        <div class="hero-stat-item">
+                            <svg class="hero-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                            </svg>
+                            <span class="hero-stat-label">Real-time Sync</span>
+                        </div>
+                        <div class="hero-stat-divider"></div>
+                        <div class="hero-stat-item">
+                            <svg class="hero-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span class="hero-stat-label">195 Countries</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Description with better typography -->
+                <div class="hero-fade-in hero-description-section" style="animation-delay: 0.3s;">
+                    <p class="hero-description">
+                        Transform scattered ideas into seamless itineraries. Collaborate in real-time, get intelligent suggestions, and watch your perfect trip come together.
+                    </p>
+
+                    <!-- Feature highlights -->
+                    <div class="hero-pills">
+                        <div class="feature-pill">Smart Itineraries</div>
+                        <div class="feature-pill">Live Collaboration</div>
+                        <div class="feature-pill">Budget Tracking</div>
+                    </div>
+                </div>
+
+                <!-- CTA Group -->
+                <div class="hero-fade-in hero-cta-group" style="animation-delay: 0.35s;">
+                    <a href="/auth" class="cta-primary">
+                        <span>Start Planning Free</span>
+                    </a>
+
+                    <button class="cta-secondary">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 1.25rem; height: 1.25rem;">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>Watch Demo</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Column - Featured Image Gallery -->
+            <div class="hero-right hero-fade-in" style="animation-delay: 0.25s;">
+                <div class="relative">
+                    <!-- Background card - decorative -->
+                    <div id="cardBg" class="image-card-bg"></div>
+
+                    <!-- Main image card -->
+                    <div id="cardMain" class="image-card-main">
+                        <div id="mainImageContainer" class="parallax-container">
+                            <div id="mainImage" class="parallax-image">
+                                <img id="mainImageElement" src="https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?q=80&w=800&auto=format&fit=crop" alt="Tokyo travel destination" />
+                            </div>
+                            <div class="parallax-overlay"></div>
+                        </div>
+
+                        <!-- Image overlay info -->
+                        <div class="image-overlay">
+                            <div class="image-info">
+                                <div class="image-location">
+                                    <h3 id="cityName" class="image-city">Tokyo</h3>
+                                    <p id="countryName" class="image-country">Japan</p>
+                                </div>
+                                <div class="image-stats">
+                                    <p class="image-stats-label">Active travelers</p>
+                                    <p id="travelers" class="image-stats-value">2.4k</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Small preview cards -->
+                    <div class="image-previews">
+                        <button class="preview-btn active" data-index="0">
+                            <img src="https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?q=80&w=800&auto=format&fit=crop" alt="Tokyo" />
+                        </button>
+                        <button class="preview-btn" data-index="1">
+                            <img src="https://images.unsplash.com/photo-1613395877344-13d4a8e0d49e?q=80&w=800&auto=format&fit=crop" alt="Santorini" />
+                        </button>
+                        <button class="preview-btn" data-index="2">
+                            <img src="https://images.unsplash.com/photo-1537996194471-e657df975ab4?q=80&w=800&auto=format&fit=crop" alt="Bali" />
+                        </button>
+                    </div>
+
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Scroll Indicator -->
+        <div class="scroll-indicator" id="scrollIndicator">
+            <span class="scroll-label">Scroll</span>
+            <div class="scroll-line">
+                <div class="scroll-line-inner"></div>
+            </div>
+            <svg class="scroll-icon animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+        </div>
     </section>
 
+    <!-- Full-Width Parallax Section -->
+    <div class="parallax-section">
+        <!-- Section intro -->
+        <div class="parallax-section-content">
+            <div class="parallax-section-intro">
+                <p class="parallax-section-label">Featured Destination</p>
+                <h2 class="parallax-section-title">
+                    Where will your story
+                    <span class="parallax-section-subtitle">take you next?</span>
+                </h2>
+            </div>
+        </div>
+
+        <!-- Hero parallax image -->
+        <div class="parallax-hero hero-fade-in" style="animation-delay: 0.4s;">
+            <!-- Asymmetric frame overlay -->
+            <div class="parallax-frame"></div>
+
+            <div id="kyotoContainer">
+                <div id="kyotoImage">
+                    <img src="https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?q=80&w=2000&auto=format&fit=crop" alt="Kyoto bamboo forest" />
+                </div>
+                <div class="parallax-overlay"></div>
+            </div>
+
+            <!-- Floating caption card -->
+            <div class="caption-card">
+                <p class="caption-card-label">Kyoto, Japan</p>
+                <p class="caption-card-text">
+                    Ancient temples meet modern innovation. Discover tranquility in the bamboo groves of Arashiyama.
+                </p>
+                <a href="#" class="caption-link">
+                    <span>Explore Itinerary</span>
+                    <svg class="caption-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7l9.586-9.586a2 2 0 012.828 0L21 9l-9 9H3v-6.172a2 2 0 01.586-1.414z" />
+                    </svg>
+                </a>
+            </div>
+        </div>
+    </div>
       <!-- Stats Section -->
       <section class="py-16 px-5 bg-sheet border border-border">
         <div class="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-8">
@@ -2161,7 +3074,98 @@
 
       // Check initial scroll position
       handleNavbarScroll();
+
+      // ============================================================================
+      // PARALLAX SCROLL EFFECT (Based on ParallaxImage.tsx)
+      // ============================================================================
+
+      /**
+       * Initialize parallax scroll effect for image section
+       * Based on the ParallaxImage React component logic
+       */
+      function initParallaxEffect() {
+        const container = document.getElementById('parallax-container');
+        const image = document.getElementById('parallax-image');
+
+        if (!container || !image) {
+          console.warn('Parallax elements not found', { container, image });
+          return;
+        }
+
+        let ticking = false;
+
+        const updateParallax = () => {
+          if (!container || !image) return;
+
+          const isMobile = window.innerWidth < 1024;
+
+          // On mobile/tablet: disable parallax, use static image with scale only
+          if (isMobile) {
+            image.style.transform = `translate3d(0, 0, 0) scale(1)`;
+            ticking = false;
+            return;
+          }
+
+          // Desktop only: dramatic parallax effect
+          const rect = container.getBoundingClientRect();
+          const viewportHeight = window.innerHeight;
+
+          // Calculate scroll progress
+          const elementTop = rect.top;
+          const elementHeight = rect.height;
+          const scrolled = viewportHeight - elementTop;
+          const scrollRange = viewportHeight + elementHeight;
+          const scrollProgress = Math.max(0, Math.min(1, scrolled / scrollRange));
+
+          // Desktop: VERY dramatic parallax - 400px base movement!
+          const baseMovement = 400;
+          const intensity = 1.8; // Match the Hero.tsx intensity prop
+          const maxMovement = baseMovement * intensity;
+
+          // Calculate offset: moves from -maxMovement/2 at top to +maxMovement/2 at bottom
+          const parallaxOffset = (scrollProgress - 0.5) * maxMovement;
+          const scale = 1.5; // Match the Hero.tsx scale prop
+
+          // Apply transform
+          image.style.transform = `translate3d(0, ${parallaxOffset}px, 0) scale(${scale})`;
+
+          ticking = false;
+        };
+
+        const onScroll = () => {
+          if (!ticking) {
+            requestAnimationFrame(updateParallax);
+            ticking = true;
+          }
+        };
+
+        // Initial calculation
+        updateParallax();
+
+        // Add event listeners
+        window.addEventListener("scroll", onScroll, { passive: true });
+        window.addEventListener("resize", updateParallax, { passive: true });
+      }
+
+      // Initialize when DOM is ready - use multiple methods to ensure it runs
+      function startParallax() {
+        if (document.getElementById('parallax-container') && document.getElementById('parallax-image')) {
+          initParallaxEffect();
+        } else {
+          // Retry after a short delay if elements aren't ready
+          setTimeout(startParallax, 50);
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', startParallax);
+      } else {
+        startParallax();
+      }
+
     </script>
+
+    <!-- Hero Section JavaScript - Parallax, Gallery, and Interactions -->
+    <script src="../scripts/shared/hero.js"></script>
   </body>
 </html>
-
