@@ -45,7 +45,6 @@ model User {
   tripMemberships                                                     TripMember[]
   userPreferences                                                     UserPreferences?
   votes                                                               Vote[]
-  budgetCategories                                                    BudgetCategory[]
 
   @@index([authProvider, providerId], map: "idx_auth_provider")
   @@index([providerEmail], map: "idx_provider_email")
@@ -260,9 +259,7 @@ model BudgetCategory {
   categoryName    CategoryName
   allocatedAmount Float
   tripId          String       @db.Uuid
-  userId          String       @db.Uuid
   trip            Trip         @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   expenses        Expense[]
 }
 
