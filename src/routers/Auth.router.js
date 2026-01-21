@@ -626,4 +626,18 @@ router.post("/link-account", verifyToken, async (req, res, next) => {
   }
 });
 
+/**
+ * GET /auth/check
+ * Health check endpoint for authentication service
+ * Returns 200 if auth service is operational
+ */
+router.get("/check", (req, res) => {
+  res.status(200).json({
+    success: true,
+    service: "authentication",
+    status: "operational",
+    timestamp: new Date().toISOString(),
+  });
+});
+
 module.exports = router;

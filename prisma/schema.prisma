@@ -41,10 +41,11 @@ model User {
   savedPlaces                                                         SavedPlace[]
   tripsCreated                                                        Trip[]                      @relation("CreatedTrips")
   diaryEntries                                                        TripDiary[]
-  sentInvitations                                                     TripInvitation[]
+  sentInvitations                                                     TripInvitation[]            @relation("SentInvitations")
   tripMemberships                                                     TripMember[]
   userPreferences                                                     UserPreferences?
   votes                                                               Vote[]
+  budgetCategories                                                    BudgetCategory[]
 
   @@index([authProvider, providerId], map: "idx_auth_provider")
   @@index([providerEmail], map: "idx_provider_email")
@@ -140,6 +141,9 @@ model Trip {
   createdAt                 DateTime                    @default(now())
   id                        String                      @id @default(uuid()) @db.Uuid
   createdBy                 String                      @db.Uuid
+  completedAt               DateTime?
+  planningProgress          Int                         @default(0)
+  status                    TripStatus                  @default(PLANNING)
   aiLogs                    AIRecommendationLog[]
   analyticsEvents           AnalyticsEvent[]
   availabilitySlots         AvailabilitySlot[]
@@ -189,7 +193,7 @@ model TripInvitation {
   invitedBy String           @db.Uuid
   expiresAt DateTime
   createdAt DateTime         @default(now())
-  inviter   User             @relation(fields: [invitedBy], references: [id], onDelete: Cascade)
+  inviter   User             @relation("SentInvitations", fields: [invitedBy], references: [id], onDelete: Cascade)
   trip      Trip             @relation(fields: [tripId], references: [id], onDelete: Cascade)
 
   @@index([email])
@@ -256,7 +260,9 @@ model BudgetCategory {
   categoryName    CategoryName
   allocatedAmount Float
   tripId          String       @db.Uuid
+  userId          String       @db.Uuid
   trip            Trip         @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   expenses        Expense[]
 }
 
@@ -292,41 +298,6 @@ model PackingSelection {
   user       User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
-model PackingListRecommendation {
-  id String @id @default(uuid()) @db.Uuid
-
-  // Who suggested the item
-  suggestBy String @db.Uuid
-
-  // Who the suggestion is intended for
-  suggestTo String @db.Uuid
-
-  // Connected to a trip
-  tripId String @db.Uuid
-
-  // Link to template item (optional)
-  templateId String? @db.Uuid
-
-  // Custom user-created item name
-  customName String?
-
-  // Suggestion status
-  status RecommendationStatus @default(PENDING)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  suggestedBy User                 @relation("SuggestedBy", fields: [suggestBy], references: [id], onDelete: Cascade)
-  suggestedTo User                 @relation("SuggestedTo", fields: [suggestTo], references: [id], onDelete: Cascade)
-  trip        Trip                 @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  template    PackingItemTemplate? @relation(fields: [templateId], references: [id])
-
-  // Helpful indexes
-  @@index([suggestBy])
-  @@index([suggestTo])
-  @@index([tripId])
-}
-
 model Flight {
   airline                String
   flightNumber           String
@@ -353,6 +324,8 @@ model Flight {
   gate                   String?
   originAirportFull      String?
   originCity             String
+  originTimezone         String?
+  destinationTimezone    String?
   progress               Int?
   scheduledArrival       DateTime
   scheduledDeparture     DateTime
@@ -567,21 +540,6 @@ model PackingListRecommendation {
   @@index([tripId])
 }
 
-model PasswordResetToken {
-  id        String   @id @db.Uuid
-  userId    String   @db.Uuid
-  token     String   @unique
-  expiresAt DateTime
-  createdAt DateTime @default(now())
-  used      Boolean  @default(false)
-  ipAddress String?  @db.VarChar(45)
-  User      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([createdAt])
-  @@index([token])
-  @@index([userId])
-}
-
 enum QuestionType {
   multiple_choice
   scale
@@ -675,4 +633,11 @@ enum RecommendationStatus {
   PENDING
   APPROVED
   REJECTED
+}
+
+enum TripStatus {
+  PLANNING
+  PLANNING_COMPLETE
+  IN_PROGRESS
+  COMPLETED
 }

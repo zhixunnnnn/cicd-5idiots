@@ -57,9 +57,11 @@ module.exports.createFlight = withErrorHandling(
       originCity: flightData.originCity || "",
       originAirport: flightData.originAirport || "",
       originAirportFull: flightData.originAirportFull || null,
+      originTimezone: flightData.originTimezone || null,
       destinationCity: flightData.destinationCity || "",
       destinationAirport: flightData.destinationAirport || "",
       destinationAirportFull: flightData.destinationAirportFull || null,
+      destinationTimezone: flightData.destinationTimezone || null,
 
       // Times
       scheduledDeparture: flightData.scheduledDeparture,

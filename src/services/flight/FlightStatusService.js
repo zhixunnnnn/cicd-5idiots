@@ -29,7 +29,17 @@ function shouldUpdateFlightStatus(flight) {
     return false;
   }
 
+  // IMPORTANT: Check active states FIRST, even if flight is old
+  // This ensures flights stuck in "in_flight" status get updated to "landed"
+  const activeStatuses = ["scheduled", "boarding", "in_flight", "delayed"];
+  if (activeStatuses.includes(flight.status)) {
+    // Always update flights in active states, regardless of age
+    // This fixes the issue where flights that landed months ago are still marked as "in_flight"
+    return true;
+  }
+
   // Don't update if flight is too old (more than 24 hours past scheduled arrival)
+  // Only check this for flights NOT in active states
   if (flight.scheduledArrival) {
     const scheduledArrival = new Date(flight.scheduledArrival);
     const now = new Date();
@@ -38,12 +48,6 @@ function shouldUpdateFlightStatus(flight) {
     if (hoursSinceScheduledArrival > 24) {
       return false;
     }
-  }
-
-  // Update if flight is in active states
-  const activeStatuses = ["scheduled", "boarding", "in_flight", "delayed"];
-  if (activeStatuses.includes(flight.status)) {
-    return true;
   }
 
   // Update if flight is within 2 hours of scheduled departure or arrival

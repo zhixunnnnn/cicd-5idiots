@@ -180,6 +180,33 @@ router.put("/:id/status", verifyToken, async (req, res, next) => {
           try {
             apiFlightData = await getFlightDetails(flight.apiFlightId);
           } catch (apiError) {
+            // Check if this is the "more than 10 days old" error
+            // The error message contains the detail about "10 days ago" (may be truncated)
+            const errorMessage = apiError.message || '';
+            const isOldFlightError = apiError.statusCode === 400 && 
+              (errorMessage.includes('10 days') || 
+               errorMessage.includes('cannot be from more than 10') ||
+               errorMessage.includes('more than 10 days') ||
+               (errorMessage.includes('INVALID_ARGUMENT') && errorMessage.includes('fa_flight_id')));
+            
+            if (isOldFlightError) {
+              // Flight is too old for the regular API endpoint
+              // Check if flight should be marked as landed
+              if (flight.status === "in_flight" && flight.scheduledArrival) {
+                const scheduledArrival = new Date(flight.scheduledArrival);
+                const now = new Date();
+                const daysSinceScheduledArrival = (now - scheduledArrival) / (1000 * 60 * 60 * 24);
+                
+                if (daysSinceScheduledArrival > 10) {
+                  console.log(`[Flight Update] Flight ${flight.airlineCode}${flight.flightNumber} is ${daysSinceScheduledArrival.toFixed(1)} days old and API requires historical endpoint. Marking as landed.`);
+                  // Don't throw - we'll handle this in the outer catch block
+                  throw { isOldFlight: true, daysOld: daysSinceScheduledArrival };
+                }
+              }
+              // If not in_flight or no scheduled arrival, just skip API update
+              throw { isOldFlight: true, skipUpdate: true };
+            }
+            
             // If apiFlightId lookup fails (404), try searching by flight number and date
             if (apiError.statusCode === 404) {
               console.log(`[Flight Update] apiFlightId expired for ${flight.airlineCode}${flight.flightNumber}, searching by flight number and date...`);
@@ -235,10 +262,69 @@ router.put("/:id/status", verifyToken, async (req, res, next) => {
             aircraftRegistration: apiFlightData.aircraftRegistration,
             ...statusData, // User-provided data overrides API data
           };
+        } else {
+          // API didn't return data - check if flight should be marked as landed
+          // If flight is still in "in_flight" but is very old, mark it as landed
+          if (flight.status === "in_flight" && flight.scheduledArrival) {
+            const scheduledArrival = new Date(flight.scheduledArrival);
+            const now = new Date();
+            const hoursSinceScheduledArrival = (now - scheduledArrival) / (1000 * 60 * 60);
+            
+            // If more than 24 hours past scheduled arrival and still marked as in_flight, mark as landed
+            if (hoursSinceScheduledArrival > 24) {
+              console.log(`[Flight Update] Flight ${flight.airlineCode}${flight.flightNumber} is ${hoursSinceScheduledArrival.toFixed(1)} hours past scheduled arrival but still marked as in_flight. Marking as landed.`);
+              updatedStatusData = {
+                ...updatedStatusData,
+                status: "landed",
+                progress: 100,
+                // Use scheduled arrival as actual arrival if we don't have one
+                actualArrival: flight.actualArrival || flight.scheduledArrival,
+              };
+            }
+          }
         }
       } catch (apiError) {
-        // If API call fails, just use the provided statusData
-        console.warn(`[Flight Update] Failed to fetch flight data from API for ${flight.airlineCode}${flight.flightNumber}:`, apiError.message);
+        // Check if this is the special "old flight" error we threw
+        if (apiError.isOldFlight) {
+          if (apiError.skipUpdate) {
+            // Flight is old but not in a state that needs updating
+            console.log(`[Flight Update] Flight ${flight.airlineCode}${flight.flightNumber} is too old for API but doesn't need status update.`);
+            // Don't update anything, just return current flight
+            updatedStatusData = statusData; // Use only user-provided data
+          } else if (apiError.daysOld) {
+            // Flight is old and still in_flight - mark as landed
+            console.log(`[Flight Update] Flight ${flight.airlineCode}${flight.flightNumber} is ${apiError.daysOld.toFixed(1)} days old and still marked as in_flight. Marking as landed.`);
+            updatedStatusData = {
+              ...updatedStatusData,
+              status: "landed",
+              progress: 100,
+              // Use scheduled arrival as actual arrival if we don't have one
+              actualArrival: flight.actualArrival || flight.scheduledArrival,
+            };
+          }
+        } else {
+          // Regular API error - check if we should mark old in_flight flights as landed
+          console.warn(`[Flight Update] Failed to fetch flight data from API for ${flight.airlineCode}${flight.flightNumber}:`, apiError.message || apiError);
+          
+          // Fallback: If flight is still in "in_flight" but is very old, mark it as landed
+          if (flight.status === "in_flight" && flight.scheduledArrival) {
+            const scheduledArrival = new Date(flight.scheduledArrival);
+            const now = new Date();
+            const daysSinceScheduledArrival = (now - scheduledArrival) / (1000 * 60 * 60 * 24);
+            
+            // If more than 10 days past scheduled arrival and still marked as in_flight, mark as landed
+            if (daysSinceScheduledArrival > 10) {
+              console.log(`[Flight Update] API failed for ${flight.airlineCode}${flight.flightNumber}, but flight is ${daysSinceScheduledArrival.toFixed(1)} days past scheduled arrival. Marking as landed.`);
+              updatedStatusData = {
+                ...updatedStatusData,
+                status: "landed",
+                progress: 100,
+                // Use scheduled arrival as actual arrival if we don't have one
+                actualArrival: flight.actualArrival || flight.scheduledArrival,
+              };
+            }
+          }
+        }
       }
     }
 
