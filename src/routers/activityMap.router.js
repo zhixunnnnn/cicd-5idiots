@@ -1,4 +1,4 @@
-// src/routers/activityMap.router.js (if you prefer a separate router)
+// src/routers/activityMap.router.js
 const express = require("express");
 const { requireAuth } = require("../middleware/auth.middleware");
 const { prisma } = require("../prismaClient");
