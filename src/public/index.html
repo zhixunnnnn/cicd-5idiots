@@ -1005,6 +1005,7 @@
           justify-content: center;
         }
       }
+
     </style>
   </head>
   <body class="min-h-screen bg-canvas font-sans text-ink antialiased">
@@ -1046,198 +1047,140 @@
     </header>
 
     <!-- Hero Section - Sleek & Elegant Design -->
-    <section
-      class="relative min-h-screen flex items-center bg-canvas overflow-hidden"
-      id="hero-section"
-    >
-      <!-- Subtle Background Elements -->
+    <section class="relative min-h-screen flex items-center bg-canvas overflow-hidden" id="hero-section">
       <div class="absolute inset-0 overflow-hidden pointer-events-none">
-        <div class="floating-orb orb-1"></div>
-        <div class="floating-orb orb-2"></div>
-        <div class="floating-orb orb-3"></div>
-        <div class="grid-pattern"></div>
-        <div class="gradient-glow glow-1"></div>
-        <div class="gradient-glow glow-2"></div>
+        <div class="absolute inset-0 opacity-[0.03]" style="background-image:linear-gradient(rgba(30, 58, 95, 0.4) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(30, 58, 95, 0.4) 1px, transparent 1px);background-size:80px 80px"></div>
       </div>
-
-      <!-- Main Content Container -->
-      <div class="relative z-10 w-full mx-auto max-w-7xl px-4 sm:px-6 md:px-8 lg:px-12" style="padding-top: clamp(8rem, 15vh, 10rem); padding-bottom: clamp(7rem, 13vh, 9rem);">
-        <div class="grid lg:grid-cols-[1fr_1.15fr] gap-10 lg:gap-20 items-center">
-          <!-- Left: Content -->
-          <div class="max-w-xl mx-auto lg:mx-0">
-            <!-- Badge -->
-            <div
-              class="hero-fade-in inline-flex items-center gap-3 mb-6 md:mb-8"
-              style="animation-delay: 0.1s"
-            >
-              <span class="pulse-dot"></span>
-              <span class="text-[0.6875rem] font-light uppercase tracking-[0.25em] text-muted leading-relaxed">Trusted by 10,000+ Travelers</span>
-            </div>
-
-            <!-- Heading -->
-            <h1
-              class="hero-fade-in mb-6 md:mb-8"
-              style="animation-delay: 0.2s"
-            >
-              <span class="block text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-light tracking-[-0.03em] leading-[1.05] text-ink mb-2">
-                Your Journey
-              </span>
-              <span class="block text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-normal tracking-[-0.03em] leading-[1.05] text-ink">
-                Starts Here
-              </span>
-            </h1>
-
-            <!-- Description -->
-            <p
-              class="hero-fade-in text-base sm:text-lg md:text-xl leading-[1.75] text-muted font-light mb-8 md:mb-10 max-w-lg"
-              style="animation-delay: 0.3s"
-            >
-              Transform the way you plan travel. Collaborate in real-time, track every detail, and create unforgettable experiences with our AI-powered platform.
-            </p>
-
-            <!-- Feature Pills -->
-            <div
-              class="hero-fade-in flex flex-wrap gap-3 mb-8 md:mb-10"
-              style="animation-delay: 0.35s"
-            >
-              <div class="feature-pill">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                <span>AI-Powered</span>
-              </div>
-              <div class="feature-pill">
-                <i data-lucide="users" class="w-3.5 h-3.5"></i>
-                <span>Team Collaboration</span>
-              </div>
-              <div class="feature-pill">
-                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                <span>100% Secure</span>
-              </div>
-            </div>
-
-            <!-- CTAs -->
-            <div
-              class="hero-fade-in flex flex-col sm:flex-row gap-3.5 mb-10 md:mb-12"
-              style="animation-delay: 0.4s"
-            >
-              <a
-                href="/auth"
-                class="hero-cta-primary inline-flex items-center justify-center px-7 sm:px-8 py-3.5 bg-navy text-sheet border border-navy text-xs font-semibold uppercase tracking-[0.15em] transition-all duration-300 whitespace-nowrap"
-              >
-                Start Free Trial
-              </a>
-              <a
-                href="#features"
-                class="hero-cta-secondary group inline-flex items-center justify-center gap-2 px-7 sm:px-8 py-3.5 bg-transparent text-ink border border-ink/20 text-xs font-semibold uppercase tracking-[0.15em] transition-all duration-300 whitespace-nowrap"
-              >
-                <span>Explore Features</span>
-                <i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform duration-300"></i>
-              </a>
-            </div>
-
-            <!-- Social Proof - Polished -->
-            <div
-              class="hero-fade-in flex flex-wrap items-center gap-4 mt-8 md:mt-10"
-              style="animation-delay: 0.45s;"
-            >
-              <div class="flex items-center gap-4">
-                <div class="flex -space-x-2">
-                  <div class="w-8 h-8 border-2 border-sheet bg-navy flex items-center justify-center text-[0.625rem] font-semibold text-sheet relative shadow-sm transition-transform duration-300 hover:scale-110 hover:z-10" style="border-radius: 3px;">JD</div>
-                  <div class="w-8 h-8 border-2 border-sheet bg-navy flex items-center justify-center text-[0.625rem] font-semibold text-sheet relative shadow-sm transition-transform duration-300 hover:scale-110 hover:z-10" style="border-radius: 3px;">SM</div>
-                  <div class="w-8 h-8 border-2 border-sheet bg-navy flex items-center justify-center text-[0.625rem] font-semibold text-sheet relative shadow-sm transition-transform duration-300 hover:scale-110 hover:z-10" style="border-radius: 3px;">AK</div>
-                  <div class="w-8 h-8 border-2 border-sheet bg-sheet flex items-center justify-center text-[0.625rem] font-semibold text-navy relative shadow-sm transition-transform duration-300 hover:scale-110 hover:z-10" style="border-radius: 3px;">+10K</div>
-                </div>
-                <div class="h-6 w-px bg-border"></div>
-                <div class="flex items-center gap-2">
-                  <div class="flex items-center gap-0.5">
-                    <i data-lucide="star" class="w-4 h-4 fill-navy text-navy"></i>
-                    <i data-lucide="star" class="w-4 h-4 fill-navy text-navy"></i>
-                    <i data-lucide="star" class="w-4 h-4 fill-navy text-navy"></i>
-                    <i data-lucide="star" class="w-4 h-4 fill-navy text-navy"></i>
-                    <i data-lucide="star" class="w-4 h-4 fill-navy text-navy"></i>
-                  </div>
-                  <p class="text-[0.75rem] text-muted font-semibold">Rated 5/5 by travelers</p>
-                </div>
-              </div>
-            </div>
+      <div class="relative z-10 w-full mx-auto max-w-7xl px-4 sm:px-6 md:px-8 lg:px-12" style="padding-top:clamp(10rem, 18vh, 12rem);padding-bottom:clamp(8rem, 15vh, 10rem)">
+        <div class="grid lg:grid-cols-[1fr_1.15fr] gap-16 lg:gap-20 items-center">
+          <div class="max-w-2xl mx-auto lg:mx-0">
+            <div class="hero-fade-in inline-block mb-12" style="animation-delay:0.1s"><span class="text-[0.6875rem] font-medium uppercase tracking-[0.3em] text-navy/60">AI-Powered Travel</span></div>
+            <h1 class="hero-fade-in mb-16" style="animation-delay:0.2s"><span class="block text-[clamp(3rem,8vw,5.5rem)] font-light tracking-[-0.04em] leading-[0.95] text-ink mb-3">Plan Smarter</span><span class="block text-[clamp(3rem,8vw,5.5rem)] font-light tracking-[-0.04em] leading-[0.95] text-ink/40">Travel Better</span></h1>
+            <p class="hero-fade-in text-lg leading-[1.8] text-muted font-light mb-12 max-w-md" style="animation-delay:0.3s">Real-time collaboration meets intelligent planning.</p>
+            <div class="hero-fade-in" style="animation-delay:0.35s"><a class="hero-cta-primary group relative inline-flex items-center gap-3 px-10 py-4 bg-navy text-sheet border border-navy text-[0.6875rem] font-semibold uppercase tracking-[0.2em] transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-navy/20" href="/auth"><span class="relative z-10">Start Planning</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right w-4 h-4 relative z-10 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a></div>
           </div>
-
-          <!-- Right: Visual Cards -->
-          <div class="hero-fade-in relative lg:block hidden mt-8 lg:mt-0" style="animation-delay: 0.25s">
-            <div class="hero-visual-card relative">
-              <!-- Floating Cards Stack -->
-              <div class="travel-card card-1">
-                <div class="flex items-start justify-between mb-5">
+          <div class="hero-fade-in relative" style="animation-delay:0.25s">
+            <div class="hidden lg:block hero-visual-card relative w-full h-[600px] perspective-[1400px]">
+              <div class="travel-card card-1 absolute w-full max-w-[420px] top-0 left-0 z-3 bg-sheet border border-ink/6 rounded-none p-8 shadow-lg transition-all duration-700 hover:-translate-y-2 hover:scale-[1.02] hover:shadow-2xl hover:z-10 hover:border-navy/18">
+                <div class="flex items-start justify-between mb-6">
                   <div class="flex-1">
-                    <p class="text-xs uppercase tracking-wider text-muted mb-1.5 font-medium">Next Trip</p>
-                    <h3 class="text-2xl font-semibold text-ink tracking-tight">Tokyo Adventure</h3>
+                    <p class="text-xs uppercase tracking-wider text-muted mb-1.5 font-medium">Active Trip</p>
+                    <h3 class="text-2xl font-semibold text-ink tracking-tight mb-1">Tokyo Adventure</h3>
+                    <p class="text-xs text-muted font-normal">Japan · Spring 2025</p>
                   </div>
-                  <div class="w-14 h-14 rounded-full bg-gradient-to-br from-navy to-navy-light flex items-center justify-center flex-shrink-0 shadow-lg">
-                    <i data-lucide="plane" class="w-7 h-7 text-sheet"></i>
-                  </div>
+                  <div class="w-14 h-14 rounded-full bg-gradient-to-br from-navy to-navy-light flex items-center justify-center shrink-0 shadow-lg"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plane w-7 h-7 text-sheet" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></svg></div>
                 </div>
-                <div class="space-y-3.5 mb-5">
+                <div class="space-y-3 mb-5">
                   <div class="flex items-center gap-2.5 text-sm text-ink">
-                    <div class="w-8 h-8 rounded border border-border bg-navy/5 flex items-center justify-center flex-shrink-0">
-                      <i data-lucide="calendar" class="w-4 h-4 text-navy"></i>
-                    </div>
-                    <span class="font-medium">March 15-22, 2025</span>
+                    <div class="w-8 h-8 rounded border border-border bg-navy/5 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar w-4 h-4 text-navy" aria-hidden="true"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg></div>
+                    <div class="flex-1"><span class="font-medium">March 15-22, 2025</span><span class="text-muted text-xs ml-2">· 8 days</span></div>
                   </div>
                   <div class="flex items-center gap-2.5 text-sm text-ink">
-                    <div class="w-8 h-8 rounded border border-border bg-navy/5 flex items-center justify-center flex-shrink-0">
-                      <i data-lucide="map-pin" class="w-4 h-4 text-navy"></i>
-                    </div>
-                    <span class="font-medium">8 Days · 12 Activities</span>
+                    <div class="w-8 h-8 rounded border border-border bg-navy/5 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pin w-4 h-4 text-navy" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg></div>
+                    <div class="flex-1"><span class="font-medium">Shibuya, Shinjuku, Harajuku</span></div>
+                  </div>
+                  <div class="flex items-center gap-2.5 text-sm text-ink">
+                    <div class="w-8 h-8 rounded border border-border bg-navy/5 flex items-center justify-center flex-shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-camera w-4 h-4 text-navy" aria-hidden="true"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"></path><circle cx="12" cy="13" r="3"></circle></svg></div>
+                    <div class="flex-1"><span class="font-medium">12 Activities</span><span class="text-muted text-xs ml-2">· 3 restaurants booked</span></div>
                   </div>
                   <div class="flex items-center gap-2.5">
                     <div class="flex -space-x-2">
                       <div class="w-7 h-7 rounded-full border-2 border-sheet bg-navy shadow-sm"></div>
-                      <div class="w-7 h-7 rounded-full border-2 border-sheet bg-navy-light shadow-sm"></div>
-                      <div class="w-7 h-7 rounded-full border-2 border-sheet bg-gradient-to-br from-navy to-navy-light shadow-sm"></div>
+                      <div class="w-7 h-7 rounded-full border-2 border-sheet bg-navy shadow-sm"></div>
+                      <div class="w-7 h-7 rounded-full border-2 border-sheet bg-navy shadow-sm"></div>
                     </div>
-                    <span class="text-xs text-muted font-medium">3 travelers</span>
+                    <span class="text-xs text-muted font-medium ml-1">3 travelers</span>
                   </div>
                 </div>
-                <div class="pt-4 border-t border-border flex items-center justify-between">
-                  <div>
-                    <p class="text-xs text-muted mb-1 uppercase tracking-wide font-medium">Budget</p>
-                    <p class="text-xl font-bold text-navy tracking-tight">$3,500</p>
+                <div class="pt-4 border-t border-border">
+                  <div class="flex items-center justify-between mb-3">
+                    <div>
+                      <p class="text-xs text-muted mb-1 uppercase tracking-wide font-medium">Budget</p>
+                      <div class="flex items-baseline gap-2"><p class="text-xl font-bold text-navy tracking-tight">$3,500</p><p class="text-xs text-muted font-normal">of $4,200</p></div>
+                    </div>
+                    <div class="text-right">
+                      <div class="px-3.5 py-1.5 bg-navy/10 text-navy text-xs font-semibold uppercase tracking-wide mb-1">85% Planned</div>
+                      <div class="w-16 h-1 bg-border rounded-full overflow-hidden"><div class="h-full w-[85%] bg-navy rounded-full"></div></div>
+                    </div>
                   </div>
-                  <div class="px-3.5 py-1.5 bg-navy/10 text-navy text-xs font-semibold uppercase tracking-wide">
-                    85% Planned
-                  </div>
+                  <div class="flex items-center gap-2 text-xs text-muted"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trending-up w-3.5 h-3.5" aria-hidden="true"><path d="M16 7h6v6"></path><path d="m22 7-8.5 8.5-5-5L2 17"></path></svg><span>On track with budget</span></div>
                 </div>
               </div>
-
-              <div class="travel-card card-2">
-                <div class="flex items-center justify-between mb-4">
-                  <h4 class="font-semibold text-ink text-base">Flight Tracker</h4>
+              <div class="travel-card card-2 absolute w-[88%] max-w-[370px] top-[180px] right-0 z-2 opacity-97 bg-sheet border border-ink/6 rounded-none p-8 shadow-lg transition-all duration-700 hover:-translate-y-2 hover:scale-[1.02] hover:shadow-2xl hover:z-10 hover:border-navy/18">
+                <div class="flex items-center justify-between mb-5">
+                  <div><h4 class="font-semibold text-ink text-base mb-0.5">Flight Tracker</h4><p class="text-xs text-muted font-normal">UA 837 · Economy</p></div>
                   <span class="px-2.5 py-1 bg-navy/10 text-navy text-xs font-semibold uppercase tracking-wide">On Time</span>
                 </div>
-                <div class="space-y-3">
-                  <div class="flex items-center justify-between text-sm text-ink">
-                    <span class="font-bold text-base tracking-tight">SFO</span>
-                    <div class="flex-1 mx-3 h-px bg-border relative">
-                      <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-                        <i data-lucide="arrow-right" class="w-4 h-4 text-muted"></i>
-                      </div>
-                    </div>
-                    <span class="font-bold text-base tracking-tight">NRT</span>
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between">
+                    <div><p class="text-xs text-muted mb-0.5">Departure</p><p class="font-bold text-lg tracking-tight">SFO</p><p class="text-xs text-muted">San Francisco</p></div>
+                    <div class="flex-1 mx-4 h-px bg-border relative"><div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-sheet p-1"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right w-4 h-4 text-navy" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></div></div>
+                    <div class="text-right"><p class="text-xs text-muted mb-0.5">Arrival</p><p class="font-bold text-lg tracking-tight">NRT</p><p class="text-xs text-muted">Tokyo Narita</p></div>
                   </div>
-                  <div class="h-1.5 bg-border rounded-full overflow-hidden relative">
-                    <div class="h-full w-3/4 bg-gradient-to-r from-navy via-navy-light to-navy rounded-full transition-all duration-1000"></div>
+                  <div class="space-y-2">
+                    <div class="flex items-center justify-between text-xs"><span class="text-muted">Flight Progress</span><span class="text-navy font-semibold">75%</span></div>
+                    <div class="h-2 bg-border rounded-full overflow-hidden relative"><div class="h-full w-3/4 bg-gradient-to-r from-navy via-navy-light to-navy rounded-full transition-all duration-1000"></div></div>
                   </div>
-                  <p class="text-xs text-muted font-medium">Departing in 2 hours</p>
+                  <div class="pt-3 border-t border-border space-y-2">
+                    <div class="flex items-center gap-2 text-xs text-ink"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clock w-3.5 h-3.5 text-navy" aria-hidden="true"><path d="M12 6v6l4 2"></path><circle cx="12" cy="12" r="10"></circle></svg><span class="font-medium">Departing in 2h 15m</span></div>
+                    <div class="flex items-center gap-2 text-xs text-muted"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text w-3.5 h-3.5" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg><span>Gate A12 · Seat 24B</span></div>
+                  </div>
                 </div>
               </div>
-
-              <div class="travel-card card-3">
-                <div class="flex items-center gap-3.5">
-                  <div class="w-12 h-12 bg-gradient-to-br from-navy/15 to-navy-light/15 border border-navy/20 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <i data-lucide="check" class="w-6 h-6 text-navy"></i>
+              <div class="travel-card card-3 absolute w-[82%] max-w-[350px] top-[320px] left-[15px] z-1 opacity-94 bg-sheet border border-ink/6 rounded-none p-8 shadow-lg transition-all duration-700 hover:-translate-y-2 hover:scale-[1.02] hover:shadow-2xl hover:z-10 hover:border-navy/18">
+                <div class="mb-4"><h4 class="font-semibold text-ink text-sm mb-3 uppercase tracking-wide">Confirmations</h4></div>
+                <div class="space-y-3">
+                  <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-navy/15 to-navy-light/15 border border-navy/20 rounded-lg flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check w-5 h-5 text-navy" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></div>
+                    <div class="flex-1 min-w-0"><p class="text-sm font-semibold text-ink mb-0.5">Hotel Booked</p><p class="text-xs text-muted font-medium mb-1">Grand Hyatt Tokyo</p><p class="text-xs text-muted">Check-in: Mar 15 · 2 nights</p></div>
                   </div>
-                  <div class="flex-1 min-w-0">
-                    <p class="text-sm font-semibold text-ink mb-0.5">Hotel Booked</p>
-                    <p class="text-xs text-muted truncate font-medium">Grand Hyatt Tokyo</p>
+                  <div class="flex items-start gap-3 pt-2 border-t border-border">
+                    <div class="w-10 h-10 bg-gradient-to-br from-navy/15 to-navy-light/15 border border-navy/20 rounded-lg flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-utensils-crossed w-5 h-5 text-navy" aria-hidden="true"><path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"></path><path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"></path><path d="m2.1 21.8 6.4-6.3"></path><path d="m19 5-7 7"></path></svg></div>
+                    <div class="flex-1 min-w-0"><p class="text-sm font-semibold text-ink mb-0.5">Reservations</p><p class="text-xs text-muted font-medium">3 restaurants confirmed</p></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="lg:hidden relative w-full max-w-md mx-auto mt-12">
+              <div class="relative h-[480px] overflow-hidden">
+                <div class="absolute inset-0 w-full transition-all duration-700 ease-in-out opacity-100 translate-x-0 z-10 bg-sheet border border-ink/6 rounded-none p-6 shadow-lg">
+                  <div class="flex items-start justify-between mb-5">
+                    <div class="flex-1">
+                      <p class="text-xs uppercase tracking-wider text-muted mb-1.5 font-medium">Active Trip</p>
+                      <h3 class="text-xl font-semibold text-ink tracking-tight mb-1">Tokyo Adventure</h3>
+                      <p class="text-xs text-muted font-normal">Japan · Spring 2025</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-navy to-navy-light flex items-center justify-center shrink-0 shadow-lg"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plane w-6 h-6 text-sheet" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></svg></div>
+                  </div>
+                  <div class="space-y-2.5 mb-4">
+                    <div class="flex items-center gap-2.5 text-sm text-ink">
+                      <div class="w-8 h-8 rounded border border-border bg-navy/5 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar w-4 h-4 text-navy" aria-hidden="true"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg></div>
+                      <div class="flex-1"><span class="font-medium">March 15-22, 2025</span><span class="text-muted text-xs ml-2">· 8 days</span></div>
+                    </div>
+                    <div class="flex items-center gap-2.5 text-sm text-ink">
+                      <div class="w-8 h-8 rounded border border-border bg-navy/5 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pin w-4 h-4 text-navy" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg></div>
+                      <div class="flex-1"><span class="font-medium">Shibuya, Shinjuku, Harajuku</span></div>
+                    </div>
+                    <div class="flex items-center gap-2.5 text-sm text-ink">
+                      <div class="w-8 h-8 rounded border border-border bg-navy/5 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-camera w-4 h-4 text-navy" aria-hidden="true"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"></path><circle cx="12" cy="13" r="3"></circle></svg></div>
+                      <div class="flex-1"><span class="font-medium">12 Activities</span><span class="text-muted text-xs ml-2">· 3 restaurants booked</span></div>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                      <div class="flex -space-x-2">
+                        <div class="w-7 h-7 rounded-full border-2 border-sheet bg-navy shadow-sm"></div>
+                        <div class="w-7 h-7 rounded-full border-2 border-sheet bg-navy shadow-sm"></div>
+                        <div class="w-7 h-7 rounded-full border-2 border-sheet bg-navy shadow-sm"></div>
+                      </div>
+                      <span class="text-xs text-muted font-medium ml-1">3 travelers</span>
+                    </div>
+                  </div>
+                  <div class="pt-3 border-t border-border">
+                    <div class="flex items-center justify-between mb-2">
+                      <div><p class="text-xs text-muted mb-1 uppercase tracking-wide font-medium">Budget</p><div class="flex items-baseline gap-2"><p class="text-lg font-bold text-navy tracking-tight">$3,500</p><p class="text-xs text-muted font-normal">of $4,200</p></div></div>
+                      <div class="text-right"><div class="px-3 py-1 bg-navy/10 text-navy text-xs font-semibold uppercase tracking-wide mb-1">85% Planned</div><div class="w-14 h-1 bg-border rounded-full overflow-hidden"><div class="h-full w-[85%] bg-navy rounded-full"></div></div></div>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs text-muted"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trending-up w-3.5 h-3.5" aria-hidden="true"><path d="M16 7h6v6"></path><path d="m22 7-8.5 8.5-5-5L2 17"></path></svg><span>On track with budget</span></div>
                   </div>
                 </div>
               </div>
@@ -1245,19 +1188,20 @@
           </div>
         </div>
       </div>
-
-      <!-- Scroll Indicator - Redesigned -->
-      <div class="scroll-indicator-container">
-        <button 
-          type="button"
-          class="scroll-indicator-new"
-          aria-label="Scroll to next section"
-        >
-          <i data-lucide="chevron-down"></i>
-        </button>
-      </div>
+      <div class="absolute bottom-10 left-1/2 -translate-x-1/2 z-50"><button type="button" class="scroll-indicator-new flex items-center justify-center w-11 h-16 border border-navy/20 rounded-[22px] relative bg-canvas/80 backdrop-blur-sm transition-all duration-500 hover:border-navy/40 hover:bg-canvas hover:-translate-y-1 cursor-pointer" aria-label="Scroll to next section"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down w-[18px] h-[18px] text-navy/60 animate-bounce" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></div>
     </section>
-
+    <div class="relative w-full bg-canvas">
+        <div class="py-20 md:py-28 lg:py-36">
+            <div class="hero-fade-in relative" style="animation-delay:0.4s">
+                <div class="relative overflow-hidden bg-navy/5 w-full h-[55vh] sm:h-[60vh] md:h-[70vh] lg:h-[75vh] xl:h-[80vh]" id="parallax-container">
+                    <div class="absolute inset-0 w-full h-full" id="parallax-image" style="will-change:transform;transform:translate3d(0, 0, 0) scale(1.5)">
+                        <img src="https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?q=80&amp;w=2000&amp;auto=format&amp;fit=crop" alt="Kyoto bamboo forest path - serene travel destination" class="w-full h-full object-cover" loading="lazy" draggable="false"/>
+                    </div>
+                    <div class="absolute inset-0 bg-gradient-to-b from-ink/25 via-ink/10 to-transparent pointer-events-none"></div>
+                </div>
+            </div>
+        </div>
+    </div>
       <!-- Stats Section -->
       <section class="py-16 px-5 bg-sheet border border-border">
         <div class="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-8">
@@ -2161,6 +2105,95 @@
 
       // Check initial scroll position
       handleNavbarScroll();
+
+      // ============================================================================
+      // PARALLAX SCROLL EFFECT (Based on ParallaxImage.tsx)
+      // ============================================================================
+      
+      /**
+       * Initialize parallax scroll effect for image section
+       * Based on the ParallaxImage React component logic
+       */
+      function initParallaxEffect() {
+        const container = document.getElementById('parallax-container');
+        const image = document.getElementById('parallax-image');
+        
+        if (!container || !image) {
+          console.warn('Parallax elements not found', { container, image });
+          return;
+        }
+        
+        let ticking = false;
+        
+        const updateParallax = () => {
+          if (!container || !image) return;
+          
+          const isMobile = window.innerWidth < 1024;
+          
+          // On mobile/tablet: disable parallax, use static image with scale only
+          if (isMobile) {
+            image.style.transform = `translate3d(0, 0, 0) scale(1)`;
+            ticking = false;
+            return;
+          }
+          
+          // Desktop only: dramatic parallax effect
+          const rect = container.getBoundingClientRect();
+          const viewportHeight = window.innerHeight;
+          
+          // Calculate scroll progress
+          const elementTop = rect.top;
+          const elementHeight = rect.height;
+          const scrolled = viewportHeight - elementTop;
+          const scrollRange = viewportHeight + elementHeight;
+          const scrollProgress = Math.max(0, Math.min(1, scrolled / scrollRange));
+          
+          // Desktop: VERY dramatic parallax - 400px base movement!
+          const baseMovement = 400;
+          const intensity = 1.8; // Match the Hero.tsx intensity prop
+          const maxMovement = baseMovement * intensity;
+          
+          // Calculate offset: moves from -maxMovement/2 at top to +maxMovement/2 at bottom
+          const parallaxOffset = (scrollProgress - 0.5) * maxMovement;
+          const scale = 1.5; // Match the Hero.tsx scale prop
+          
+          // Apply transform
+          image.style.transform = `translate3d(0, ${parallaxOffset}px, 0) scale(${scale})`;
+          
+          ticking = false;
+        };
+        
+        const onScroll = () => {
+          if (!ticking) {
+            requestAnimationFrame(updateParallax);
+            ticking = true;
+          }
+        };
+        
+        // Initial calculation
+        updateParallax();
+        
+        // Add event listeners
+        window.addEventListener("scroll", onScroll, { passive: true });
+        window.addEventListener("resize", updateParallax, { passive: true });
+      }
+      
+      // Initialize when DOM is ready - use multiple methods to ensure it runs
+      function startParallax() {
+        if (document.getElementById('parallax-container') && document.getElementById('parallax-image')) {
+          initParallaxEffect();
+        } else {
+          // Retry after a short delay if elements aren't ready
+          setTimeout(startParallax, 50);
+        }
+      }
+      
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', startParallax);
+      } else {
+        startParallax();
+      }
+
     </script>
   </body>
 </html>
