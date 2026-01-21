@@ -8,70 +8,161 @@ datasource db {
 }
 
 model User {
-  id                 String                @id @default(uuid()) @db.Uuid
-  name               String
-  email              String                @unique
-  passwordHash       String
-  userRole           UserRole              @default(user)
-  createdAt          DateTime              @default(now())
-  updatedAt          DateTime              @updatedAt
-  personalityProfile PersonalityProfile?
-  timezone           String                @default("Asia/Singapore") @db.VarChar(50)
-  currency           String                @default("USD") @db.VarChar(10)
-  measurementSystem  String                @default("metric") @db.VarChar(10)
-  tripsCreated       Trip[]                @relation("CreatedTrips")
-  tripMemberships    TripMember[]
-  packingSelections  PackingSelection[]
-  reminders          Reminder[]
-  notifications      Notification[]
-  savedPlaces        SavedPlace[]
-  diaryEntries       TripDiary[]
-  votes              Vote[]
-  aiLogs             AIRecommendationLog[]
-  analyticsEvents    AnalyticsEvent[]
-  availability       AvailabilitySlot[]
+  name                                                                String
+  email                                                               String                      @unique
+  passwordHash                                                        String?
+  userRole                                                            UserRole                    @default(user)
+  createdAt                                                           DateTime                    @default(now())
+  updatedAt                                                           DateTime                    @updatedAt
+  id                                                                  String                      @id @default(uuid()) @db.Uuid
+  currency                                                            String                      @default("USD") @db.VarChar(10)
+  measurementSystem                                                   String                      @default("metric") @db.VarChar(10)
+  timezone                                                            String                      @default("Asia/Singapore") @db.VarChar(50)
+  authProvider                                                        AuthProvider                @default(email)
+  providerEmail                                                       String?                     @db.VarChar(255)
+  providerId                                                          String?                     @db.VarChar(255)
+  profilePictureUrl                                                   String?
+  isOnline                                                            Boolean                     @default(false)
+  lastActiveAt                                                        DateTime?
+  aiLogs                                                              AIRecommendationLog[]
+  analyticsEvents                                                     AnalyticsEvent[]
+  availability                                                        AvailabilitySlot[]
+  flights                                                             Flight[]
+  notifications                                                       Notification[]
+  PackingListRecommendation_PackingListRecommendation_suggestByToUser PackingListRecommendation[] @relation("PackingListRecommendation_suggestByToUser")
+  PackingListRecommendation_PackingListRecommendation_suggestToToUser PackingListRecommendation[] @relation("PackingListRecommendation_suggestToToUser")
+  packingSelections                                                   PackingSelection[]
+  PasswordResetToken                                                  PasswordResetToken[]
+  personalityProfile                                                  PersonalityProfile?
+  profilePhotoVisibility                                              ProfilePhotoVisibility[]
+  profileTripVisibility                                               ProfileTripVisibility[]
+  quizResponses                                                       QuizResponse[]
+  reminders                                                           Reminder[]
+  savedPlaces                                                         SavedPlace[]
+  tripsCreated                                                        Trip[]                      @relation("CreatedTrips")
+  diaryEntries                                                        TripDiary[]
+  sentInvitations                                                     TripInvitation[]            @relation("SentInvitations")
+  tripMemberships                                                     TripMember[]
+  userPreferences                                                     UserPreferences?
+  votes                                                               Vote[]
+  budgetCategories                                                    BudgetCategory[]
+
+  @@index([authProvider, providerId], map: "idx_auth_provider")
+  @@index([providerEmail], map: "idx_provider_email")
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  used      Boolean  @default(false)
+  ipAddress String?  @db.VarChar(45) // For rate limiting
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+  @@index([createdAt])
+}
+
+model UserPreferences {
+  userId                     String   @id @db.Uuid
+  emailNotifications         Boolean  @default(true)
+  flightAlerts               Boolean  @default(true)
+  tripReminders              Boolean  @default(true)
+  groupActivityNotifications Boolean  @default(true)
+  marketingEmails            Boolean  @default(false)
+  profileVisibility          Boolean  @default(false)
+  activityStatusVisible      Boolean  @default(true)
+  allowDataAnalytics         Boolean  @default(false)
+  updatedAt                  DateTime @updatedAt
+  user                       User     @relation(fields: [userId], references: [id])
+}
+
+model ProfileTripVisibility {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  tripId    String   @db.Uuid
+  isVisible Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  trip      Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tripId])
+  @@index([userId])
+}
+
+model ProfilePhotoVisibility {
+  id        String     @id @default(uuid()) @db.Uuid
+  userId    String     @db.Uuid
+  photoId   String     @db.Uuid
+  isVisible Boolean    @default(false)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  photo     DiaryPhoto @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, photoId])
+  @@index([userId])
 }
 
 model PersonalityProfile {
-  adventurerScore   Int
-  foodieScore       Int
-  cultureScore      Int
-  nightOwlScore     Int
-  natureScore       Int
-  shopaholicScore   Int
-  budgetScore       Int
-  preferredTripPace TripPace
-  createdAt         DateTime @default(now())
-  id                String   @id @default(uuid()) @db.Uuid
-  userId            String   @unique @db.Uuid
-  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  adventurerScore        Int
+  foodieScore            Int
+  cultureScore           Int
+  nightOwlScore          Int
+  natureScore            Int
+  shopaholicScore        Int
+  budgetScore            Int
+  preferredTripPace      TripPace
+  createdAt              DateTime  @default(now())
+  id                     String    @id @default(uuid()) @db.Uuid
+  userId                 String    @unique @db.Uuid
+  lastQuizCompletedAt    DateTime?
+  openaiInsights         String?
+  personaId              String?   @db.Uuid
+  personaMatchConfidence Float?
+  quizVersion            String?
+  updatedAt              DateTime  @default(now())
+  personaDescription     String?
+  persona                Persona?  @relation(fields: [personaId], references: [id])
+  user                   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Trip {
-  id                String                @id @default(uuid()) @db.Uuid
-  tripName          String
-  startDate         DateTime
-  endDate           DateTime
-  budgetTotal       Float                 @default(0)
-  currency          String                @default("SGD")
-  createdAt         DateTime              @default(now())
-  createdBy         String                @db.Uuid
-  creator           User                  @relation("CreatedTrips", fields: [createdBy], references: [id])
-  packingSelections PackingSelection[]
-  availabilitySlots AvailabilitySlot[]
-  budgetCategories  BudgetCategory[]
-  expenses          Expense[]
-  flights           Flight[]
-  hotelBookings     HotelBooking[]
-  days              ItineraryDay[]
-  reminders         Reminder[]
-  transports        TransportMethod[]
-  destinations      TripDestination[]
-  diaryEntries      TripDiary[]
-  members           TripMember[]
-  votes             Vote[]
-  aiLogs            AIRecommendationLog[]
-  analyticsEvents   AnalyticsEvent[]
+  tripName                  String
+  startDate                 DateTime
+  endDate                   DateTime
+  budgetTotal               Float                       @default(0)
+  currency                  String                      @default("SGD")
+  createdAt                 DateTime                    @default(now())
+  id                        String                      @id @default(uuid()) @db.Uuid
+  createdBy                 String                      @db.Uuid
+  completedAt               DateTime?
+  planningProgress          Int                         @default(0)
+  status                    TripStatus                  @default(PLANNING)
+  aiLogs                    AIRecommendationLog[]
+  analyticsEvents           AnalyticsEvent[]
+  availabilitySlots         AvailabilitySlot[]
+  budgetCategories          BudgetCategory[]
+  expenses                  Expense[]
+  flights                   Flight[]
+  hotelBookings             HotelBooking[]
+  days                      ItineraryDay[]
+  PackingListRecommendation PackingListRecommendation[]
+  packingSelections         PackingSelection[]
+  profileTripVisibility     ProfileTripVisibility[]
+  reminders                 Reminder[]
+  transports                TransportMethod[]
+  creator                   User                        @relation("CreatedTrips", fields: [createdBy], references: [id])
+  destinations              TripDestination[]
+  diaryEntries              TripDiary[]
+  invitations               TripInvitation[]
+  members                   TripMember[]
+  votes                     Vote[]
 }
 
 model TripDestination {
@@ -90,6 +181,24 @@ model TripMember {
   userId String   @db.Uuid
   trip   Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
   user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model TripInvitation {
+  id        String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tripId    String           @db.Uuid
+  email     String
+  token     String           @unique
+  role      TripRole         @default(viewer)
+  status    InvitationStatus @default(pending)
+  invitedBy String           @db.Uuid
+  expiresAt DateTime
+  createdAt DateTime         @default(now())
+  inviter   User             @relation("SentInvitations", fields: [invitedBy], references: [id], onDelete: Cascade)
+  trip      Trip             @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([email])
+  @@index([token])
+  @@index([tripId])
 }
 
 model ItineraryDay {
@@ -151,56 +260,91 @@ model BudgetCategory {
   categoryName    CategoryName
   allocatedAmount Float
   tripId          String       @db.Uuid
+  userId          String       @db.Uuid
   trip            Trip         @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   expenses        Expense[]
 }
+
 
 model Expense {
   id          Int            @id @default(autoincrement())
   categoryId  Int
-  tripId      String         @db.Uuid
   description String?
   amount      Float
   date        DateTime
-  trip        Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  tripId      String         @db.Uuid
   category    BudgetCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  trip        Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
 }
 
 model PackingItemTemplate {
-  id        String  @id @default(uuid()) @db.Uuid
-  name      String
-  category  String?
-  isDefault Boolean @default(true) // items seeded by you; false = user-created templates
-
-  // Relations
-  selections PackingSelection[]
+  id                        String                      @id @default(uuid()) @db.Uuid
+  name                      String
+  category                  String?
+  isDefault                 Boolean                     @default(true)
+  PackingListRecommendation PackingListRecommendation[]
+  selections                PackingSelection[]
 }
 
 model PackingSelection {
-  id         String  @id @default(uuid()) @db.Uuid
-  tripId     String  @db.Uuid
-  userId     String  @db.Uuid
-  templateId String? @db.Uuid // nullable if user adds misc custom item
-  customName String? // only used when no templateId (misc item)
-  isChecked  Boolean @default(false)
-
-  trip     Trip                 @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  user     User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
-  template PackingItemTemplate? @relation(fields: [templateId], references: [id])
+  id         String               @id @default(uuid()) @db.Uuid
+  tripId     String               @db.Uuid
+  userId     String               @db.Uuid
+  templateId String?              @db.Uuid
+  customName String?
+  isChecked  Boolean              @default(false)
+  template   PackingItemTemplate? @relation(fields: [templateId], references: [id])
+  trip       Trip                 @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user       User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Flight {
-  airline            String
-  flightNumber       String
-  originAirport      String
-  destinationAirport String
-  departureTime      DateTime
-  arrivalTime        DateTime
-  status             FlightStatus @default(scheduled)
-  apiLastSynced      DateTime?
-  id                 String       @id @default(uuid()) @db.Uuid
-  tripId             String       @db.Uuid
-  trip               Trip         @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  airline                String
+  flightNumber           String
+  originAirport          String
+  destinationAirport     String
+  status                 FlightStatus @default(scheduled)
+  apiLastSynced          DateTime?
+  id                     String       @id @default(uuid()) @db.Uuid
+  tripId                 String?      @db.Uuid
+  actualArrival          DateTime?
+  actualDeparture        DateTime?
+  aircraftRegistration   String?
+  aircraftType           String?
+  airlineCode            String
+  apiFlightId            String?
+  arrivalDelay           Int?
+  bookingNumber          String?
+  confirmationCode       String?
+  createdAt              DateTime     @default(now())
+  departureDelay         Int?
+  destinationAirportFull String?
+  destinationCity        String
+  estimatedArrival       DateTime?
+  gate                   String?
+  originAirportFull      String?
+  originCity             String
+  originTimezone         String?
+  destinationTimezone    String?
+  progress               Int?
+  scheduledArrival       DateTime
+  scheduledDeparture     DateTime
+  seatAmenities          String?
+  seatClass              String?
+  seatNumber             String?
+  ticketNumber           String?
+  updatedAt              DateTime     @updatedAt
+  userId                 String       @db.Uuid
+  baggageClaim           String?
+  gateArrival            String?
+  terminal               String?
+  terminalArrival        String?
+  trip                   Trip?        @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user                   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tripId])
 }
 
 model Hotel {
@@ -251,13 +395,14 @@ model TripDiary {
 }
 
 model DiaryPhoto {
-  imageUrl   String
-  latitude   Float?
-  longitude  Float?
-  uploadedAt DateTime  @default(now())
-  id         String    @id @default(uuid()) @db.Uuid
-  entryId    String    @db.Uuid
-  diary      TripDiary @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  imageUrl               String
+  latitude               Float?
+  longitude              Float?
+  uploadedAt             DateTime                 @default(now())
+  id                     String                   @id @default(uuid()) @db.Uuid
+  entryId                String                   @db.Uuid
+  diary                  TripDiary                @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  profilePhotoVisibility ProfilePhotoVisibility[]
 }
 
 model Vote {
@@ -334,16 +479,108 @@ model TransportMethod {
   trip                  Trip          @relation(fields: [tripId], references: [id], onDelete: Cascade)
 }
 
+model QuizQuestion {
+  id           String              @id @default(uuid()) @db.Uuid
+  questionText String
+  questionType QuestionType
+  category     PersonalityCategory
+  orderIndex   Int
+  options      Json?
+  weight       Float               @default(1.0)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  responses    QuizResponse[]
+
+  @@index([category])
+  @@index([orderIndex])
+}
+
+model QuizResponse {
+  id         String       @id @default(uuid()) @db.Uuid
+  userId     String       @db.Uuid
+  questionId String       @db.Uuid
+  answer     String
+  createdAt  DateTime     @default(now())
+  question   QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questionId])
+  @@index([userId])
+  @@index([questionId])
+}
+
+model Persona {
+  id                  String               @id @default(uuid()) @db.Uuid
+  name                String
+  archetype           String               @unique
+  description         String
+  traits              Json
+  imageUrl            String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  personalityProfiles PersonalityProfile[]
+}
+
+model PackingListRecommendation {
+  id                                             String               @id @db.Uuid
+  suggestBy                                      String               @db.Uuid
+  suggestTo                                      String               @db.Uuid
+  tripId                                         String               @db.Uuid
+  templateId                                     String?              @db.Uuid
+  customName                                     String?
+  status                                         RecommendationStatus @default(PENDING)
+  createdAt                                      DateTime             @default(now())
+  updatedAt                                      DateTime
+  User_PackingListRecommendation_suggestByToUser User                 @relation("PackingListRecommendation_suggestByToUser", fields: [suggestBy], references: [id], onDelete: Cascade)
+  User_PackingListRecommendation_suggestToToUser User                 @relation("PackingListRecommendation_suggestToToUser", fields: [suggestTo], references: [id], onDelete: Cascade)
+  PackingItemTemplate                            PackingItemTemplate? @relation(fields: [templateId], references: [id])
+  Trip                                           Trip                 @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([suggestBy])
+  @@index([suggestTo])
+  @@index([tripId])
+}
+
+enum QuestionType {
+  multiple_choice
+  scale
+  yes_no
+}
+
+enum PersonalityCategory {
+  adventurer
+  foodie
+  culture
+  nightOwl
+  nature
+  shopaholic
+  budget
+  tripPace
+}
+
 enum UserRole {
   user
   admin
   premium
 }
 
+enum AuthProvider {
+  email
+  google
+  facebook
+}
+
 enum TripRole {
   owner
   editor
   viewer
+}
+
+enum InvitationStatus {
+  pending
+  accepted
+  rejected
+  expired
 }
 
 enum ActivityType {
@@ -363,10 +600,11 @@ enum TripPace {
 
 enum FlightStatus {
   scheduled
-  delayed
-  departed
-  arrived
+  boarding
+  in_flight
+  landed
   cancelled
+  delayed
 }
 
 enum CategoryName {
@@ -390,4 +628,17 @@ enum TransportMode {
 enum ReminderStatus {
   pending
   sent
+}
+
+enum RecommendationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum TripStatus {
+  PLANNING
+  PLANNING_COMPLETE
+  IN_PROGRESS
+  COMPLETED
 }
