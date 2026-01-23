@@ -1,6 +1,6 @@
 <div align="center">
 
-# ✈️ TravelBuddy
+# ✈️ Kōsui
 
 **A Collaborative Travel Planning Platform**
 
@@ -20,7 +20,7 @@
 
 ## 📖 Overview
 
-TravelBuddy is a full-stack collaborative travel planning application that helps groups plan trips together. From itinerary management to budget tracking, packing lists to flight monitoring — TravelBuddy streamlines the entire travel planning experience.
+Kōsui is a full-stack collaborative travel planning application that helps groups plan trips together. From itinerary management to budget tracking, packing lists to flight monitoring — Kōsui streamlines the entire travel planning experience.
 
 ## ✨ Features
 
@@ -417,6 +417,6 @@ This project is licensed under the **ISC License** - see the [LICENSE](LICENSE) 
 
 Made with ❤️ for travelers everywhere
 
-[⬆ Back to Top](#️-travelbuddy)
+[⬆ Back to Top](#️-kōsui)
 
 </div>
